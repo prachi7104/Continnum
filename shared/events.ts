@@ -1,8 +1,9 @@
 // Validates the event and request contracts on both sides of the connection.
 import { z } from 'zod';
+import { comparisonViewSchema } from './comparison.ts';
 
 export const workspaceSchema = z.enum(['live', 'lab']);
-export const routeSchema = z.enum(['chat_plain', 'research', 'undecided', 'recall_synth']);
+export const routeSchema = z.enum(['chat_plain', 'research', 'undecided', 'recall_synth', 'reverify']);
 export type Route = z.infer<typeof routeSchema>;
 export const errorCode = z.enum([
   'CANCELLED', 'DEADLINE', 'PROVIDER_UNAVAILABLE', 'SEARCH_UNAVAILABLE', 'CONFIG_ERROR',
@@ -79,6 +80,7 @@ export const eventSchema = z.discriminatedUnion('type', [
   z.object({ ...envelope, type: z.literal('answer.sentence'), text: z.string().min(1), refs: z.array(z.string()),
     support: z.enum(['sourced', 'no_source']) }),
   z.object({ ...envelope, type: z.literal('answer.withheld'), count: z.number().int().positive() }),
+  z.object({ ...envelope, type: z.literal('comparison'), comparison: comparisonViewSchema }),
   z.object({ ...envelope, type: z.literal('turn.completed'), assistantMessageId: id, stats: statsSchema,
     coverage: z.array(coverageSchema).optional() }),
   z.object({ ...envelope, type: z.literal('turn.error'), code: errorCode, message: z.string(), partialSaved: z.boolean() }),
@@ -117,6 +119,7 @@ export const messageSchema = z.object({
   stats: statsSchema.nullable().optional(),
   evidence: z.array(evidenceSchema).optional(),
   clarification: clarificationSchema.optional(),
+  comparison: comparisonViewSchema.optional(),
 });
 export const detailSchema = z.object({ conversation: conversationSchema.extend({ workspace: workspaceSchema }), messages: z.array(messageSchema) });
 export const apiErrorSchema = z.object({ code: errorCode, message: z.string() });

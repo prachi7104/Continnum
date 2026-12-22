@@ -1,6 +1,7 @@
 // Owns generation, tool execution and release for one durable turn.
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ModelMessage as SDKMessage } from 'ai';
+import type { ComparisonFailure, ComparisonView } from '../../../shared/comparison.ts';
 import type { Clarification, Coverage, ErrorCode, Route, Stats, TurnEventBody } from '../../../shared/events.ts';
 import type { Monotonic } from '../clock.ts';
 import type { Repo, Turn } from '../db/repo.ts';
@@ -12,6 +13,10 @@ import { systemPrompt } from '../llm/prompts.ts';
 import { normalizeQuery, SearchExecutor } from '../search/executor.ts';
 import type { SearchProvider } from '../search/provider.ts';
 import { firstByteMs, serverRetryMs, TurnBudget, type TurnLimits } from './budget.ts';
+import { namesIn } from '../validate/claims.ts';
+import { namedIn, recheckIntent, topicWords } from '../memory/recheck.ts';
+import { sampleComparison } from '../lab/comparison.ts';
+import { buildComparison, comparisonPrompt, failureOf, planRecheck, readItems, searchPrompt, summaryText, uncovered, type RecheckPlan } from './reverify.ts';
 import { historySources, historyContext, memoryView, recallText, sampleNotice } from '../memory/render.ts';
 
 type TurnInput = {
@@ -66,10 +71,13 @@ export async function runTurn(options: Options, input: TurnInput) {
   const budget = new TurnBudget(monotonic, deadlineMs, options.turnLimits);
   const deadline = AbortSignal.timeout(deadlineMs);
   const signal = AbortSignal.any([clientSignal, deadline]);
-  const memory = repo.memory({ text: input.text, workspace: turn.workspace, conversationId: turn.conversationId,
+  const recheck = recheckIntent(input.text);
+  const memory = repo.memory({ recheck, text: input.text, workspace: turn.workspace, conversationId: turn.conversationId,
     turnId: turn.id, now: logicalNow, tz, pinnedEpisodeId: turn.pinnedEpisodeId });
   const historical = memory.synthesize ? historySources(memory.episodes) : [];
-  const route: Route = memory.synthesize && memory.state.startsWith('FOUND') && historical.some((source) => source.sentences.length)
+  const plan: RecheckPlan | undefined = recheck && memory.state === 'FOUND_WITH_BASELINE'
+    ? planRecheck(repo.historicalAnswers(turn.workspace, memory.episodes.flatMap(({ answerId }) => answerId ?? [])), input.text, recheck) : undefined;
+  const route: Route = plan ? 'reverify' : memory.synthesize && !recheck && memory.state.startsWith('FOUND') && historical.some((source) => source.sentences.length)
     && model?.models.length ? 'recall_synth' : input.route;
   const stats: Stats = {
     generations: 0, attempts: 0, modelUsed: null, route,
@@ -80,6 +88,10 @@ export async function runTurn(options: Options, input: TurnInput) {
   let sources: StoredSource[] = [];
   let sourcesSaved = false;
   let clarification: Clarification | undefined;
+  let comparison: ComparisonView | undefined;
+  const failedEntities = new Set<string>();
+  // Said before the first released text. Until then a failed model attempt can still be recovered.
+  let lead: string | undefined;
   // Models given up on during this turn. Later steps start with one that still works.
   const abandoned = new Set<string>();
   const checkDeadline = () => {
@@ -98,13 +110,20 @@ export async function runTurn(options: Options, input: TurnInput) {
   };
   const emitSentence = async (sentence: Released) => {
     checkDeadline();
+    await flushLead();
     const suffix = sentence.refs.length ? ' [' + sentence.refs.join(', ') + ']' : ' (no source)';
     repo.appendSentence(turn, (partial ? '\n\n' : '') + sentence.text + suffix, sentence.refs);
     markText();
     await untilAbort(() => send({ type: 'answer.sentence', ...sentence }), signal);
   };
+  const flushLead = async () => {
+    const text = lead;
+    lead = undefined;
+    if (text) await emitDirect(text);
+  };
   const emitDirect = async (text: string) => {
     checkDeadline();
+    await flushLead();
     repo.append(turn, (partial ? '\n\n' : '') + text);
     markText();
     await untilAbort(() => send({ type: 'answer.direct', text }), signal);
@@ -115,14 +134,14 @@ export async function runTurn(options: Options, input: TurnInput) {
     sourcesSaved = true;
   };
 
-  async function attempt(provider: ModelProvider, system: string, context: SDKMessage[], mode?: ResearchMode, buffered = false): Promise<Step> {
+  async function attempt(provider: ModelProvider, system: string, context: SDKMessage[], mode?: ResearchMode, buffered = false, output?: 'comparison'): Promise<Step> {
     const eligible = mode === 'omitted' ? provider.models.filter((name) => provider.acceptsOmittedTools?.(name)) : provider.models;
     // The first configured model is the owner's choice. A later one is only worth trying if it can answer in time.
     const inTime = (name: string) => name === provider.models[0] ||
       (provider.fastestFirstOutputMs?.(name) ?? 0) < Math.min(firstByteTimeoutMs, budget.remaining());
     const viable = eligible.filter(inTime);
     const working = viable.filter((name) => !abandoned.has(name));
-    const names = (working.length ? working : viable).slice(0, buffered || mode === 'omitted' ? 1 : undefined);
+    const names = (working.length ? working : viable).slice(0, buffered || (mode === 'omitted' && !output) ? 1 : undefined);
     const retried = new Set<string>();
     for (let index = 0; index < names.length;) {
       const name = names[index];
@@ -143,7 +162,7 @@ export async function runTurn(options: Options, input: TurnInput) {
       const result: Step = { text: '', calls: [], messages: [] };
       try {
         if (mode && !provider.research) throw new ModelFailure('provider');
-        const stream = mode ? provider.research!({ model: name, system, messages: context, mode }, attemptSignal)
+        const stream = mode ? provider.research!({ model: name, system, messages: context, mode, output }, attemptSignal)
           : provider.generate({ model: name, system, messages: context as ModelMessage[] }, attemptSignal);
         iterator = stream[Symbol.asyncIterator]();
         for (;;) {
@@ -194,7 +213,7 @@ export async function runTurn(options: Options, input: TurnInput) {
         repo.finishAttempt(id, outcome, Math.max(0, monotonic.ms() - began), httpStatus);
       }
     }
-    throw new TurnFailure(mode === 'omitted' ? 'UNRESOLVED_TOOL_CALL' : 'PROVIDER_UNAVAILABLE');
+    throw new TurnFailure(mode === 'omitted' && !output ? 'UNRESOLVED_TOOL_CALL' : 'PROVIDER_UNAVAILABLE');
   }
 
   try {
@@ -205,6 +224,22 @@ export async function runTurn(options: Options, input: TurnInput) {
     if (memory.state !== 'NOT_REQUESTED') {
       stats.memory = memoryView(memory, tz);
       await untilAbort(() => send({ type: 'memory', ...stats.memory! }), signal);
+    }
+    if (plan?.sample) {
+      // Sample products are fictional, so a real search about them would mix invented and real facts.
+      const authored = await untilAbort(() => sampleComparison(plan.answers), signal);
+      comparison = buildComparison(plan, { ...authored, realNow, failure: authored.found ? undefined : 'sample_not_searched' });
+      await emitDirect(summaryText(comparison, plan, tz));
+      code = 'COMPLETED';
+      return;
+    }
+    // A recheck without a usable earlier answer says so, then researches the subject if the request names one.
+    const target = recheck && !plan && ['EMPTY_RANGE', 'NO_CONFIDENT_MATCH', 'FOUND_NO_BASELINE', 'FOUND_WITH_BASELINE'].includes(memory.state) &&
+      (namedIn(input.text, namesIn).length > 0 || topicWords(input.text).length > 1) && Boolean(model?.models.length && search);
+    const missing = recheck && !plan && memory.state === 'FOUND_WITH_BASELINE' ? { ...memory, state: 'FOUND_NO_BASELINE' as const } : memory;
+    if (target) lead = recallText(missing, tz) +
+      ' There is nothing earlier to compare, so this is what current sources say.';
+    if (memory.state !== 'NOT_REQUESTED' && !plan && !target) {
       if (memory.state === 'AMBIGUOUS') {
         clarification = repo.clarify(turn, input.text, memory.episodes);
         repo.append(turn, clarification.question);
@@ -224,7 +259,9 @@ export async function runTurn(options: Options, input: TurnInput) {
         if (!result.sentences.length) await emitDirect(recallText(memory, tz));
         else if (memory.episodes.some((episode) => episode.origin === 'sample')) await emitDirect(sampleNotice);
       } else {
-        await emitDirect(recallText(memory, tz));
+        await emitDirect(recallText(missing, tz));
+        if (recheck && memory.state !== 'ERROR') await emitDirect('There is nothing to compare. ' + (model?.models.length && search
+          ? 'Name the product or topic and I can look up what is current.' : "Live research is not configured, so I can't look up current values either."));
       }
       code = 'COMPLETED';
       return;
@@ -232,15 +269,17 @@ export async function runTurn(options: Options, input: TurnInput) {
     if (!model?.models.length) throw new TurnFailure(options.unqualified ? 'CONFIG_ERROR' : 'NOT_CONFIGURED');
 
     const history: SDKMessage[] = [...repo.recent(turn), { role: 'user', content: input.text }];
-    const system = systemPrompt(logicalNow, tz, route !== 'chat_plain', turn.workspace === 'lab' ? new Date(realNow) : undefined);
-    if (route === 'chat_plain') {
+    const active = target ? 'research' : route;
+    stats.route = active;
+    const system = systemPrompt(logicalNow, tz, active !== 'chat_plain', turn.workspace === 'lab' ? new Date(realNow) : undefined);
+    if (active === 'chat_plain') {
       stats.generations = ++budget.generations;
       await attempt(model, system, history);
       code = 'COMPLETED';
     } else {
       stats.modelHistory = [];
       stats.coverage = [];
-      if (route === 'research' && !search) throw new TurnFailure('SEARCH_UNAVAILABLE');
+      if ((active === 'research' || plan) && !search) throw new TurnFailure('SEARCH_UNAVAILABLE');
       const hits: FoundSource[] = [];
       let searchWorked = false;
       const seenIds = new Set<string>();
@@ -261,10 +300,13 @@ export async function runTurn(options: Options, input: TurnInput) {
           if (!key) return;
           const row = coverage.get(key) ?? { entity: normalizeQuery(call.entity), queried: false, evidenceFound: false, supported: false };
           row.queried ||= Boolean(results[i].queried);
+          if (results[i].error) failedEntities.add(row.entity);
+          else if (results[i].queried) failedEntities.delete(row.entity);
           coverage.set(key, row);
           hits.push(...results[i].hits.map((hit) => ({ ...hit, query: normalizeQuery(call.query), entity: row.entity })));
         });
-        sources = selectSources(hits, [...coverage.values()].map((row) => row.entity), input.text);
+        sources = selectSources(hits, [...coverage.values()].map((row) => row.entity),
+          plan ? plan.claims.map(({ text }) => text).join(' ') : input.text);
         for (const row of coverage.values()) row.evidenceFound = sources.some((source) => source.entity === row.entity);
         stats.coverage = [...coverage.values()];
         return results;
@@ -277,12 +319,58 @@ export async function runTurn(options: Options, input: TurnInput) {
         for (const line of limitation.lines) await emitDirect(line);
       };
 
+      const admit = (calls: ToolCall[]) => {
+        for (const call of calls) {
+          if (!call.id || seenIds.has(call.id) || (call.toolName && call.toolName !== 'web_search')) throw new TurnFailure('UNRESOLVED_TOOL_CALL');
+          seenIds.add(call.id);
+        }
+        if (!executor) throw new TurnFailure('SEARCH_UNAVAILABLE');
+        executor.nextRound();
+        budget.rounds++;
+      };
+      // Tool messages carry status only. The next system prompt contains the bounded, escaped evidence.
+      const answerCalls = (step: Step, found: Awaited<ReturnType<typeof collect>>) => history.push(...step.messages, { role: 'tool', content: step.calls.map((call, i) => ({
+        type: 'tool-result' as const, toolCallId: call.id, toolName: 'web_search',
+        output: { type: 'text' as const, value: JSON.stringify(found[i].skipped ? { skipped: found[i].skipped }
+          : found[i].error ? { error: found[i].error } : { sourcesFound: found[i].hits.length }) },
+      })) });
+
+      if (plan) {
+        stats.generations = ++budget.generations;
+        const step = await attempt(model, system + '\n' + searchPrompt(plan), history, 'required');
+        if (!step.calls.length) throw new TurnFailure('UNRESOLVED_TOOL_CALL');
+        admit(step.calls);
+        answerCalls(step, await collect(step.calls));
+        // Code tops up subjects that the model skipped or that returned nothing, at most two.
+        const empty = [...coverage.values()].filter((row) => row.queried && !row.evidenceFound && !failedEntities.has(row.entity)).map(({ entity }) => ({ entity, query: 'Current facts about ' + entity }));
+        await collect([...uncovered(plan, [...coverage.values()].map(({ entity }) => entity)), ...empty].slice(0, 2).map((call, index) => ({ id: 'top-up-' + index, ...call })));
+        if (!sources.length && !searchWorked) throw new TurnFailure('SEARCH_UNAVAILABLE');
+        let items: unknown[] = [];
+        let failure: ComparisonFailure | undefined;
+        if (sources.length) {
+          stats.generations = ++budget.generations;
+          // Leaving the tools out is the qualified way to combine finished tool history with a final answer.
+          const mode = model.models.some((name) => model.acceptsOmittedTools?.(name)) ? 'omitted' : 'none';
+          const final = await attempt(model, system + '\n' + comparisonPrompt(plan) + '\n' + sourceContext(sources), history, mode, false, 'comparison');
+          if (final.calls.length) failure = 'output_invalid';
+          else ({ items, failure } = readItems(final.text, plan.full));
+        }
+        checkDeadline();
+        comparison = buildComparison(plan, { items, evidence: sources, failedEntities: [...failedEntities], failure, realNow });
+        for (const row of coverage.values()) row.supported = comparison.rows.some(({ entity, now }) => now.length > 0 && entity.toLowerCase() === row.entity.toLowerCase());
+        saveSources();
+        if (sources.length) await untilAbort(() => send({ type: 'sources', sources }), signal);
+        await emitDirect(summaryText(comparison, plan, tz));
+        code = 'COMPLETED';
+        return;
+      }
+
       for (let generation = 1; generation <= budget.limits.generations; generation++) {
         checkDeadline();
         stats.generations = ++budget.generations;
         const final = budget.isFinal();
         const current = system + '\n' + grounding + '\n' + sourceContext(sources);
-        let step = await attempt(model, current, history, final ? 'none' : generation === 1 && route === 'research' ? 'required' : 'auto');
+        let step = await attempt(model, current, history, final ? 'none' : generation === 1 && active === 'research' ? 'required' : 'auto');
         if (final && step.calls.length) {
           if (!budget.canFallback() || !model.models.some((name) => model.acceptsOmittedTools?.(name))) throw new TurnFailure('UNRESOLVED_TOOL_CALL');
           try { step = await attempt(model, current, history, 'omitted'); }
@@ -293,7 +381,7 @@ export async function runTurn(options: Options, input: TurnInput) {
           if (step.calls.length) throw new TurnFailure('UNRESOLVED_TOOL_CALL');
         }
         if (!step.calls.length) {
-          if (route === 'research' && !sources.length) throw new TurnFailure('SEARCH_UNAVAILABLE');
+          if (active === 'research' && !sources.length) throw new TurnFailure('SEARCH_UNAVAILABLE');
           const answer = releaseAnswer(step.text, sources);
           for (const row of coverage.values()) row.supported = answer.supported.has(row.entity);
           stats.withheld = answer.withheld;
@@ -316,15 +404,7 @@ export async function runTurn(options: Options, input: TurnInput) {
           break;
         }
 
-        for (const call of step.calls) {
-          if (!call.id || seenIds.has(call.id) || (call.toolName && call.toolName !== 'web_search')) {
-            throw new TurnFailure('UNRESOLVED_TOOL_CALL');
-          }
-          seenIds.add(call.id);
-        }
-        if (!executor) throw new TurnFailure('SEARCH_UNAVAILABLE');
-        executor.nextRound();
-        budget.rounds++;
+        admit(step.calls);
         const found = await collect(step.calls);
         if (budget.rounds === 1) {
           const missing = [...coverage.values()].filter((row) => row.queried && !row.evidenceFound).slice(0, 2);
@@ -333,12 +413,7 @@ export async function runTurn(options: Options, input: TurnInput) {
             return { ...original, query: 'Current sources about ' + entity + ' related to ' + original.query };
           }));
         }
-        // Tool messages carry status only. The next system prompt contains the bounded, escaped evidence.
-        history.push(...step.messages, { role: 'tool', content: step.calls.map((call, i) => ({
-          type: 'tool-result' as const, toolCallId: call.id, toolName: 'web_search',
-          output: { type: 'text' as const, value: JSON.stringify(found[i].skipped ? { skipped: found[i].skipped }
-            : found[i].error ? { error: found[i].error } : { sourcesFound: found[i].hits.length }) },
-        })) });
+        answerCalls(step, found);
         if (!sources.length) {
           // A search that ran and found nothing is a finding. A search that failed is not.
           if (!searchWorked) throw new TurnFailure('SEARCH_UNAVAILABLE');
@@ -351,6 +426,10 @@ export async function runTurn(options: Options, input: TurnInput) {
   } catch (failure) {
     code = clientSignal.aborted ? 'CANCELLED' : deadline.aborted || !budget.remaining() ? 'DEADLINE'
       : failure instanceof TurnFailure ? failure.code : 'INTERNAL';
+    // Every earlier fact stays visible as unconfirmed, whatever stopped the check.
+    if (plan && !comparison && code !== 'CANCELLED') {
+      comparison = buildComparison(plan, { items: [], evidence: sources, failedEntities: [...failedEntities], failure: failureOf(code), realNow });
+    }
     if (code === 'SEARCH_UNAVAILABLE' && !partial) {
       try { await emitSentence({ text: unavailableText, refs: [], support: 'no_source' }); }
       catch { if (clientSignal.aborted) code = 'CANCELLED'; else if (deadline.aborted) code = 'DEADLINE'; }
@@ -366,7 +445,7 @@ export async function runTurn(options: Options, input: TurnInput) {
 
   async function settle() {
     const status = code === 'COMPLETED' ? 'complete' : code === 'CANCELLED' ? 'cancelled' : code === 'DEADLINE' ? 'partial' : 'error';
-    if (route === 'research' || route === 'undecided') {
+    if (['research', 'undecided', 'reverify'].includes(stats.route)) {
       stats.searches = budget.searches;
       stats.searchCredits = budget.credits;
       stats.rounds = budget.rounds;
@@ -374,8 +453,9 @@ export async function runTurn(options: Options, input: TurnInput) {
     const sendFailedSources = code !== 'COMPLETED' && !sourcesSaved && sources.length > 0;
     saveSources();
     stats.tTotalMs = budget.elapsed();
-    if (repo.finish(turn, code, status, stats) && !clientSignal.aborted) {
+    if (repo.finish(turn, code, status, stats, code === 'CANCELLED' ? undefined : comparison) && !clientSignal.aborted) {
       if (sendFailedSources) await send({ type: 'sources', sources });
+      if (comparison && code !== 'CANCELLED') await send({ type: 'comparison', comparison });
       await send(code === 'COMPLETED' && clarification ? { type: 'clarify', ...clarification } : code === 'COMPLETED'
         ? { type: 'turn.completed', assistantMessageId: turn.assistantMessageId, stats, ...(stats.coverage ? { coverage: stats.coverage } : {}) }
         : { type: 'turn.error', code, message: messages[code] ?? messages.INTERNAL!, partialSaved: partial });

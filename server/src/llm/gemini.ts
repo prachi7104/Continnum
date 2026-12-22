@@ -1,7 +1,8 @@
 // Sets up single-step Google SDK transport for qualification and live chat.
 import { createGoogle } from '@ai-sdk/google';
-import { APICallError, defaultSettingsMiddleware, isStepCount, streamText, tool, wrapLanguageModel } from 'ai';
+import { APICallError, defaultSettingsMiddleware, isStepCount, Output, streamText, tool, wrapLanguageModel } from 'ai';
 import { z } from 'zod';
+import { comparisonItemSchema } from '../../../shared/comparison.ts';
 import { fastestFirstOutputMs, isQualifiedGeminiModel, qualifiedGeminiModels } from './gemini-models.ts';
 import { ModelFailure, type ModelProvider } from './provider.ts';
 
@@ -20,6 +21,8 @@ const minimalThinking = defaultSettingsMiddleware({
 export const researchTools = {
   web_search: tool({ description: 'Search the current web for a query about a named entity or topic.', inputSchema: searchInput }),
 };
+
+const comparisonOutput = Output.array({ element: comparisonItemSchema });
 
 export function oneGoogleRequest(apiKey: string, model: string, request: typeof fetch = fetch) {
   let dispatched = false;
@@ -50,9 +53,10 @@ export function geminiModel(apiKey: string, models: readonly string[], request: 
         signal.throwIfAborted();
         const result = streamText({
           ...singleStep, model: oneGoogleRequest(apiKey, input.model, request), system: input.system,
-          messages: input.messages, abortSignal: signal, maxOutputTokens: 4096,
+          messages: input.messages, abortSignal: signal, maxOutputTokens: input.output ? 8192 : 4096,
           onError: handleStreamError,
           ...(input.mode === 'omitted' ? {} : { tools: researchTools, toolChoice: input.mode }),
+          ...(input.output ? { output: comparisonOutput } : {}),
         });
         for await (const part of result.fullStream) {
           signal.throwIfAborted();

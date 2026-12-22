@@ -10,7 +10,7 @@ function dateValue(date: Date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
 }
 
-export function LabPanel({ lab, busy, change }: { lab: LabView; busy: boolean; change: (action: LabAction) => void }) {
+export function LabPanel({ lab, busy, change, demo }: { lab: LabView; busy: boolean; change: (action: LabAction) => void; demo: () => void }) {
   const [, tick] = useState(0);
   const [start, setStart] = useState('');
   const [target, setTarget] = useState('');
@@ -51,6 +51,7 @@ export function LabPanel({ lab, busy, change }: { lab: LabView; busy: boolean; c
         <button disabled={busy || !target}>Advance to date</button>
       </form>
       {lab.empty && <button type="button" disabled={busy} onClick={() => send({ action: 'sample' })}>Load sample data</button>}
+      {lab.sample && <button type="button" disabled={busy} onClick={demo}>Run sample comparison</button>}
       {confirming ? <span role="group" aria-label="Confirm Lab reset">
         Delete every Lab conversation? Live conversations are not affected.{' '}
         <button type="button" disabled={busy} onClick={() => send({ action: 'reset' })}>Confirm reset</button>{' '}

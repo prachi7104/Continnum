@@ -109,7 +109,8 @@ function periodAndUnit(value: Found, tail: string, clause: string, money: boolea
   }
   const adverb = /^[^.;]{0,40}?\b(monthly|yearly|annually|per month|a month|per year|a year|\/\s?mo|\/\s?yr|one[- ]time|lifetime)\b(?! billing)/i.exec(rest.replace(/\b(?:billed|paid|when)\b[^.;]{0,20}/i, ''));
   if (!period && adverb) period = /one|life/i.test(adverb[1]) ? 'one_time' : /mo/i.test(adverb[1]) ? 'month' : 'year';
-  if (!period && !money) {
+  // "$9 monthly with 5 GB of storage": the month belongs to the price, not to the storage.
+  if (!period && !money && !parseValues(clause).some(({ kind }) => kind === 'money')) {
     const frequency = /\b(daily|weekly|hourly|monthly)\b/i.exec(clause)?.[1].toLowerCase();
     if (frequency) period = { daily: 'day', weekly: 'week', hourly: 'hour', monthly: 'month' }[frequency]!;
   }

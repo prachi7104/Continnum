@@ -86,3 +86,23 @@ export const comparisonReportSchema = z.object({
   invalidItems: z.number(), verdictDisagreements: z.number(),
 });
 export type ComparisonReport = z.infer<typeof comparisonReportSchema>;
+
+export const comparisonFailureSchema = z.enum(['search_failed', 'not_configured', 'model_unavailable', 'time_limit', 'output_invalid', 'output_truncated', 'sample_not_searched']);
+export type ComparisonFailure = z.infer<typeof comparisonFailureSchema>;
+/** What one turn stores and shows. Reloading needs nothing else. */
+export const comparisonViewSchema = comparisonReportSchema.extend({
+  version: z.literal(1),
+  // 'sample' means that both sides are authored demonstration data and nothing was searched.
+  source: z.enum(['live', 'sample']),
+  failure: comparisonFailureSchema.nullable(),
+  baselines: z.array(z.object({
+    messageId: z.string(), conversationId: z.string(), title: z.string(), question: z.string(), origin: z.enum(['real', 'sample']),
+    logicalAt: z.string(), recordedAt: z.string(),
+    // Sources that the earlier answer cited, under that answer's own E numbers.
+    sources: z.array(z.object({ ref: z.string(), title: z.string(), url: z.string(), domain: z.string(), retrievedAt: z.string() })),
+  })),
+  claims: z.array(claimSchema),
+  sampleSources: z.array(z.object({ ref: z.string(), title: z.string(), sentences: z.array(z.string()) })),
+});
+export type ComparisonView = z.infer<typeof comparisonViewSchema>;
+export const labDemoQuestion = 'Has anything changed since our photo storage comparison, and is there anything new on Palewind?';

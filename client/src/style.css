@@ -91,3 +91,13 @@ h1 { font-family: Georgia, serif; font-size: clamp(28px, 4vw, 46px); letter-spac
 .lab-controls, .lab-controls form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .lab-controls input { font: inherit; max-width: 150px; }
 @media (max-width: 620px) { .switch { grid-column: 1 / -1; margin: 0; } .lab { padding-inline: 14px; } }
+/* Provisional Then vs Now layout; final visual design is deferred. */
+.then-now > ol { list-style: none; padding: 0; margin: 0; }
+.then-now p, .then-now ul { margin: .3rem 0; white-space: normal; }
+.then-now ul { padding-left: 1.1rem; }
+.then-now-row { border-top: 1px solid var(--border); padding: .6rem 0; }
+.then-now h4 { margin: 0; font-size: .95rem; }
+.then-now dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3rem .7rem; margin: .4rem 0; }
+.then-now dt { font-weight: 600; }
+.then-now dd { margin: 0; }
+.then-now .detail, .then-now-source { display: block; font-size: 12px; }

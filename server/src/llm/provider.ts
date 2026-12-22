@@ -6,7 +6,9 @@ export type ModelRequest = { model: string; system: string; messages: ModelMessa
 export type ToolCall = { id: string; query: string; entity: string; toolName?: string };
 export type ResearchChunk = string | { activity: true } | { calls: ToolCall[]; messages: SDKMessage[] };
 export type ResearchMode = 'required' | 'auto' | 'none' | 'omitted';
-export type ResearchRequest = Omit<ModelRequest, 'messages'> & { messages: SDKMessage[]; mode: ResearchMode };
+export type ResearchRequest = Omit<ModelRequest, 'messages'> & { messages: SDKMessage[]; mode: ResearchMode;
+  /** Asks for JSON that follows the comparison contract. The engine still reads and checks the text itself. */
+  output?: 'comparison' };
 export interface ModelProvider {
   readonly name: string;
   readonly models: readonly string[];

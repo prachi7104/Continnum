@@ -7,9 +7,11 @@ import { mentions, nearest, observe, type Passage } from './observe.ts';
 import { statements } from './relations.ts';
 import { canonical, parseValues, stateHint, versionHint, withoutPosition } from './values.ts';
 
-export type HistoricalEvidence = { ref: string; title: string; entity: string; sentences: string[]; retrievedAt: string; publishedAt: string | null; origin: string };
+export type HistoricalEvidence = { ref: string; title: string; url?: string; domain?: string; entity: string; sentences: string[]; retrievedAt: string; publishedAt: string | null; origin: string };
 export type HistoricalAnswer = {
-  messageId: string; conversationId: string; workspace: Workspace; question: string; content: string;
+  messageId: string; conversationId: string; workspace: Workspace; title?: string; question: string; content: string;
+  // True for recall summaries and earlier comparisons, which only repeat other answers.
+  derived?: boolean;
   status: string; origin: string; logicalAt: string; recordedAt: string; evidence: HistoricalEvidence[];
 };
 export type BaselineClaim = Claim & { context: string; evidence: Passage[] };
@@ -25,6 +27,7 @@ const tiers = /\s(?:Free|Hobby|Starter|Basic|Standard|Plus|Pro|Professional|Prem
 export function ineligible(answer: HistoricalAnswer): string | undefined {
   if (answer.status !== 'complete') return answer.status === 'cancelled' ? 'cancelled_answer' : 'incomplete_answer';
   if (answer.origin === 'fake') return 'scripted_answer';
+  if (answer.derived) return 'derived_answer';
   if (answer.origin === 'sample' && answer.workspace !== 'lab') return 'sample_outside_lab';
   return answer.content.trim() ? undefined : 'empty_answer';
 }
@@ -57,6 +60,9 @@ export const asSide = (value: Value, cites: string[]): Side => ({ value: value.r
   variant: null, region: null, conditions: [], cites });
 const attributeOf = (value: Value | undefined) => value?.kind === 'money' ? 'price' : value?.kind === 'version' ? 'version' : null;
 export { attributeOf };
+
+/** Names that a text states or appears to state, in reading order. */
+export const namesIn = (text: string, known: readonly string[] = []) => names(canonical(text), known).map(({ label }) => label);
 
 export function extractClaims(answers: readonly HistoricalAnswer[], known: readonly string[] = []) {
   const claims: BaselineClaim[] = [];

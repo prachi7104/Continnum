@@ -60,7 +60,7 @@ test('cascades conversation deletion through every owned table and its FTS index
     db.prepare(`INSERT INTO evidence (id,message_id,ordinal,query,url,domain,domain_match,sentences_json,retrieved_at,provider)
       VALUES ('e',?,1,'search','https://example.com','example.com','none','[]',?,'test')`).run(turn.assistantMessageId, instant);
     db.prepare("INSERT INTO citations VALUES (?, 'E1.1')").run(turn.assistantMessageId);
-    db.prepare("INSERT INTO comparisons VALUES (?, '[]', '[]', '[]', '{}')").run(turn.assistantMessageId);
+    db.prepare("INSERT INTO comparisons (message_id, baseline_message_ids, items_json, coverage_json, headline_json) VALUES (?, '[]', '[]', '[]', '{}')").run(turn.assistantMessageId);
     repo.startAttempt(turn, 'fake', 'fixture');
     repo.append(turn, 'Returned result for runners');
     assert.equal(repo.delete(id), 'busy');

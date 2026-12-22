@@ -9,14 +9,15 @@ It is an independent personal project, runs on your own machine, and is under ac
 - **Research.** Questions about current facts go through a bounded search loop. Draft text is held back until each statement passes a structural check against its cited passage. Unsupported statements are withheld and counted.
 - **Temporal memory.** Dates such as "last Tuesday" or "in October" resolve in your time zone. Matching past exchanges come back with their timestamps and provenance. Recall works without any API key.
 - **Timeline Lab.** A separate workspace with a simulated date. Move time forward and check what the app remembers. Web evidence always keeps its real retrieval date.
+- **Then vs Now.** Ask whether an earlier answer still holds. The app researches the same facts again, and code, not the model, decides whether each one changed. Tested offline only so far.
 - **Clarification.** If two past conversations match equally well, the app asks which one you meant.
 - **Durable chat.** Streaming, Stop or Esc to cancel, partial answers kept, and history that survives a restart.
 
 ## Current limits
 
-- No live research run has yet passed the project's own acceptance check. See [stabilization notes](docs/PHASE-3.5-STABILIZATION.md#5-runtime-errors-and-the-first-byte-timeout).
+- Live research has been tried on three questions, and one gave a fully useful answer. The defects were corrected offline and have not been retested live. See the [research report](docs/PHASE-5A-RESEARCH-READINESS.md).
 - Memory search matches words, not meaning. Some paraphrases are missed.
-- Comparing an old answer with the current state (Then vs Now) is planned. See the [roadmap](docs/PORTFOLIO-ROADMAP.md).
+- Then vs Now has not run with a live model, so its accuracy is unmeasured. See the [milestone](docs/PHASE-5C-MILESTONE.md).
 - There is one local user and no authentication. The server only listens on `127.0.0.1`.
 
 ## Run locally
@@ -38,7 +39,8 @@ Install with `npm ci`, not `npm install`. npm 11.6.1, bundled with some Node 24 
 2. Choose **Load sample data**. The simulated date becomes Tuesday, 24 November 2026.
 3. Ask `What did I ask last Tuesday?` You get the two conversations from 17 November.
 4. Choose **Advance 1 week** and ask `What did I ask last Tuesday?` again. Now you get your own question from 24 November.
-5. Choose **Reset Lab** to remove everything in the Lab. Live conversations are not affected.
+5. Choose **Run sample comparison** to see Then vs Now with all six verdicts. Both sides are authored, and nothing is searched.
+6. Choose **Reset Lab** to remove everything in the Lab. Live conversations are not affected.
 
 The sample conversations are written by hand about fictional products, and the app marks them as samples. The [milestone notes](docs/PHASE-4-MILESTONE.md) have a longer walkthrough.
 
@@ -67,7 +69,7 @@ npx playwright install chromium
 npm run ci
 ```
 
-This checks the lockfile, types, lint, SQLite features, frozen fixtures and the memory evaluation, then runs the unit, integration and Chromium tests. It uses scripted providers and makes no provider requests.
+This checks the lockfile, types, lint, SQLite features, frozen fixtures and the memory and comparison evaluations, then runs the unit, integration and Chromium tests. It uses scripted providers and makes no provider requests.
 
 `npm run eval:memory` runs only the temporal and retrieval evaluation and compares it with the committed results.
 
@@ -78,6 +80,7 @@ React and Vite in the browser, a Hono server, and SQLite with FTS5 through Node'
 - [Architecture](docs/ARCHITECTURE.md)
 - [Evaluation method](docs/EVALUATION.md) and [results](eval/results)
 - [Stabilization notes](docs/PHASE-3.5-STABILIZATION.md) and [Timeline Lab milestone](docs/PHASE-4-MILESTONE.md)
+- [Comparison engine](docs/PHASE-5B-COMPARISON-ENGINE.md) and [Then vs Now milestone](docs/PHASE-5C-MILESTONE.md)
 - [Roadmap](docs/PORTFOLIO-ROADMAP.md)
 
 The project began as an entry for a hiring challenge. Older documents in `docs/` keep that wording as a historical record.

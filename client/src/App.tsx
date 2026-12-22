@@ -2,13 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import Markdown from 'react-markdown';
+import { labDemoQuestion, type ComparisonView } from '../../shared/comparison.ts';
 import type { ChatMessage, EvidenceSource, MemoryView, Selection } from '../../shared/events.ts';
 import { changeLab, getConversation, getConversations, getHealth, getLab, newConversation, streamTurn, type LabAction, type LabView, type Workspace } from './api.ts';
 import { LabPanel } from './LabPanel.tsx';
+import { ThenVsNow } from './ThenVsNow.tsx';
 
 type Conversation = Awaited<ReturnType<typeof getConversations>>[number];
 type Health = Awaited<ReturnType<typeof getHealth>>;
-type Transient = { question: string; answer: string; sources: EvidenceSource[]; withheld?: number; memory?: MemoryView; searches: Record<string, { query: string; result?: string }> };
+type Transient = { question: string; answer: string; sources: EvidenceSource[]; withheld?: number; memory?: MemoryView; comparison?: ComparisonView; searches: Record<string, { query: string; result?: string }> };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Continuum could not complete the request.';
@@ -190,18 +192,21 @@ export function App() {
     } finally { setLoading(false); }
   }
 
-  async function submit(event?: FormEvent, selectedOption?: Selection & { label: string }) {
+  async function submit(event?: FormEvent, selectedOption?: Selection & { label: string }, preset?: string) {
     event?.preventDefault();
     const selection = selectedOption && { clarificationId: selectedOption.clarificationId, optionIndex: selectedOption.optionIndex };
-    const question = selectedOption ? 'Selected: ' + selectedOption.label : text.trim();
-    if (busy || controller.current || readOnly || !question) return;
+    const question = selectedOption ? 'Selected: ' + selectedOption.label : preset ?? text.trim();
+    // A preset question always starts its own chat.
+    const target = preset ? null : selected;
+    if (busy || controller.current || (readOnly && !preset) || !question) return;
     const abort = new AbortController();
     controller.current = abort;
     setError('');
-    setText('');
+    if (preset) setSaved([]);
+    else setText('');
     setStatus('Waiting for a response');
     setTransient({ question, answer: '', sources: [], searches: {} });
-    let id = selected;
+    let id = target;
     try {
       if (!id) {
         id = await newConversation(workspace);
@@ -215,6 +220,10 @@ export function App() {
         if (event.type === 'answer.delta') {
           setStatus('Receiving response');
           setTransient((turn) => turn ? { ...turn, answer: turn.answer + event.text } : turn);
+        } else if (event.type === 'turn.started') {
+          if (event.route === 'reverify') setStatus('Rechecking an earlier answer');
+        } else if (event.type === 'comparison') {
+          setTransient((turn) => turn ? { ...turn, comparison: event.comparison } : turn);
         } else if (event.type === 'memory') {
           setTransient((turn) => turn ? { ...turn, memory: event } : turn);
         } else if (event.type === 'answer.direct') {
@@ -262,7 +271,7 @@ export function App() {
         } catch (failure) {
           setError(errorMessage(failure));
         }
-      } else setText(question);
+      } else if (!preset) setText(question);
       controller.current = null;
       if (refreshed) setSaved(refreshed);
       setTransient(null);
@@ -303,7 +312,7 @@ export function App() {
       </aside>
       <main className="workspace">
         <header className="topbar"><span className="live"><span aria-hidden="true" />{workspaceName}</span><span className="thread-title">{active?.title ?? 'New conversation'}</span></header>
-        {workspace === 'lab' && lab && <LabPanel lab={lab} busy={busy} change={(action) => void updateLab(action)} />}
+        {workspace === 'lab' && lab && <LabPanel lab={lab} busy={busy} change={(action) => void updateLab(action)} demo={() => void submit(undefined, undefined, labDemoQuestion)} />}
         {health?.fakeMode && <p role="status" className="banner fake">FAKE PROVIDERS: responses are scripted test fixtures</p>}
         {health?.providers.model === 'missing_key' && <p role="status" className="banner">Live AI is unavailable. Set <code>GEMINI_API_KEY</code> in the server’s <code>.env</code> and run provider qualification. You can still open saved chats, use Timeline Lab and ask about past dates.</p>}
         <div className="transcript">
@@ -315,6 +324,7 @@ export function App() {
                 <header><strong>{message.role === 'user' ? 'You' : 'Continuum'}</strong><time dateTime={message.logicalAt}>{dateFormat.format(new Date(message.logicalAt))}</time>{workspace === 'lab' && <small>Simulated · recorded <time dateTime={message.recordedAt}>{dateFormat.format(new Date(message.recordedAt))}</time></small>}{message.origin !== 'real' && <span className="badge">{message.origin === 'fake' ? 'Fake' : 'Sample'}</span>}</header>
                 {message.content && (message.role === 'assistant' ? <AssistantText content={message.content} /> : <p>{message.content}</p>)}
                 <Withheld count={message.stats?.withheld} content={message.content} />
+                {message.comparison && <ThenVsNow view={message.comparison} evidence={message.evidence ?? []} open={(id) => void open(id)} busy={busy} simulated={workspace === 'lab'} />}
                 <Sources sources={message.evidence ?? []} />
                 {message.clarification ? <div className="sources" role="group" aria-label="Clarification choices">
                   {message.clarification.options.map((option) => <div key={option.index}>
@@ -322,7 +332,7 @@ export function App() {
                       clarificationId: message.clarification!.clarificationId })}>{option.label}</button>
                     <p><time dateTime={option.logicalAt}>{dateFormat.format(new Date(option.logicalAt))}</time> · {option.preview}</p>
                   </div>)}
-                </div> : message.stats?.memory?.state !== 'AMBIGUOUS' &&
+                </div> : !message.comparison && message.stats?.memory?.state !== 'AMBIGUOUS' &&
                   <MemoryReferences memory={message.stats?.memory} open={(id) => void open(id)} busy={busy} />}
                 {statusLabel(message) && <span className="badge state">{statusLabel(message)}</span>}
               </article>)}
@@ -335,8 +345,9 @@ export function App() {
                   </ul>}
                   <p className="stream-text">{transient.answer || 'Waiting for response…'}</p>
                   <Withheld count={transient.withheld} />
+                  {transient.comparison && <ThenVsNow view={transient.comparison} evidence={transient.sources} open={(id) => void open(id)} busy={busy} simulated={workspace === 'lab'} />}
                   <Sources sources={transient.sources} />
-                  <MemoryReferences memory={transient.memory} open={(id) => void open(id)} busy={busy} />
+                  {!transient.comparison && <MemoryReferences memory={transient.memory} open={(id) => void open(id)} busy={busy} />}
                 </article>
               </>}
               <div ref={end} />

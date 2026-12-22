@@ -41,3 +41,23 @@ Local commit: `00a4d3d32d7b5e674e046a382a146ba7ab7cb23f`
 - Sample conversations are read-only. Continuing one would mix real turns into authored history. This adds the error code `SAMPLE_READ_ONLY`. `LAB_NOT_EMPTY` and `INVALID_LAB_DATE` are also new.
 - Sample answers have no evidence rows. Inventing sources or retrieval dates would break the rule that evidence times are always real.
 - The server refuses any Lab change during a Lab answer, so the epoch guard is a second line of defence, not the normal path.
+
+## Phase 5C decisions
+
+### Approved amendment: commercial offers
+
+The owner approved this rule on 2026-12-22. It amends ARCHITECTURE §8.3, whose frozen text is unchanged.
+
+Annual billing commitments, introductory prices, promotional offers, legacy plans, education discounts and nonprofit offers are not equivalent to an ordinary monthly subscription. Such a pair is `incomparable` unless both sides state the same terms. The frozen text listed "billed annually" as a condition that would not block a verdict, which would have reported $25 per month against $20 per month billed annually as a price change.
+
+The Phase 5B evaluation already used this rule, so no earlier result changes.
+
+### Reverification
+
+- Rechecks use their own retrieval function. Ordinary `retrieve()` and its frozen evaluation are unchanged.
+- The comparison is sent as one `comparison` event, not as the `comparison.item` events planned in ARCHITECTURE §10.5. It is stored in the same transaction as the end of the turn.
+- The final request omits tools and asks for structured items. Flash Lite was qualified for omitted tools and for structured output separately, never together with tool history.
+- A failed recheck stores every earlier fact as `unverified` with the reason. A cancelled one stores no comparison.
+- Answers made by recall or comparison are never baselines, because they repeat earlier facts and do not observe new ones.
+- Sample baselines are compared only with authored observations in `fixtures/lab-comparison.json`. These have `S` references and no URL or retrieval time. Real and sample answers are never mixed.
+- Schema version 2 adds `comparisons.details_json`. `schema.sql` stays at version 1, so new and existing databases follow the same upgrade path.

@@ -55,6 +55,24 @@ test('the search tool tells the model what an entity and a query are', async () 
   expect(body).toMatch(/Only the name of the product, company or person/);
 });
 
+test('the comparison request sends the item schema, no tools and the native tool history', async () => {
+  let body: Record<string, unknown> = {};
+  const model = 'gemini-3.5-flash-lite';
+  const adapter = geminiModel('fixture', [model], async (_url, init) => {
+    body = JSON.parse(String(init?.body)) as typeof body;
+    return new Response('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: '{"elements":[]}' }] }, finishReason: 'STOP' }] }) + '\n\n', { headers: { 'content-type': 'text/event-stream' } });
+  });
+  const chunks: ResearchChunk[] = [];
+  for await (const chunk of adapter.research!({ model, system: 'Extract', mode: 'omitted', output: 'comparison', messages: [{ role: 'user', content: 'Changed?' },
+    { role: 'assistant', content: [{ type: 'tool-call', toolCallId: 'a', toolName: 'web_search', input: { query: 'q', entity: 'Hostly' } }] },
+    { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'a', toolName: 'web_search', output: { type: 'text', value: '{}' } }] }] }, new AbortController().signal)) chunks.push(chunk);
+  expect(chunks[0]).toBe('{"elements":[]}');
+  expect(body.tools).toBeUndefined();
+  expect(JSON.stringify(body.contents)).toMatch(/functionCall[\s\S]*functionResponse/);
+  expect(body.generationConfig).toMatchObject({ responseMimeType: 'application/json' });
+  expect(JSON.stringify(body.generationConfig)).toMatch(/baselineRefs[\s\S]*nowObservations/);
+});
+
 test('one streamText step consumes one mocked model stream', async () => {
   let requests = 0;
   const model = new MockLanguageModelV4({

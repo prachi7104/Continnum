@@ -9,10 +9,13 @@ export type ComparisonInput = {
   answers: readonly HistoricalAnswer[];
   // Raw model output. Items that do not match the contract are dropped and counted.
   items: readonly unknown[];
-  evidence: readonly Pick<EvidenceSource, 'ref' | 'title' | 'entity' | 'sentences' | 'retrievedAt' | 'publishedAt'>[];
+  // Authored sample observations have origin 'sample' and no retrieval time, because nothing was retrieved.
+  evidence: readonly (Pick<EvidenceSource, 'ref' | 'title' | 'entity' | 'sentences' | 'publishedAt'> & { retrievedAt: string | null; origin?: 'sample' })[];
   requested?: readonly { entity: string; attribute?: string }[];
   failedEntities?: readonly string[];
   askedForNew?: boolean;
+  // Why the check stopped early. It explains every row that the model never got to.
+  unavailable?: string;
   // Real time. A simulated Lab date must never be passed here.
   realNow: string;
 };
@@ -81,7 +84,9 @@ function slotsOf(claims: readonly BaselineClaim[]): Slot[] {
     : [{ claim, entity: null, value: null, used: false }]);
 }
 
-export function compareClaims(input: ComparisonInput): ComparisonReport {
+export const compareClaims = (input: ComparisonInput): ComparisonReport => compareWithClaims(input).report;
+
+export function compareWithClaims(input: ComparisonInput): { report: ComparisonReport; claims: BaselineClaim[] } {
   const parsed = input.items.map((item) => comparisonItemSchema.safeParse(item));
   const items = parsed.flatMap((result) => result.success ? [result.data] : []);
   const requested = input.requested ?? [];
@@ -93,6 +98,7 @@ export function compareClaims(input: ComparisonInput): ComparisonReport {
     const ref = source.ref + '.' + (index + 1);
     return [ref, { ref, text, title: source.title, entity: source.entity, retrievedAt: source.retrievedAt, publishedAt: source.publishedAt }];
   })));
+  const authored = new Set(input.evidence.filter(({ origin }) => origin === 'sample').map(({ ref }) => ref));
   const slots = slotsOf(claims);
 
   // Match items to what the earlier answer said. Several items for one earlier value are one row.
@@ -144,7 +150,7 @@ export function compareClaims(input: ComparisonInput): ComparisonReport {
         }
       }
       for (const side of item.nowObservations) for (const { reading, passage } of check(item, side, current, reasons)) {
-        const next = observation(entity, attribute, reading, passage, 'source');
+        const next = observation(entity, attribute, reading, passage, authored.has(passage.ref.split('.')[0]) ? 'sample' : 'source');
         const same = now.find((other) => relate(other.value, next.value) === 'equal' && other.value.kind === next.value.kind && !comparability(other, next).blocking.length &&
           other.period === next.period && other.variant === next.variant && other.region === next.region);
         if (same) same.refs = unique([...same.refs, ...next.refs]);
@@ -182,7 +188,7 @@ export function compareClaims(input: ComparisonInput): ComparisonReport {
     row.statement = describe(row, relevant.length ? relevant : now);
     return row;
   };
-  const missingReason = (entity: string) => input.failedEntities?.some((name) => sameEntity(name, entity)) ? 'search_failed'
+  const missingReason = (entity: string) => input.failedEntities?.some((name) => sameEntity(name, entity)) ? 'search_failed' : input.unavailable ? input.unavailable
     : [...current.values()].length ? 'not_returned_by_model' : 'no_current_source';
 
   // Every earlier value and every requested pair gets a row, whether or not the model returned it.
@@ -206,11 +212,12 @@ export function compareClaims(input: ComparisonInput): ComparisonReport {
   const missing = unverified.filter(({ modelVerdict }) => modelVerdict === null).length;
   const coverage = { requested: rows.length, validated: rows.filter(({ now }) => now.length).length, comparable: count('changed') + count('unchanged') + count('conflicting'),
     conflicting: count('conflicting'), unsupported: unverified.length - missing, missing };
-  return comparisonReportSchema.parse({
+  const report = comparisonReportSchema.parse({
     rows, coverage, headline: headline(rows), unrequested: extra.map((item) => evaluate({ entity: item.entity, attribute: item.attribute, items: [item], slot: null })),
     excluded, invalidItems: parsed.length - items.length,
     verdictDisagreements: rows.filter((row) => row.modelVerdict !== null && row.modelVerdict !== row.verdict).length,
   });
+  return { report, claims };
 }
 
 function headline(rows: readonly ComparisonRow[]) {
@@ -254,18 +261,21 @@ const phrase = ({ value, unit, period, variant, offers }: Observation) => [varia
 function describe(row: ComparisonRow, shown: readonly Observation[]): string {
   const now = unique(shown.map(phrase)).join(' and ');
   const then = row.then ? phrase(row.then) : '';
+  const authored = shown.length > 0 && shown.every(({ provenance }) => provenance === 'sample');
+  const current = authored ? 'the authored current observations' : 'current sources';
+  const opening = current[0].toUpperCase() + current.slice(1);
   const day = (iso: string | null | undefined) => iso?.slice(0, 10);
   switch (row.verdict) {
     case 'changed': {
-      if (row.basis === 'claim_only') return `Differs from ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: it said ${then}; current sources say ${now}. The earlier answer may have been wrong.`;
+      if (row.basis === 'claim_only') return `Differs from ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: it said ${then}; ${current} say ${now}. ` + (authored ? 'Both are fictional.' : 'The earlier answer may have been wrong.');
       const gap = row.intervalMinutes !== null && row.intervalMinutes < 1440
         ? ` They were fetched ${row.intervalMinutes < 60 ? row.intervalMinutes + ' minutes' : Math.round(row.intervalMinutes / 60) + ' hours'} apart; this shows a difference between retrievals, not a dated change.` : '';
       return `Earlier sources said ${then}; sources fetched ${day(shown[0].retrievedAt)} say ${now}.` + gap + (row.changeDate ? ` A current source dates the change to ${row.changeDate}.` : '');
     }
-    case 'unchanged': return row.basis === 'evidence' ? `Earlier and current sources both say ${then}.` : `Current sources agree with ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: ${then}.`;
-    case 'conflicting': return `Current sources disagree: ${now}. I said ${then}.`;
+    case 'unchanged': return row.basis === 'evidence' ? `Earlier and current sources both say ${then}.` : `${opening} agree with ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: ${then}.`;
+    case 'conflicting': return `${opening} disagree: ${now}. ${authored ? 'The sample answer' : 'I'} said ${then}.`;
     case 'incomparable': return `Not comparable: ${then} earlier, ${now} now.`;
-    case 'new': return `No earlier record. Current sources say ${now}.`;
+    case 'new': return `No earlier record. ${opening} say ${now}.`;
     default: return row.now.length ? "I have no supported earlier value to compare with." : "I couldn't confirm this from current sources.";
   }
 }

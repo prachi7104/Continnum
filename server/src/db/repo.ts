@@ -5,9 +5,11 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LabRuleError, localDate, zonedInstant, type LabAnchor, type LabStore, type WallClock, type Workspace } from '../clock.ts';
 import { migrate } from './migrate.ts';
+import { comparisonViewSchema, type ComparisonView } from '../../../shared/comparison.ts';
 import { clarificationSchema, type Clarification, type EvidenceSource, type Selection } from '../../../shared/events.ts';
 import type { LabSample } from '../lab/sample.ts';
 import type { StoredSource } from '../evidence/sources.ts';
+import { derivedAnswer, recheckMemory, type Recheck } from '../memory/recheck.ts';
 import { eligibleEpisodes, retrieve, type Episode, type MemoryInput } from '../memory/retrieve.ts';
 import { clarificationQuestion } from '../memory/render.ts';
 import type { HistoricalAnswer } from '../validate/claims.ts';
@@ -122,9 +124,17 @@ export class Repo implements LabStore {
         clarificationId: String(choice.id), question: clarificationQuestion, options: JSON.parse(String(choice.options_json)),
       }));
     }
+    const compared = new Map<string, ComparisonView>();
+    for (const row of this.db.prepare(`SELECT c.* FROM comparisons c JOIN messages m ON m.id=c.message_id WHERE m.conversation_id=?`).all(id)) {
+      const view = comparisonViewSchema.safeParse({ ...JSON.parse(String(row.details_json)) as object, rows: JSON.parse(String(row.items_json)) as unknown,
+        coverage: JSON.parse(String(row.coverage_json)) as unknown, headline: JSON.parse(String(row.headline_json)) as unknown });
+      // A comparison that cannot be read must not stop the conversation from opening.
+      if (view.success) compared.set(String(row.message_id), view.data);
+      else console.warn('unreadable_comparison', row.message_id);
+    }
     const messages = rows.map(({ stats_json, ...row }) => ({
       ...row, evidence: byMessage.get(row.id) ?? [], stats: stats_json === null ? null : JSON.parse(stats_json) as unknown,
-      clarification: choices.get(row.id),
+      clarification: choices.get(row.id), comparison: compared.get(row.id),
     }));
     return { conversation, messages };
   }
@@ -192,26 +202,30 @@ export class Repo implements LabStore {
   }
 
   recent(turn: Turn): { role: 'user' | 'assistant'; content: string }[] {
-    return this.db.prepare(`SELECT role, content FROM messages WHERE conversation_id=?
+    // A comparison keeps its rows outside the message text, so a follow-up question needs them added.
+    return this.db.prepare(`SELECT role, content || coalesce((SELECT group_concat(char(10) || '- ' || json_extract(value, '$.entity') || ': ' || json_extract(value, '$.statement'), '')
+      FROM comparisons c, json_each(c.items_json) WHERE c.message_id=messages.id), '') AS content FROM messages WHERE conversation_id=?
       AND (role='user' OR status='complete')
       AND turn_id IN (SELECT id FROM turns WHERE conversation_id=? AND id<>? ORDER BY rowid DESC LIMIT 8)
       ORDER BY rowid`).all(turn.conversationId, turn.conversationId, turn.id) as { role: 'user' | 'assistant'; content: string }[];
   }
 
-  memory(input: Omit<MemoryInput, 'fakeMode'>) {
-    return retrieve(this.db, { ...input, fakeMode: this.origin === 'fake' });
+  memory({ recheck, ...input }: Omit<MemoryInput, 'fakeMode'> & { recheck?: Recheck }) {
+    const scoped = { ...input, fakeMode: this.origin === 'fake' };
+    return recheck ? recheckMemory(this.db, { ...scoped, recheck }) : retrieve(this.db, scoped);
   }
 
   /** Earlier answers with their stored sources, for comparison. Eligibility is decided by the caller. */
   historicalAnswers(workspace: Workspace, answerIds: readonly string[]): HistoricalAnswer[] {
-    const answer = this.db.prepare(`SELECT a.id AS messageId, a.conversation_id AS conversationId, a.workspace, u.content AS question, a.content,
+    const answer = this.db.prepare(`SELECT a.id AS messageId, a.conversation_id AS conversationId, a.workspace, v.title, u.content AS question, a.content,
+      ${derivedAnswer}  AS derived,
       a.status, a.origin, a.logical_at AS logicalAt, a.recorded_at AS recordedAt
-      FROM messages a JOIN messages u ON u.id=a.reply_to WHERE a.id=? AND a.workspace=? AND a.role='assistant'`);
+      FROM messages a JOIN messages u ON u.id=a.reply_to JOIN conversations v ON v.id=a.conversation_id WHERE a.id=? AND a.workspace=? AND a.role='assistant'`);
     const evidence = this.db.prepare('SELECT * FROM evidence WHERE message_id=? ORDER BY ordinal');
     return [...new Set(answerIds)].flatMap((id) => {
-      const row = answer.get(id, workspace) as Omit<HistoricalAnswer, 'evidence'> | undefined;
-      return row ? [{ ...row, evidence: evidence.all(id).map((source) => ({ ref: 'E' + source.ordinal, title: String(source.title ?? ''), entity: String(source.entity ?? ''),
-        sentences: JSON.parse(String(source.sentences_json)) as string[], retrievedAt: String(source.retrieved_at),
+      const row = answer.get(id, workspace) as (Omit<HistoricalAnswer, 'evidence' | 'derived'> & { derived: number }) | undefined;
+      return row ? [{ ...row, derived: Boolean(row.derived), evidence: evidence.all(id).map((source) => ({ ref: 'E' + source.ordinal, title: String(source.title ?? ''), url: String(source.url), domain: String(source.domain),
+        entity: String(source.entity ?? ''), sentences: JSON.parse(String(source.sentences_json)) as string[], retrievedAt: String(source.retrieved_at),
         publishedAt: source.published_at === null ? null : String(source.published_at), origin: String(source.origin) })) }] : [];
     });
   }
@@ -248,7 +262,8 @@ export class Repo implements LabStore {
     });
   }
 
-  finish(turn: Turn, code: string, status: string, stats: unknown): boolean {
+  /** Ends the turn once. A comparison is stored in the same transaction, so it exists only with its final state. */
+  finish(turn: Turn, code: string, status: string, stats: unknown, comparison?: ComparisonView): boolean {
     return this.write(() => {
       const changed = this.db.prepare(`UPDATE turns SET status='done', terminal_code=?, ended_real=?
         WHERE id=? AND status='active' AND (workspace='live' OR lab_epoch=(SELECT epoch FROM lab_state WHERE id=1))`)
@@ -256,6 +271,14 @@ export class Repo implements LabStore {
       if (!changed) return false;
       this.db.prepare(`UPDATE messages SET status=?, terminal_code=?, stats_json=?
         WHERE id=? AND status='streaming'`).run(status, code, JSON.stringify(stats), turn.assistantMessageId);
+      if (comparison) {
+        const { rows, coverage, headline, ...details } = comparison;
+        this.db.prepare('INSERT INTO comparisons (message_id, baseline_message_ids, items_json, coverage_json, headline_json, details_json) VALUES (?,?,?,?,?,?)')
+          .run(turn.assistantMessageId, JSON.stringify(comparison.baselines.map(({ messageId }) => messageId)), JSON.stringify(rows), JSON.stringify(coverage),
+            JSON.stringify(headline), JSON.stringify(details));
+        const cite = this.db.prepare('INSERT OR IGNORE INTO citations (message_id, ref) VALUES (?, ?)');
+        for (const ref of new Set(rows.flatMap(({ then, now }) => [...then?.refs ?? [], ...now.flatMap(({ refs }) => refs)]))) cite.run(turn.assistantMessageId, ref);
+      }
       return true;
     });
   }

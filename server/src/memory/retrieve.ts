@@ -18,7 +18,7 @@ export type Memory = {
   state: MemoryState; episodes: Episode[]; intervals: Interval[]; usedAlternate: boolean;
   nearest: string[]; topics: string[]; searched: number; truncated: boolean; synthesize: boolean; scanLimit?: number;
 };
-type Ranked = { episode: Episode; terms: Set<string>; relevance: number };
+export type Ranked = { episode: Episode; terms: Set<string>; relevance: number };
 
 const stop = new Set(('a an about after again all anything are as at be before can changed changes compare compared comparison correct conclude ' +
   'conversation conversations did discuss discussed discussion do does earlier everything for found from has have how i in is it last looked me my no ' +
@@ -26,14 +26,14 @@ const stop = new Set(('a an about after again all anything are as at be before c
   'tell told than that the them then there these thing this those to up valid vs was we were what when where which who will ' +
   'with would you your answer answers ask asked asking advice mentioned monday tuesday wednesday thursday friday saturday sunday ' +
   'at noon midnight one ago today yesterday very now longer').split(/\s+/));
-const memoryCue = /\b(?:remind me|recall|you (?:said|told|mentioned|found|looked up|compared)|did (?:i|we|you) (?:ask|discuss|talk|say|tell|conclude)|(?:we|i) (?:shortlisted|discussed|asked)|earlier|previous|discussion|that answer|answer (?:still|about)|still (?:correct|right|valid)|since|those|the .+ (?:thing|comparison))\b/i;
-const singleReferent = /\b(?:still|changed|correct|valid|that answer)\b/i;
+export const memoryCue = /\b(?:remind me|recall|you (?:said|told|mentioned|found|looked up|compared)|did (?:i|we|you) (?:ask|discuss|talk|say|tell|conclude)|(?:we|i) (?:shortlisted|discussed|asked)|earlier|previous|discussion|that answer|answer (?:still|about)|still (?:correct|right|valid)|since|those|the .+ (?:thing|comparison))\b/i;
+export const singleReferent = /\b(?:still|changed|correct|valid|that answer)\b/i;
 const currentDateQuestion = /\b(?:latest|current|news|released|announced|weather)\b/i;
 const dayMs = 86_400_000;
 export const baseline = (ep: Episode) => ep.status === 'complete' && ep.answerOrigin !== 'fake' && Boolean(ep.answer);
-const checkableBaseline = (ep: Episode) => baseline(ep) && checkable.test(ep.answer!);
+export const checkableBaseline = (ep: Episode) => baseline(ep) && checkable.test(ep.answer!);
 
-function terms(text: string) {
+export function terms(text: string) {
   // Query tokens are passed to the same Porter tokenizer as the indexed messages.
   return [...new Set((text.normalize('NFKC').toLowerCase().replace(/\brent(?:al)? pric(?:e|es|ing)\b/g, 'rent').match(/[\p{L}\p{N}]+/gu) ?? [])
     .filter((word) => word.length > 1 && !stop.has(word) && !/^\d+$/.test(word)))].slice(0, 16);
@@ -60,7 +60,7 @@ export function eligibleEpisodes(db: DatabaseSync, input: MemoryInput, intervals
     ORDER BY u.logical_at DESC, u.rowid DESC`).all(...bounds) as unknown as Episode[];
 }
 
-function lexical(db: DatabaseSync, episodes: Episode[], words: string[], scoped: boolean): Ranked[] {
+export function lexical(db: DatabaseSync, episodes: Episode[], words: string[], scoped: boolean): Ranked[] {
   if (!episodes.length || !words.length) return [];
   const candidates = episodes.map((episode) => ({ episode, terms: new Set<string>(), relevance: 0 }));
   const byRow = new Map<number, Ranked>();
@@ -103,7 +103,7 @@ function lexical(db: DatabaseSync, episodes: Episode[], words: string[], scoped:
       b.episode.logicalAt.localeCompare(a.episode.logicalAt));
 }
 
-function groups(hits: Ranked[], scoped: boolean) {
+export function groups(hits: Ranked[], scoped: boolean) {
   const result: Ranked[][] = [];
   for (const hit of hits) {
     const matches = result.filter((group) => group.some((part) => scoped
@@ -119,6 +119,15 @@ function groups(hits: Ranked[], scoped: boolean) {
     }
   }
   return result;
+}
+
+export function nearestDays(db: DatabaseSync, input: MemoryInput, day: string | undefined) {
+  const nearestTo = Date.parse((day ?? localDate(input.now, input.tz)) + 'T00:00:00Z') / dayMs;
+  return [...new Set(eligibleEpisodes(db, input).map((ep) => localDate(new Date(ep.logicalAt), input.tz)))]
+    .sort((left, right) => {
+      const distance = (value: string) => Math.abs(Date.parse(value + 'T00:00:00Z') / dayMs - nearestTo);
+      return distance(left) - distance(right) || left.localeCompare(right);
+    }).slice(0, 3);
 }
 
 export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
@@ -156,12 +165,7 @@ export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
     }
     output.searched = episodes.length;
     if ((output.intervals.length && !episodes.length) || date.flags.includes('future')) {
-      const nearestTo = Date.parse((output.intervals[0]?.localStart ?? localDate(input.now, input.tz)) + 'T00:00:00Z') / dayMs;
-      output.nearest = [...new Set(eligibleEpisodes(db, input).map((ep) => localDate(new Date(ep.logicalAt), input.tz)))]
-        .sort((left, right) => {
-          const distance = (value: string) => Math.abs(Date.parse(value + 'T00:00:00Z') / dayMs - nearestTo);
-          return distance(left) - distance(right) || left.localeCompare(right);
-        }).slice(0, 3);
+      output.nearest = nearestDays(db, input, output.intervals[0]?.localStart);
       output.state = 'EMPTY_RANGE';
       return output;
     }

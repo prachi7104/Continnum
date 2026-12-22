@@ -25,7 +25,7 @@ export function memoryView(memory: Memory, tz: string): MemoryView {
 
 export const sampleNotice = 'This summary uses authored sample history, not real earlier answers.';
 export const clarificationQuestion = 'Which past conversation did you mean?';
-const literal = (value: string) => value.replace(/[\\`*_{}\[\]()#+.!<>|~]/g, '\\$&').replace(/\s+/g, ' ');
+export const literal = (value: string) => value.replace(/[\\`*_{}\[\]()#+.!<>|~]/g, '\\$&').replace(/\s+/g, ' ');
 
 export function recallText(memory: Memory, tz: string) {
   if (memory.state === 'ERROR') return 'My memory lookup failed.';

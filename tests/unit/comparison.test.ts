@@ -73,6 +73,11 @@ describe('current observations', () => {
     expect(verdict('**Hostly Pro** costs **$30** per month.', '$30')).toBe('changed');
   });
 
+  it('keeps a billing period with the price, not with storage in the same clause', () => {
+    const storage = { entity: 'Hostly', attribute: 'storage', then: '5 GB' };
+    expect(verdict('Hostly includes 10 GB of storage.', '10 GB', { answer: 'Hostly starts at $9 monthly with 5 GB of storage.', items: [item('10 GB', storage)] })).toBe('changed');
+  });
+
   it('ignores qualifiers that the model states and the passage does not', () => {
     const lying = input({ current: ['Hostly costs $30.'], answer: 'Hostly costs $25.', items: [item('$30', { then: '$25' })] });
     const [side] = lying.items as { then: { period: string }; nowObservations: { period: string; variant: string }[] }[];

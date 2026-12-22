@@ -65,7 +65,7 @@ test('sample history is visibly labelled, read-only, recalled by weekday and rem
   await page.goto('/?workspace=lab');
   await button(page, 'Load sample data').click();
   await expect(simulated(page)).toHaveText('Tuesday, November 24, 2026');
-  await expect(history(page).getByText('Sample', { exact: true })).toHaveCount(7);
+  await expect(history(page).getByText('Sample', { exact: true })).toHaveCount(8);
   await ask(page, 'What did I ask last Tuesday?');
   const past = page.getByRole('region', { name: 'Past conversations' });
   await expect(past).toContainText('Nov 17, 2026');
@@ -78,6 +78,30 @@ test('sample history is visibly labelled, read-only, recalled by weekday and rem
   await resetLab(page);
   await expect(history(page).getByText('Sample', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Message' })).toBeEnabled();
+});
+
+test('the keyless sample comparison shows six labelled verdicts, survives reload and opens the original chat', async ({ page }) => {
+  const outside: string[] = [];
+  page.on('request', (request) => { if (new URL(request.url()).hostname !== '127.0.0.1') outside.push(request.url()); });
+  await page.goto('/?workspace=lab');
+  await button(page, 'Load sample data').click();
+  await button(page, 'Run sample comparison').click();
+  const card = page.getByRole('region', { name: 'Then vs Now' });
+  const labels = ['Changed', 'Unchanged', 'Not comparable', 'Sources conflict', 'Not confirmed', 'New'];
+  await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
+  await expect(card.locator('[data-verdict]')).toHaveText(labels);
+  await expect(card).toContainText('nothing was searched');
+  await expect(card).toContainText('Nov 19, 2026 (simulated)');
+  await expect(card).toContainText('Authored sample, never retrieved');
+  await expect(page.getByRole('list', { name: 'Search progress' })).toHaveCount(0);
+  await page.reload();
+  await expect(card.locator('[data-verdict]')).toHaveText(labels);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  await card.getByRole('button', { name: 'Open Photo storage: four services compared' }).click();
+  await expect(page.locator('.message')).toHaveCount(2);
+  await expect(page.locator('.message.assistant')).toContainText('Nimbora Pro costs $20 per month');
+  expect(outside).toEqual([]);
+  await resetLab(page);
 });
 
 test('the Lab reports a busy conflict instead of changing time during an answer', async ({ page }) => {

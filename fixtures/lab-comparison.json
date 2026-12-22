@@ -1,0 +1,48 @@
+{
+  "notice": "Authored demonstration data. Every product, source and figure is fictional. The statements were written by hand, not retrieved from the web.",
+  "topics": [
+    { "question": "Compare photo storage on Nimbora, Fernhost, Skylark and Dunegrid.",
+      "sources": [
+        { "ref": "S1", "title": "Authored note: Nimbora plans", "entity": "Nimbora", "sentences": ["Nimbora Pro costs $24 per month.", "Nimbora Pro includes 200 GB of storage."] },
+        { "ref": "S2", "title": "Authored note: Fernhost offer", "entity": "Fernhost", "sentences": ["Fernhost costs $9 per month when billed annually."] },
+        { "ref": "S3", "title": "Authored note: Skylark price list", "entity": "Skylark", "sentences": ["Skylark costs $15 per month."] },
+        { "ref": "S4", "title": "Authored note: Skylark review", "entity": "Skylark", "sentences": ["Skylark costs $18 per month."] },
+        { "ref": "S5", "title": "Authored note: Palewind launch", "entity": "Palewind", "sentences": ["Palewind costs $7 per month."] }
+      ],
+      "items": [
+        { "entity": "Nimbora", "attribute": "price", "statement": 1, "then": "$20", "now": [{ "value": "$24", "cites": ["S1.1"] }] },
+        { "entity": "Nimbora", "attribute": "storage", "statement": 2, "then": "200 GB", "now": [{ "value": "200 GB", "cites": ["S1.2"] }] },
+        { "entity": "Fernhost", "attribute": "price", "statement": 3, "then": "$12", "now": [{ "value": "$9", "cites": ["S2.1"] }] },
+        { "entity": "Skylark", "attribute": "price", "statement": 4, "then": "$15", "now": [{ "value": "$15", "cites": ["S3.1"] }, { "value": "$18", "cites": ["S4.1"] }] },
+        { "entity": "Dunegrid", "attribute": "price", "statement": 5, "then": "$10", "now": [] },
+        { "entity": "Palewind", "attribute": "price", "statement": 1, "then": null, "now": [{ "value": "$7", "cites": ["S5.1"] }] }
+      ] },
+    { "question": "Compare the team chat tools Larkline and Pebblechat for a group of 12.",
+      "sources": [
+        { "ref": "S11", "title": "Authored note: Larkline price", "entity": "Larkline", "sentences": ["Larkline costs $5 per person monthly."] },
+        { "ref": "S12", "title": "Authored note: Pebblechat price", "entity": "Pebblechat", "sentences": ["Pebblechat costs $6 per month."] }
+      ],
+      "items": [
+        { "entity": "Larkline", "attribute": "price", "statement": 1, "then": "$4", "now": [{ "value": "$5", "cites": ["S11.1"] }] },
+        { "entity": "Pebblechat", "attribute": "price", "statement": 2, "then": "$6", "now": [{ "value": "$6", "cites": ["S12.1"] }] }
+      ] },
+    { "question": "Compare database hosting on Quillbase and Tidewell for a side project.",
+      "sources": [
+        { "ref": "S21", "title": "Authored note: Quillbase plans", "entity": "Quillbase", "sentences": ["Quillbase starts at $9 monthly with 10 GB of storage."] },
+        { "ref": "S22", "title": "Authored note: Tidewell plans", "entity": "Tidewell", "sentences": ["Tidewell starts at $16 monthly with 20 GB of storage."] }
+      ],
+      "items": [
+        { "entity": "Quillbase", "attribute": "price", "statement": 1, "then": "$9", "now": [{ "value": "$9", "cites": ["S21.1"] }] },
+        { "entity": "Quillbase", "attribute": "storage", "statement": 1, "then": "5 GB", "now": [{ "value": "10 GB", "cites": ["S21.1"] }] },
+        { "entity": "Tidewell", "attribute": "price", "statement": 2, "then": "$14", "now": [{ "value": "$16", "cites": ["S22.1"] }] },
+        { "entity": "Tidewell", "attribute": "storage", "statement": 2, "then": "20 GB", "now": [{ "value": "20 GB", "cites": ["S22.1"] }] }
+      ] },
+    { "question": "Which invoicing app suits a freelancer, Billfern or Inkledger?",
+      "sources": [
+        { "ref": "S31", "title": "Authored note: Inkledger price", "entity": "Inkledger", "sentences": ["Inkledger costs $8 monthly."] }
+      ],
+      "items": [
+        { "entity": "Inkledger", "attribute": "price", "statement": 2, "then": "$8", "now": [{ "value": "$8", "cites": ["S31.1"] }] }
+      ] }
+  ]
+}
