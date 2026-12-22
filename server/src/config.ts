@@ -1,5 +1,6 @@
 // Reads local server settings without exposing provider keys to the client.
 import { resolve } from 'node:path';
+import { isQualifiedGeminiModel } from './llm/gemini-models.ts';
 
 function integer(raw: string | undefined, fallback: number, min: number, max: number) {
   const value = raw === undefined || raw === '' ? fallback : Number(raw);
@@ -17,7 +18,7 @@ export function config(env: NodeJS.ProcessEnv) {
     fakeMode: env.NODE_ENV === 'test' || env.CONTINUUM_FAKE_PROVIDERS === '1',
     labEnabled: env.TIMELINE_LAB !== '0',
     geminiKey: env.GEMINI_API_KEY?.trim() || '',
-    geminiModels: [...new Set((env.CONTINUUM_MODELS ?? '').split(',').map((model) => model.trim()).filter(Boolean))],
+    geminiModels: [...new Set((env.CONTINUUM_MODELS ?? '').split(',').map((model) => model.trim()).filter(isQualifiedGeminiModel))],
     tavilyKey: env.TAVILY_API_KEY?.trim() || '',
   };
 }

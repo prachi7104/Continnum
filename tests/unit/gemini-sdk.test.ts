@@ -1,9 +1,33 @@
 // Verifies the pinned SDK's single-step mocking surface and disabled automatic retries.
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { simulateReadableStream, streamText } from 'ai';
 import { MockLanguageModelV4 } from 'ai/test';
-import { geminiModel, singleStep } from '../../server/src/llm/gemini.ts';
+import { config } from '../../server/src/config.ts';
+import { candidates, geminiModel, singleStep } from '../../server/src/llm/gemini.ts';
 import type { ResearchChunk } from '../../server/src/llm/provider.ts';
+
+test('retired Gemini models are excluded from qualification and live configuration', () => {
+  expect(candidates).toEqual(['gemini-3.5-flash-lite', 'gemini-3.6-flash']);
+  expect(config({ CONTINUUM_MODELS: 'gemini-3.8-flash,gemini-3.6-flash,gemini-3.6-flash,gemini-3.5-flash-lite' }).geminiModels)
+    .toEqual(['gemini-3.6-flash', 'gemini-3.5-flash-lite']);
+});
+
+test('Gemini 503 remains a typed failure without retrying or dumping provider details', async () => {
+  const model = 'gemini-3.5-flash-lite';
+  const request = vi.fn(async () => Response.json({ error: { message: 'private provider detail', status: 'UNAVAILABLE' } }, { status: 503 }));
+  const logger = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const adapter = geminiModel('fixture', [model], request);
+  const signal = new AbortController().signal;
+  try {
+    const stream = adapter.research!({ model, system: 'Search',
+      messages: [{ role: 'user', content: 'Current price?' }], mode: 'required' }, signal);
+    await expect(stream[Symbol.asyncIterator]().next()).rejects.toMatchObject({ kind: 'http', status: 503 });
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(logger).not.toHaveBeenCalled();
+  } finally {
+    logger.mockRestore();
+  }
+});
 
 test('one streamText step consumes one mocked model stream', async () => {
   let requests = 0;

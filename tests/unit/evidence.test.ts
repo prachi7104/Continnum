@@ -82,6 +82,35 @@ test('synthetic pricing evidence preserves table labels needed to interpret the 
   expect(releaseAnswer('Starter monthly price per user is $18 [' + ref + '].', [source]).withheld).toBe(1);
 });
 
+test('drops release checksum listings and keeps actual release prose as evidence', () => {
+  const listing = 'orion-v4.8.1-darwin-x64.tar.gz ' + 'a'.repeat(64) + ' orion-v4.8.1-linux-x64.tar.xz ' + 'b'.repeat(64);
+  const release = 'The latest Orion release is version 4.8.1.';
+  const result = selectSources([
+    { ...hit('Orion', 1), content: listing },
+    { ...hit('Orion', 2), content: listing + '\n' + release },
+  ], ['Orion'], 'What is the latest Orion release?');
+  expect(result.map(({ url, sentences }) => ({ url, sentences }))).toEqual([
+    { url: 'https://orion.com/2', sentences: [release] },
+  ]);
+  expect(releaseAnswer('The latest Orion release is version 4.8.1 [E1.1].', result).withheld).toBe(0);
+});
+
+test('a major-series query ranks its matching release table row above neighboring releases', () => {
+  const [source] = selectSources([{
+    ...hit('Orion', 1), query: 'Orion releases',
+    content: [
+      '| Orion | Codename | Status |', '| --- | --- | --- |',
+      '| v16 | Elm | Current |',
+      '| v14 | Ivy | LTS |',
+      '| v13 | Oak | EOL |',
+      '| v12 | Pine | LTS |',
+      '| v10 | Ash | EOL |',
+    ].join('\n'),
+  }], ['Orion'], 'What is the latest Orion 12.x version?');
+  expect(source.sentences).toEqual(['| Orion | Codename | Status |\n| v12 | Pine | LTS |']);
+  expect(releaseAnswer('The latest Orion 12.x version is 12.9.4 [E1.1].', [source]).withheld).toBe(1);
+});
+
 test('synthetic specification evidence follows the requested attribute over an incidental number', () => {
   const [source] = selectSources([{
     ...hit('Luma', 1), query: 'Luma Mini specifications',

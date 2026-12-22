@@ -28,13 +28,18 @@ export function domainMatch(hostname: string, entity: string): EvidenceSource['d
 const stopWords = new Set('a an and are as at based by can could did for from how in is it of on or per should the this to was were what when where which who will with would you'.split(' '));
 const boilerplate = /^(?:skip to (?:main )?content|jump to (?:main )?content|home|menu|search|navigation|sign (?:in|up)|log in|contact us|privacy policy|cookie (?:policy|settings)|terms of (?:use|service)|read more|learn more|all rights reserved|intro(?:duction)?|overview|product overview)[.!]?$/i;
 const acknowledgement = /^(?:thanks to|thank you (?:to|for)|we want to express (?:our )?(?:thanks|appreciation))\b/i;
+const checksumListing = /^(?:\s*\|\s*)?\S+\.(?:tar\.(?:gz|xz)|zip|7z|exe|msi|pkg)\s+[a-f0-9]{32,}/i;
 const separator = /^[\s|:—–-]+$/u;
 
 function keywords(text: string) {
   const words = text.normalize('NFKC').toLowerCase().replace(/\b(?:site|inurl|intitle):\S+|https?:\/\/\S+/g, '')
-    .match(/[\p{L}\p{N}]+(?:\.[\p{N}]+)*/gu) ?? [];
+    .match(/[\p{L}\p{N}]+(?:\.(?:\p{N}+|x\b))*/gu) ?? [];
   return new Set(words.filter((word) => word.length > 1 && !stopWords.has(word))
-    .map((word) => word.replace(/([a-z]{3,}[^s])s$/u, '$1')));
+    .flatMap((word) => {
+      const major = /^(?:v(\d+)$|v?(\d+)\.(?:x|\d+\.\d+)$)/.exec(word);
+      return major ? [word, 'version-series:' + (major[1] ?? major[2])]
+        : [word.replace(/([a-z]{3,}[^s])s$/u, '$1')];
+    }));
 }
 
 type Passage = { text: string; heading?: number };
@@ -45,6 +50,7 @@ function candidates(content: string): Passage[] {
   let heading: number | undefined;
   let tableHeader: string | undefined;
   for (const [index, line] of lines.entries()) {
+    if (checksumListing.test(line)) continue;
     if (line.includes('|') && !separator.test(line) && separator.test(lines[index + 1] ?? '')) {
       tableHeader = line;
       continue;

@@ -24,6 +24,7 @@ test('one-shot smoke uses one search, a tool-disabled final request and official
       url: 'https://nodejs.org/en/blog/release/v24.99.1', title: 'Node.js release',
       content: 'The latest Node.js release in this series is 24.99.1.', score: 0.99,
     }] });
+    expect(url.pathname).toContain('/models/gemini-3.6-flash:streamGenerateContent');
     return physical.length === 1
       ? sse({ functionCall: { name: 'web_search', args }, thoughtSignature: 'dGVzdA==' })
       : sse({ text: 'The latest Node.js release in this series is 24.99.1 [E1.1].' });
@@ -32,7 +33,12 @@ test('one-shot smoke uses one search, a tool-disabled final request and official
     mkdirSync(original);
     const originalReceipt = join(original, 'result.json');
     writeFileSync(originalReceipt, 'original failed receipt');
-    expect(await runPhase2Smoke(dir, keys, mock)).toEqual({ passed: true, failure: '', counts: { gemini: 2, tavily: 1, groq: 0 } });
+    expect(await runPhase2Smoke(dir, keys, mock, { slowProviderDiagnostic: true, model: 'gemini-3.6-flash' }))
+      .toEqual({ passed: true, failure: '', counts: { gemini: 2, tavily: 1, groq: 0 } });
+    expect(JSON.parse(readFileSync(join(dir, 'result.json'), 'utf8'))).toMatchObject({
+      model: 'gemini-3.6-flash',
+      timing: { slowProviderDiagnostic: true, firstByteTimeoutMs: 20000, deadlineMs: 60000 },
+    });
     await expect(runPhase2Smoke(dir, keys, mock)).rejects.toMatchObject({ code: 'EEXIST' });
     expect(readFileSync(originalReceipt, 'utf8')).toBe('original failed receipt');
     expect(physical).toEqual([

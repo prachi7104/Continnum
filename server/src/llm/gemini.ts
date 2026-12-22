@@ -2,10 +2,13 @@
 import { createGoogle } from '@ai-sdk/google';
 import { APICallError, isStepCount, streamText, tool } from 'ai';
 import { z } from 'zod';
+import { qualifiedGeminiModels } from './gemini-models.ts';
 import { ModelFailure, type ModelProvider } from './provider.ts';
 
 export const singleStep = { stopWhen: isStepCount(1), maxRetries: 0 };
-export const candidates = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+export const candidates = qualifiedGeminiModels;
+// Stream error parts become typed failures below. Skip the SDK's raw error logging.
+const handleStreamError = () => {};
 const searchInput = z.object({ query: z.string().trim().min(1).max(500), entity: z.string().trim().min(1).max(100) });
 export const researchTools = {
   web_search: tool({ description: 'Search the current web for a query about a named entity or topic.', inputSchema: searchInput }),
@@ -39,6 +42,7 @@ export function geminiModel(apiKey: string, models: readonly string[], request: 
         const result = streamText({
           ...singleStep, model: oneGoogleRequest(apiKey, input.model, request), system: input.system,
           messages: input.messages, abortSignal: signal, maxOutputTokens: 4096,
+          onError: handleStreamError,
           ...(input.mode === 'omitted' ? {} : { tools: researchTools, toolChoice: input.mode }),
         });
         for await (const part of result.fullStream) {
@@ -73,6 +77,7 @@ export function geminiModel(apiKey: string, models: readonly string[], request: 
           system: input.system,
           messages: input.messages,
           abortSignal: signal,
+          onError: handleStreamError,
         });
         for await (const part of result.fullStream) {
           signal.throwIfAborted();

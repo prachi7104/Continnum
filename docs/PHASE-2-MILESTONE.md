@@ -173,3 +173,61 @@ The native Playwright result file showed `passed` at 14:48:56 IST, before the co
 For the retest, the journal recorded the Gemini tool-selection dispatch at 09:19:36.029 UTC and a failure at 09:19:44.033 UTC, 8,004 ms later. There was no HTTP response record. SQLite persisted one `generation` attempt with `outcome=first_byte`, `http_status=NULL`, and `latency_ms=8017`. The turn ended after 8,031 ms without a provider chunk. Empty search and synthesis diagnostics match the recorded sequence. The isolated database integrity check returned `ok` and the persisted terminal state matched the reload. The available evidence establishes the application first-byte timeout. It does not distinguish slow upstream processing from a stalled network, and supplies no evidence of HTTP throttling, rejection, or an implementation-integrity regression.
 
 Both ignored receipt directories were inspected read-only. The retest SHA-256 values are `b9f077c73a888477361b9154734e2014a12e35162002a32b4821bac11803f157` for `result.json`, `5bbfa505fd3d06a3dc535fb576a7b05cac536137b977830b3d6787fa13771780` for `attempts.jsonl`, and `03a2eaed0926c8fdee72d3207e53b84963258c85efcc647109fcad766f0c260d` for `continuum.db`. Both allocations are closed. A successful grounded live answer remains outstanding, and the owner authorized independent offline Phase 3 work.
+
+## Post-reset managed run
+
+On 18 November 2026 at 22:21 IST, the managed run at `1dd962b` recorded one Gemini tool-selection dispatch and ended at the first-byte deadline with `PROVIDER_UNAVAILABLE`. The attempt row recorded `first_byte`, 8,026 ms, and no HTTP response status. There was no Tavily dispatch or sourced answer. The prior receipts remain separate from `tmp/phase2-live-smoke-03/`. A direct TLS check then returned `EACCES` for both provider hosts in the managed environment. The evidence cannot establish provider-side receipt, quota use, or an application-level live pass. Live acceptance remains open.
+
+## Post-reset native run
+
+On 18 November 2026 at 22:23 IST, the native PowerShell run recorded one Gemini tool-selection dispatch. It ended with `PROVIDER_UNAVAILABLE`, `first_byte`, 8,036 ms, and no HTTP response status. No Tavily request was sent. The native attempt reproduced the timeout outside the managed session. The receipt does not distinguish a slow Gemini response from a stalled native connection and contains no evidence of a quota rejection. The separate receipt is at `tmp/phase2-live-smoke-04/`. Live acceptance remains open.
+
+## Extended-deadline diagnostic
+
+The receipt at `tmp/phase2-live-smoke-05/` records a completed turn, correct progress ordering and three persisted attempts. Gemini tool selection took 7,593 ms, Tavily search took 2,920 ms, and Gemini synthesis took 1,041 ms. The draft cited a release archive checksum listing for Node.js 24.21.0. The snippets did not establish that it was the latest 24.x release. The release gate withheld the statement and persisted no citation, so live acceptance remains open. The evidence selector now drops checksum listings and the smoke question directs search toward an official download page or release index. Sourcing and persistence requirements are unchanged.
+
+The standard run in `tmp/phase2-live-smoke-06/` received HTTP 503 from Flash-Lite during tool selection after 1,464 ms. It made one Gemini request and no Tavily calls. This receipt does not test the refined evidence selection. The smoke runner now permits explicitly choosing the previously qualified Gemini 3.6 Flash for both generations while preserving the same one-search cap, no retries, and acceptance checks.
+
+## Model retirement and alternate-model diagnostic
+
+The separate receipt at `tmp/phase2-live-smoke-07/` identifies `gemini-3.6-flash`. The extended profile received HTTP 503 from Gemini during tool selection. The attempt row measured 19,379 ms and recorded `outcome=http` and `http_status=503`. SSE carried `turn.started` followed by `turn.error` with `PROVIDER_UNAVAILABLE`. There was one Gemini dispatch, zero Tavily dispatches, and no answer to validate. These two 503 results differ from the earlier first-byte timeouts, whose receipts recorded no HTTP status. The 503 evidence gives no indication of a quota rejection.
+
+The active model list now excludes Gemini 3.8 Flash from both qualification probes and live configuration. Flash Lite remains the preferred model. It is the only qualified model in these receipts that reached both generations and search, and had the shorter first-text time in qualification. Gemini 3.6 Flash remains the qualified alternative and uses explicit tool disabling during final generation. Historical qualification rows and all live receipts remain in place.
+
+The evidence-limited run in `tmp/phase2-live-smoke-05/` reached both providers with HTTP 200 responses. Its draft said Node.js 24 versions include 24.21.0 LTS and cited a checksum listing. The selected passage neither established current status nor supported the full statement structurally, so the gate correctly withheld it. The selector drops archive checksum listings. The research instructions now direct the model to look for evidence of current status, stay close to the cited wording, and report incomplete evidence. Acceptance still requires an official passage supporting the latest version and its persisted citation. The Gemini adapter maps the SDK's errors to typed failures without printing the raw provider request or response. Future ignored smoke receipts identify the selected model explicitly.
+
+Phase 2 live acceptance remains **PARTIAL**. A successful bounded live turn with affirmative official evidence and a persisted citation is still required. Run 08 was allocated two Flash Lite requests and one Tavily Basic credit, zero Groq, one query and one round, with retries and fallback disabled. It used the extended diagnostic profile because several prior attempts hit the 8-second first-byte deadline. The profile applies to the smoke runner and leaves the production turn limits in force.
+
+### Offline verification on 19 November 2026
+
+The locked `npm.cmd run ci` sequence on Node 24.11.0 exited 0 with provider keys masked and the Node fetch guard restricted to loopback. TypeScript, ESLint, the six SQLite checks and the frozen corpus passed. Vitest passed 78 tests across nine files, including real HTTP SSE and reload. Chromium passed all three scenarios with one worker in 19.6 seconds. Both test ports refused connections after teardown. The frozen fixture diff from `00a4d3d` was empty. The results cover the working tree on `1dd962bdf267ec80ac6f34617a5a2eecf3dd8f89`.
+
+### Bounded native verification command used for run 08
+
+This native PowerShell command produced the receipt under `tmp/phase2-live-smoke-08/`. The runner refuses to reuse the directory.
+
+```powershell
+Set-Location -LiteralPath 'E:\projects\Continuum'
+@'
+import { resolve } from 'node:path';
+import { runPhase2Smoke } from './scripts/phase2-smoke.ts';
+
+const result = await runPhase2Smoke(resolve('tmp/phase2-live-smoke-08'), {
+  gemini: process.env.GEMINI_API_KEY?.trim() ?? '',
+  tavily: process.env.TAVILY_API_KEY?.trim() ?? '',
+}, fetch, { model: 'gemini-3.5-flash-lite', slowProviderDiagnostic: true });
+
+console.log(JSON.stringify(result));
+process.exitCode = result.passed ? 0 : 1;
+'@ | node --no-warnings --env-file-if-exists=.env --import tsx --import ./scripts/sqlite-warnings.ts --input-type=module -
+```
+
+### Run 08 outcome
+
+**FAILED** on 19 November 2026. All three provider requests returned HTTP 200. The stored Gemini tool selection, Tavily search, and Gemini synthesis took 6,074 ms, 2,424 ms, and 5,115 ms respectively. Turn completion, budget, event ordering and attempt persistence passed. The sourced answer, official version after reload, and persisted citation checks failed. The allocation consumed two Gemini requests and one Tavily Basic credit, with zero Groq. The receipt is preserved.
+
+Search returned the official `latest-v24.x` directory. Its selected passage listed artifacts for `v24.22.3` and the synthesis cited that passage for the latest release. The directory label was in the source title and URL, while the cited passage was a file listing. The release gate checks the cited passage and withheld the recency assertion. The other selected source was a major-series table whose retained row was for `v22` rather than `v24`. The absence of a persisted citation follows from withholding the draft.
+
+The evidence selector now matches version-series terms such as `12.x`, `v12` and `12.9.4` for ranking. The new regression checks that the requested series wins over adjacent rows and that a major-series table still cannot support an exact patch-version claim by itself. The release gate and the live acceptance checks remain as before. A fresh live attempt requires separate authorization and usable official evidence for the chosen question. No live provider calls were made during this follow-up.
+
+Follow-up offline CI exited 0 with the loopback-only fetch guard and masked provider keys. TypeScript, ESLint, SQLite, the frozen corpus, all 79 Vitest tests, and all three Chromium scenarios passed. The frozen fixture diff from `00a4d3d` remains empty.

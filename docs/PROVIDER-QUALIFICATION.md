@@ -26,6 +26,8 @@ Run recorded 2026-11-18T06:39:24.445Z.
 | tavily | basic-result-shape | pass | — | — |
 
 CONTINUUM_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash
+
+The active candidate list now uses only these two qualified models. Gemini 3.8 Flash is excluded from future probes and live configuration. Its historical measurements remain in this report.
 Models must pass every required check. Models accepting both final variants rank first, then lower measured first-text latency.
 
 Cumulative reservations: Gemini 20/24, Tavily 2/5, Groq 0/0.
