@@ -2,9 +2,9 @@
 
 22 December 2026 · baseline `014771e` · offline work sent no Gemini or Tavily request; the live evaluation sent 8 and 3
 
-**Result.** The offline corrections are in place, and one authorized live evaluation ran on 22 December 2026. All four stages met their documented criteria. The SQLite question got a direct, correct answer cited to the official page, which is the evidence Phase 2 was missing. Pricing and abstention were safe but not fully useful, and fallback to Gemini 3.6 Flash is still too slow. See [live results](#8-live-evaluation-results).
+**Result.** The offline corrections are in place, and one authorized live evaluation ran on 22 December 2026. All four stages met their documented criteria. The SQLite question got a direct, correct answer cited to the official page, which is the evidence Phase 2 was missing. Pricing and abstention were safe but not fully useful, and fallback to Gemini 3.6 Flash was too slow. See [live results](#8-live-evaluation-results). Those defects are now [corrected offline](#9-corrections-after-the-live-run). The corrections have not been tested against live providers.
 
-Sections 1 to 7 record the state before the live run.
+Sections 1 to 7 record the state before the live run, and section 8 records the run itself.
 
 Hosted CI [run 51109470730](https://github.com/prachi7104/Continnum/actions/runs/51109470730) for `014771e` passed on Node 22 and Node 24. The Phase 5A commit has not been pushed, so it has only run on Windows with Node 24.
 
@@ -241,6 +241,79 @@ The gate compares words, values and structure. It is **not** semantic entailment
 
 **Closed by the owner on 22 December 2026, on its original criterion.** [Phase 2](PHASE-2-MILESTONE.md) required one bounded live turn with affirmative official evidence and a persisted citation. Stage 2 meets it, and the citation survived a reload. This is not a claim of general research reliability: the runner passed four stages, but only one of the three research questions got a fully useful answer.
 
-### Readiness for Phase 5B
+### Readiness for Phase 5B at the time of the run
 
 **Not yet recommended.** A Then vs Now comparison depends on headline values, such as a plan's price, and on saying clearly when nothing was found. Fix defects 1 to 3 offline first, with these receipts as regressions. Then decide whether to keep Gemini 3.6 Flash as the fallback. None of this needs live requests.
+
+## 9. Corrections after the live run
+
+Offline only, 22 December 2026. No Gemini, Tavily or Groq request was sent. The section 8 results are unchanged.
+
+### What changed
+
+| Defect | Cause | Correction |
+|---|---|---|
+| Pricing card missed | The card was built, but ranking counted only literal words. "Pro From $25 / month" scored below "Everything in the Pro Plan, plus:" | An amount and its period now count as the words "price" and "monthly". Cards also keep their plan name, period, billing condition and any limiting heading such as "Legacy plans" |
+| Headline price withheld | Capitalised features after the price were read as other products | In a feature list, only text up to the price can name the subject. The label before a price must share a word with the claim |
+| No explanation when unanswered | The refusal came from the model, so the gate withheld it | Code writes the limitation. Withheld drafts are a small detail line below the answer |
+| Slow fallback | Gemini 3.6 Flash was tried whatever its speed | A fallback is skipped if its fastest recorded first output is over the time available. It still runs when configured first |
+| Loose evaluation | One verdict covered everything | Six separate dimensions, described below |
+
+The gate also became stricter. It now withholds a price that drops "billed annually", "student", "legacy", "for the first 3 months" or "was". Different offers are no longer reported as conflicts.
+
+### What the user is told
+
+| Situation | Message | Recorded as |
+|---|---|---|
+| Sources do not answer | "I couldn't establish a reliable price from the sources I found." | `insufficient_evidence` |
+| Sources disagree | "The sources I found disagree, so I couldn't confirm one price." Released values keep their citations | `conflicting_evidence` |
+| Search ran and found nothing usable | "My search returned no usable sources, so I couldn't establish a reliable price." Before, this was reported as search being unavailable | `no_results` |
+| Search failed | "I couldn't search the web, so I can't confirm current facts." | `SEARCH_UNAVAILABLE` |
+| Model failed | "The AI model could not finish this response. This is a provider problem, not a finding about your question." | `PROVIDER_UNAVAILABLE` |
+
+"Price" becomes "version", "date" or "answer" to match the question. An unsupported claim that a product does not exist is withheld.
+
+### Stricter evaluation for future runs
+
+`scripts/evaluation-rubric.ts` grades each turn separately. The runner now exits with success only if none of them fails. The original verdict is still recorded.
+
+| Dimension | Passes when |
+|---|---|
+| Transport | The turn completed and a search succeeded |
+| Factual correctness | A sourced sentence gives the expected value. For an unanswerable question, no value or claim of non-existence appears |
+| Citation correctness | Every reference exists, and the answer cites a passage on an expected site that contains the value |
+| Completeness | One sentence states the subject, value and essential conditions, such as "from" and "month" |
+| Usefulness | The complete answer comes first, or the limitation is explained |
+| Abstention | It abstains only when it should, and says so |
+
+The expected values are fixed per question, so a person must still recheck them on the day and read the answers.
+
+| Question | Original verdict | Recorded run, new rubric | Captured data replayed on the new code |
+|---|---|---|---|
+| SQLite fact | pass | All pass | All pass |
+| Supabase pricing | pass | Completeness and usefulness fail | All pass: "The Supabase Pro plan costs from $25 a month." |
+| Invented product | pass | Usefulness and abstention fail | All applicable pass: the limitation is shown |
+
+The replay used the captured search results and the original model drafts. The model would now see different passages, so a new live answer could differ.
+
+### Verification
+
+- The defects were reproduced first: 24 of the new tests failed before the correction.
+- The pricing and gate tests include cases marked "held out". They were written before the correction, by the same author, so they are not independent. Probing afterwards found six more failures, which were fixed and added as tests.
+- Vitest: 214 passed. Chromium: 7 passed with one worker. TypeScript, ESLint, lockfile, SQLite, the frozen corpus and the memory evaluation passed. Fixtures match `00a4d3d`.
+- Vitest ran as two one-worker processes, unit and integration, beside the static checks. The sequential `npm run ci` and hosted CI have not run on this commit.
+
+The captured search text stays in the ignored receipts. Committed tests use invented pages with the same layouts.
+
+### Remaining limitations
+
+- **No live check.** These corrections are proven only on captured and scripted data.
+- **No working fallback.** With Flash Lite as the only usable model, a timeout or quota error ends the turn with a clear error. A 5xx still gets one retry.
+- **Meaning is not checked.** Reversed relationships such as "Beta acquired Acme" can still pass. This is tracked for Phase 5B/6.
+- **Prices need a currency symbol.** "25 USD per month" is not recognised as a price. Several plans on one unpunctuated line are not split.
+- **Question types are matched by keywords.** An unusual wording can get "answer" instead of "price".
+- **`evidenceFound` is still loose.** It is true when any page was retrieved, even about another product. The limitation does not depend on it alone.
+
+### Phase 5B
+
+The defects that blocked Phase 5B are corrected offline. It can start, with live comparison quality still to be measured.

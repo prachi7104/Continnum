@@ -8,7 +8,7 @@
 | Phase 1 Git closeout | **COMPLETE** at `f600734ea256603896b0f26bf1e3d769d150e7da`. |
 | Phase 2 offline milestone | **PASS** for the 43 verified component tests and the native Chromium result recorded before the corrected implementation commit. The full native stock terminal transcript was not retained in the workspace. |
 | Phase 2 Git commit | **COMPLETE** at `de559ca4ef0b27ea018e0fbc4cb37d4aa5cf8602`. The worktree was clean at retest dispatch and on inspection before Phase 3 work. |
-| Phase 2 live research | **FAILED**. The original run stopped at an evidence limitation. The retest reached the first-byte deadline before search. Successful grounded live research remains open. |
+| Phase 2 live research | **FAILED**. The original run stopped at an evidence limitation. The retest reached the first-byte deadline before search. Successful grounded live research remained open until 22 December 2026, when the owner closed this criterion on the SQLite turn of [live run 5a-01](PHASE-5A-RESEARCH-READINESS.md#8-live-evaluation-results). |
 | Hosted CI and Node 22 | **NOT RUN**. Local verification uses Node 24.11.0 and npm 11.6.1. |
 
 ## Baseline and integrity
@@ -195,6 +195,8 @@ The separate receipt at `tmp/phase2-live-smoke-07/` identifies `gemini-3.6-flash
 The active model list now excludes Gemini 3.8 Flash from both qualification probes and live configuration. Flash Lite remains the preferred model. It is the only qualified model in these receipts that reached both generations and search, and had the shorter first-text time in qualification. Gemini 3.6 Flash remains the qualified alternative and uses explicit tool disabling during final generation. Historical qualification rows and all live receipts remain in place.
 
 The evidence-limited run in `tmp/phase2-live-smoke-05/` reached both providers with HTTP 200 responses. Its draft said Node.js 24 versions include 24.21.0 LTS and cited a checksum listing. The selected passage neither established current status nor supported the full statement structurally, so the gate correctly withheld it. The selector drops archive checksum listings. The research instructions now direct the model to look for evidence of current status, stay close to the cited wording, and report incomplete evidence. Acceptance still requires an official passage supporting the latest version and its persisted citation. The Gemini adapter maps the SDK's errors to typed failures without printing the raw provider request or response. Future ignored smoke receipts identify the selected model explicitly.
+
+**Closed on 22 December 2026** by the SQLite turn of [live run 5a-01](PHASE-5A-RESEARCH-READINESS.md#8-live-evaluation-results). This does not establish general research reliability. The status before that run was:
 
 Phase 2 live acceptance remains **PARTIAL**. A successful bounded live turn with affirmative official evidence and a persisted citation is still required. Run 08 was allocated two Flash Lite requests and one Tavily Basic credit, zero Groq, one query and one round, with retries and fallback disabled. It used the extended diagnostic profile because several prior attempts hit the 8-second first-byte deadline. The profile applies to the smoke runner and leaves the production turn limits in force.
 

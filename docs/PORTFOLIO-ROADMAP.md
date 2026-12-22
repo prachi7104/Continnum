@@ -11,7 +11,7 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 | 3 | Temporal resolver, episodic memory, clarification | Done, with two known paraphrase misses |
 | 3.5 | Cross-platform CI, evaluation reconciliation, repositioning | Done locally. The first hosted run failed on a browser-test race, fixed in `b26e833`. **Hosted pass still open.** See [stabilization notes](PHASE-3.5-STABILIZATION.md) |
 | 4 | Timeline Lab and a keyless demo path | Done locally. See [milestone](PHASE-4-MILESTONE.md) |
-| 5A | Research readiness: provider recovery, evidence checks, live plan | Live evaluation done and reviewed: one fully useful answer in three research questions. **Corrections in progress.** See [report](PHASE-5A-RESEARCH-READINESS.md) |
+| 5A | Research readiness: provider recovery, evidence checks, live plan | Live evaluation done and reviewed: one fully useful answer in three research questions. The defects are corrected offline. See [report](PHASE-5A-RESEARCH-READINESS.md) |
 | 5 | Reverification and Then vs Now | Not started |
 | 6 | Live evaluation, retrieval quality, hardening | Not started |
 | 7 | Portfolio presentation | Not started |
@@ -33,9 +33,9 @@ These were known before Phase 4, apart from the last one, and were deliberately 
 
 | Limitation | Evidence | Planned |
 |---|---|---|
-| Correct pricing claims and correct refusals can be withheld | [Live run 5a-01](PHASE-5A-RESEARCH-READINESS.md#defects-found) | Before Phase 5B |
+| The pricing and abstention corrections have not run live | [Corrected offline](PHASE-5A-RESEARCH-READINESS.md#9-corrections-after-the-live-run) after live run `5a-01` | Next authorized live run |
 | The evidence gate accepts reversed relationships, such as "Beta acquired Acme" for "Acme acquired Beta" | It checks words and values, not meaning | Phase 5B/6 |
-| Fallback to Gemini 3.6 Flash is too slow to help | First text took 25.3 s with minimal thinking, against a 12 s limit | Before Phase 5B |
+| There is no usable fallback model | Gemini 3.6 Flash took 16.2 to 25.3 s, against a 12 s limit, so it is now skipped | Phase 6 |
 | Paraphrase misses P05 and P07 | Loosening the match rule fixed neither and added two false memories | Phase 6 |
 | Nine lockfile entries, including `react` and `zod`, have no integrity hash. npm 11.6.1 damages the lockfile on `npm install` | [Stabilization notes](PHASE-3.5-STABILIZATION.md) | Next deliberate dependency update |
 | An undated topic question returns only the best matching conversation | Found with the Phase 4 sample data | Phase 6 |
@@ -46,7 +46,7 @@ These were known before Phase 4, apart from the last one, and were deliberately 
 
 Phase 5 depends on live research, so this gap comes first.
 
-Live run `5a-01` produced a correct answer with a persisted official citation, so the original Phase 2 criterion is closed. General research reliability is not established. The [Phase 5A report](PHASE-5A-RESEARCH-READINESS.md#8-live-evaluation-results) lists the defects to fix offline first.
+Live run `5a-01` produced a correct answer with a persisted official citation, so the original Phase 2 criterion is closed. General research reliability is not established. The [Phase 5A report](PHASE-5A-RESEARCH-READINESS.md#8-live-evaluation-results) records the run and the offline corrections that followed. Phase 5B can start.
 
 ### Phase 5: Then vs Now
 

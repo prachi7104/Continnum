@@ -13,6 +13,8 @@ export interface ModelProvider {
   generate(input: ModelRequest, signal: AbortSignal): AsyncIterable<string>;
   research?(input: ResearchRequest, signal: AbortSignal): AsyncIterable<ResearchChunk>;
   acceptsOmittedTools?(model: string): boolean;
+  /** Fastest recorded wait for first output. A fallback that cannot beat the limit is skipped. */
+  fastestFirstOutputMs?(model: string): number | undefined;
 }
 
 export class ModelFailure extends Error {

@@ -41,6 +41,8 @@ export const coverageSchema = z.object({
   entity: z.string(), queried: z.boolean(), evidenceFound: z.boolean(), supported: z.boolean(),
 });
 export type Coverage = z.infer<typeof coverageSchema>;
+export const limitationSchema = z.enum(['insufficient_evidence', 'conflicting_evidence', 'no_results']);
+export type Limitation = z.infer<typeof limitationSchema>;
 export const statsSchema = z.object({
   generations: z.number().int().nonnegative(), attempts: z.number().int().nonnegative(),
   modelUsed: z.string().nullable(), route: routeSchema, tFirstProgressMs: timing.nullable(),
@@ -50,6 +52,7 @@ export const statsSchema = z.object({
   searchCredits: z.number().int().nonnegative().optional(),
   rounds: z.number().int().nonnegative().optional(),
   withheld: z.number().int().nonnegative().optional(),
+  limitation: limitationSchema.optional(),
   coverage: z.array(coverageSchema).optional(),
   memory: memorySchema.optional(),
 });

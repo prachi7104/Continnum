@@ -53,6 +53,7 @@ h1 { font-family: Georgia, serif; font-size: clamp(28px, 4vw, 46px); letter-spac
 .markdown pre { overflow-x: auto; white-space: pre; }
 .markdown a { color: var(--green); }
 .badge { background: #f1f0eb; border-radius: 4px; padding: 2px 6px; }
+.detail { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
 .badge.state { display: inline-block; margin-top: 8px; }
 .composer-area { position: sticky; bottom: 0; padding: 12px 0 15px; background: #faf9f6; }
 .composer { background: white; border: 1px solid #bec8c0; border-radius: 14px; padding: 9px; display: flex; gap: 8px; align-items: end; }

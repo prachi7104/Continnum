@@ -23,7 +23,9 @@ export const fakeModel: ModelProvider = {
       return;
     }
     if (input.messages.some(({ role }) => role === 'tool')) {
-      yield 'Continuum is a scripted research demo [E1.1].';
+      const question = String(input.messages.findLast(({ role }) => role === 'user')?.content ?? '');
+      // The scripted page has no price, so this shows how an unanswerable question ends.
+      yield /\bprice\b/i.test(question) ? 'The evidence does not give a price.' : 'Continuum is a scripted research demo [E1.1].';
     } else {
       yield 'Here is a scripted explanation.';
     }

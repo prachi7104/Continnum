@@ -8,7 +8,7 @@ import { LabPanel } from './LabPanel.tsx';
 
 type Conversation = Awaited<ReturnType<typeof getConversations>>[number];
 type Health = Awaited<ReturnType<typeof getHealth>>;
-type Transient = { question: string; answer: string; sources: EvidenceSource[]; memory?: MemoryView; searches: Record<string, { query: string; result?: string }> };
+type Transient = { question: string; answer: string; sources: EvidenceSource[]; withheld?: number; memory?: MemoryView; searches: Record<string, { query: string; result?: string }> };
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Continuum could not complete the request.';
@@ -52,6 +52,12 @@ function Sources({ sources }: { sources: EvidenceSource[] }) {
       <a href={source.url} target="_blank" rel="noopener noreferrer">Open source</a>
     </details>)}
   </section>;
+}
+
+// Older messages carry this note in their text.
+function Withheld({ count, content = '' }: { count?: number; content?: string }) {
+  if (!count || content.includes('I left out')) return null;
+  return <p className="detail">{count === 1 ? '1 drafted statement was' : count + ' drafted statements were'} left out because the sources did not support {count === 1 ? 'it' : 'them'}.</p>;
 }
 
 function MemoryReferences({ memory, open, busy }: { memory?: MemoryView; open: (id: string) => void; busy: boolean }) {
@@ -232,7 +238,7 @@ export function App() {
           setStatus('Receiving response');
           append(event.text + (event.refs.length ? ' [' + event.refs.join(', ') + ']' : ' (no source)'));
         } else if (event.type === 'answer.withheld') {
-          append("I left out " + event.count + " statements I couldn't support with the sources I found.");
+          setTransient((turn) => turn ? { ...turn, withheld: event.count } : turn);
         } else if (event.type === 'turn.error') {
           setError(event.code + ' · ' + event.message);
           setStatus('Turn ended');
@@ -308,6 +314,7 @@ export function App() {
               {saved.map((message) => <article className={'message ' + message.role} key={message.id}>
                 <header><strong>{message.role === 'user' ? 'You' : 'Continuum'}</strong><time dateTime={message.logicalAt}>{dateFormat.format(new Date(message.logicalAt))}</time>{workspace === 'lab' && <small>Simulated · recorded <time dateTime={message.recordedAt}>{dateFormat.format(new Date(message.recordedAt))}</time></small>}{message.origin !== 'real' && <span className="badge">{message.origin === 'fake' ? 'Fake' : 'Sample'}</span>}</header>
                 {message.content && (message.role === 'assistant' ? <AssistantText content={message.content} /> : <p>{message.content}</p>)}
+                <Withheld count={message.stats?.withheld} content={message.content} />
                 <Sources sources={message.evidence ?? []} />
                 {message.clarification ? <div className="sources" role="group" aria-label="Clarification choices">
                   {message.clarification.options.map((option) => <div key={option.index}>
@@ -327,6 +334,7 @@ export function App() {
                     {Object.entries(transient.searches).map(([id, item]) => <li key={id}>{item.result ?? 'Searching'} · {item.query}</li>)}
                   </ul>}
                   <p className="stream-text">{transient.answer || 'Waiting for response…'}</p>
+                  <Withheld count={transient.withheld} />
                   <Sources sources={transient.sources} />
                   <MemoryReferences memory={transient.memory} open={(id) => void open(id)} busy={busy} />
                 </article>

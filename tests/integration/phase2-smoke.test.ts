@@ -117,7 +117,7 @@ test('ordered search progress remains valid when the release gate withholds the 
     });
     const receipt = JSON.parse(readFileSync(join(dir, 'result.json'), 'utf8'));
     expect(receipt.events.map((event: { type: string }) => event.type)).toEqual([
-      'turn.started', 'search.started', 'search.finished', 'sources', 'answer.withheld', 'turn.completed',
+      'turn.started', 'search.started', 'search.finished', 'sources', 'answer.direct', 'answer.withheld', 'turn.completed',
     ]);
     expect(receipt.result.checks.orderedProgress).toBe(true);
     expect(receipt.result.checks).toMatchObject({

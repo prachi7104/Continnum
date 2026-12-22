@@ -4,6 +4,9 @@ import { conflictingValue, quantities, support } from './support.ts';
 
 const reference = /\b(?:E\d+(?:\.\d+)?|H[\da-f-]+\.\d+)\b/gi;
 export const checkable = /[\p{N}\p{Sc}%]|\b(?:ceo|president|price|pricing|costs?|limits?|versions?|released?|today|yesterday|latest|january|february|march|april|june|july|august|september|october|november|december)\b/iu;
+// Not finding a product is not evidence that it does not exist.
+const nonexistence = /\b(?:does|do|did)(?: not|n['’]t) (?:\w+ )?(?:exist|appear to (?:exist|be))\b|\bno such\b|\b(?:is|are)(?: not|n['’]t) (?:an? )?(?:real|actual|existing)\b|\b(?:fictional|fictitious|non-?existent|made[- ]up|invented)\b/i;
+export const disagreementLead = 'Another retrieved source gives a different value: ';
 const normalizeQuotation = (value: string) => value.normalize('NFKC').replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
 
 function chunks(text: string): string[] {
@@ -44,7 +47,7 @@ export function releaseAnswer(draft: string, sources: readonly StoredSource[], h
       return stated ? [{ ref, entity: cited[i].entity, stated }] : [];
     });
     const covered = supporting.length > 0 && needed.every(({ index: at }) => supporting.some(({ stated }) => stated.has(at)));
-    if (checkable.test(text) && !covered) { withheld++; continue; }
+    if ((checkable.test(text) || nonexistence.test(text)) && !covered) { withheld++; continue; }
     // A plain statement may stay without a source, but it never keeps a citation that does not cover it.
     if (covered) supporting.forEach(({ entity }) => supported.add(entity));
     sentences.push({ text, refs: covered ? supporting.map(({ ref }) => ref) : [], support: covered ? 'sourced' : 'no_source' });
@@ -64,7 +67,7 @@ function disagreements(released: readonly Released[], index: ReadonlyMap<string,
       const value = conflictingValue(text, { text: passage.sentence, title: passage.title });
       if (!value) continue;
       cited.add(source);
-      notes.push({ text: 'Another retrieved source gives a different value: ' + value + '.', refs: [ref], support: 'sourced' });
+      notes.push({ text: disagreementLead + value + '.', refs: [ref], support: 'sourced' });
     }
   }
   return notes;

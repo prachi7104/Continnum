@@ -2,7 +2,7 @@
 import { createGoogle } from '@ai-sdk/google';
 import { APICallError, defaultSettingsMiddleware, isStepCount, streamText, tool, wrapLanguageModel } from 'ai';
 import { z } from 'zod';
-import { qualifiedGeminiModels } from './gemini-models.ts';
+import { fastestFirstOutputMs, isQualifiedGeminiModel, qualifiedGeminiModels } from './gemini-models.ts';
 import { ModelFailure, type ModelProvider } from './provider.ts';
 
 export const singleStep = { stopWhen: isStepCount(1), maxRetries: 0 };
@@ -44,6 +44,7 @@ export function geminiModel(apiKey: string, models: readonly string[], request: 
     name: 'gemini',
     models,
     acceptsOmittedTools: (model) => model === 'gemini-3.5-flash-lite',
+    fastestFirstOutputMs: (model) => isQualifiedGeminiModel(model) ? fastestFirstOutputMs[model] : undefined,
     async *research(input, signal) {
       try {
         signal.throwIfAborted();

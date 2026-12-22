@@ -27,6 +27,8 @@ Run recorded 2026-11-18T06:39:24.445Z.
 
 CONTINUUM_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash
 
+**Changed on 22 December 2026.** The recommended setting is now `CONTINUUM_MODELS=gemini-3.5-flash-lite`. Gemini 3.6 Flash took 16.2 to 25.3 s to produce its first text, over the 12 s limit, so it is skipped as a fallback. It still runs when listed first. The measurements in this report are unchanged.
+
 The active candidate list now uses only these two qualified models. Gemini 3.8 Flash is excluded from future probes and live configuration. Its historical measurements remain in this report.
 Models must pass every required check. Models accepting both final variants rank first, then lower measured first-text latency.
 

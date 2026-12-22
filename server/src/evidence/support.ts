@@ -18,6 +18,10 @@ const clauseScopes = [/\b(?:not|no|never|without|cannot|neither|nor)\b|n't\b/i, 
 const clauseBreak = /[;|\n()—–]|[,:]\s|\s(?:and|or|but|while|whereas)\s/;
 // A page title can name the subject. It can never supply currency, stability or price-free status.
 const statusWords = ['latest', 'newest', 'current', 'recent', 'stable', 'official', 'free', 'only', 'first', 'best'];
+// Conditions that change what a price means. A claim has to repeat them.
+const yearlyBilling = /\b(?:annual(?:ly)?|yearly)\b/i;
+const audience = /\b(?:legacy|students?|education|academic|nonprofits?|introductory|promotional|existing customers|first (?:\w+ )?(?:weeks?|months?|years?))\b/i;
+const earlierPrice = /\b(?:was|were)\s+\p{Sc}\s?\d/iu;
 const comparisonTitle = /\b(?:vs|versus|compar\w*|alternatives?|best|top)\b/i;
 const openers = ['all', 'each', 'every', 'our', 'plan', 'you', 'billed', 'includ', 'start'];
 
@@ -117,13 +121,57 @@ function scopesAgree(claim: string, claimTerms: Set<string>, values: Quantity[],
   return clauseScopes.every((scope) => scope.test(claim) === relevant.some((clause) => scope.test(clause)));
 }
 
-function coversWords(claimTerms: Set<string>, { text, title }: Passage) {
+// "Pro - from $25/month - 8 GB disk - Email support" is a label, a price and features. Prose rarely has two spaced dashes.
+function listItems(text: string): string[] | undefined {
+  const items = text.includes('|') ? [] : text.split(/\s+[-–—•·]\s+/);
+  return items.length > 2 ? items : undefined;
+}
+
+// The part of a passage that can name what the values describe. Features listed after a price are not its subject.
+function subjectText(text: string, values: readonly Quantity[]) {
+  const holds = (part: string) => values.map((value) => quantities(part).find((found) => sameQuantity({ ...value, bound: found.bound }, found, text)));
+  const items = listItems(text);
+  if (items) {
+    const last = Math.max(...values.map((value) => items.findIndex((item) => quantities(item)
+      .some((found) => sameQuantity({ ...value, bound: found.bound }, found, text)))));
+    return last < 0 ? text : items.slice(0, last + 1).join(' - ');
+  }
+  const end = Math.max(...holds(text).map((found) => found?.index ?? -1));
+  const features = end < 0 ? -1 : text.slice(end).search(/\b(?:includ\w*|features?)\b/i);
+  return features < 0 ? text : text.slice(0, end + features);
+}
+
+// In a list, the label in front of the value must share a word with the claim. Otherwise a feature could take the price.
+function labelAgrees(claimTerms: Set<string>, values: readonly Quantity[], text: string) {
+  const items = listItems(text);
+  return !items || values.every((value) => {
+    const at = items.findIndex((item) => quantities(item).some((found) => sameQuantity({ ...value, bound: found.bound }, found, text)));
+    return at < 0 || [...terms(items.slice(0, Math.max(1, at)).join(' '))].some((word) => claimTerms.has(word));
+  });
+}
+
+function keepsConditions(claim: string, values: readonly Quantity[], text: string) {
+  if (text.includes('|')) return true;
+  const parts = listItems(text) ?? text.split(clauseBreak);
+  return values.filter(({ currency }) => currency).every((value) => {
+    const stated = parts.flatMap((part, index) => {
+      if (!quantities(part).some((found) => sameQuantity({ ...value, bound: found.bound }, found, text))) return [];
+      const next = parts[index + 1] ?? '';
+      return [part + (!quantities(next).length && /\b(?:billed|paid|commit\w*|contract|when|with)\b/i.test(next) ? ' ' + next : '')];
+    });
+    return !stated.length || stated.some((part) => (!yearlyBilling.test(part) || yearlyBilling.test(claim) || /\byear\b/i.test(claim)) &&
+      (!audience.test(part) || audience.test(claim)) && (!earlierPrice.test(part) || earlierPrice.test(claim)));
+  });
+}
+
+function coversWords(claimTerms: Set<string>, { text, title }: Passage, values: readonly Quantity[]) {
   const absent = missing(claimTerms, terms(text)).filter((word) => !(['plan', 'tier', 'start'].includes(word) && /\p{Sc}\d/u.test(text)));
   if (!absent.length) return true;
   const titleTerms = terms(title);
   if (comparisonTitle.test(title) || absent.some((word) => !titleTerms.has(word) || status.has(word))) return false;
   // The passage must not name some other subject. In a table, the row label names it.
-  const body = text.includes('|') ? text.split('\n').at(-1)!.split('|').find((cell) => cell.trim()) ?? '' : text;
+  const body = text.includes('|') ? text.split('\n').at(-1)!.split('|').find((cell) => cell.trim()) ?? ''
+    : values.length ? subjectText(normalize(text), values) : text;
   return (body.match(/\p{Lu}\p{L}{2,}/gu) ?? []).flatMap((word) => [...terms(word)])
     .every((word) => claimTerms.has(word) || titleTerms.has(word) || openers.includes(word));
 }
@@ -139,11 +187,13 @@ export function support(statement: string, passage: Passage): Set<number> | unde
   const claim = withoutAttribution(statement, passage.domain);
   const claimTerms = terms(claim);
   const values = quantities(claim);
-  if (!coversWords(claimTerms, passage) || (!claimTerms.size && !values.length)) return undefined;
+  if (!coversWords(claimTerms, passage, values) || (!claimTerms.size && !values.length)) return undefined;
   const found = quantities(passage.text);
   const stated = values.filter((value) => found.some((other) => sameQuantity(value, other, passage.text)) &&
     boundToSubject(claim, value, passage.text));
   if ((values.length && !stated.length) || !scopesAgree(claim, claimTerms, stated, passage.text)) return undefined;
+  const text = normalize(passage.text);
+  if (!labelAgrees(claimTerms, stated, text) || !keepsConditions(claim, stated, text)) return undefined;
   return new Set(stated.map(({ index }) => index));
 }
 
@@ -151,11 +201,13 @@ export function support(statement: string, passage: Passage): Set<number> | unde
 export function conflictingValue(claim: string, passage: Passage): string | undefined {
   const values = quantities(claim).filter((value) => !['', 'day', 'year'].includes(kind(value)));
   const claimTerms = terms(claim);
-  if (values.length !== 1 || !coversWords(claimTerms, passage)) return undefined;
+  if (values.length !== 1) return undefined;
   const [value] = values;
   // Two releases can both exist. They only disagree when each is called the latest or current one.
   if (kind(value) === 'version' && ![...claimTerms].some((word) => status.has(word))) return undefined;
   const others = quantities(passage.text).filter((other) => kind(other) === kind(value));
   if (others.length !== 1 || others[0].number === value.number || others[0].bound !== value.bound) return undefined;
+  // A price with its own billing condition or audience is a different offer, not a disagreement.
+  if (!coversWords(claimTerms, passage, others) || !keepsConditions(claim, others, normalize(passage.text))) return undefined;
   return scopesAgree(claim, claimTerms, others, passage.text) ? others[0].raw : undefined;
 }

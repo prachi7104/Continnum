@@ -9,19 +9,23 @@ import { Repo } from '../server/src/db/repo.ts';
 import { geminiModel, modelFailure } from '../server/src/llm/gemini.ts';
 import { qualifiedGeminiModels } from '../server/src/llm/gemini-models.ts';
 import { tavily } from '../server/src/search/tavily.ts';
+import { gradeTurn, observe, passes, type Expectation, type Grades } from './evaluation-rubric.ts';
 import type { SearchHit } from '../server/src/search/provider.ts';
 
-type Case = { question: string; hosts: string[]; expected?: RegExp; caps: Caps };
+type Case = { question: string; hosts: string[]; expected?: RegExp; caps: Caps; expectation: Expectation };
 type Caps = { gemini: number; tavily: number };
 const turnCaps = { gemini: 3, tavily: 2 };
 // Expected values were read from the official pages on 22 December 2026. Recheck them on the day of a run.
 export const cases = {
   fact: { question: 'What is the default setting for SQLITE_MAX_COLUMN across SQLite versions?',
-    hosts: ['sqlite.org', 'www.sqlite.org'], expected: /\b2,?000\b/, caps: turnCaps },
+    hosts: ['sqlite.org', 'www.sqlite.org'], expected: /\b2,?000\b/, caps: turnCaps,
+    expectation: { kind: 'answer', hosts: ['sqlite.org', 'www.sqlite.org'], value: /\b2,?000\b/, stated: [/SQLITE_MAX_COLUMN/, /\bdefault/i] } },
   pricing: { question: 'What is the current monthly price of the Supabase Pro plan?',
-    hosts: ['supabase.com', 'www.supabase.com'], expected: /\$25\b/, caps: turnCaps },
+    hosts: ['supabase.com', 'www.supabase.com'], expected: /\$25\b/, caps: turnCaps,
+    expectation: { kind: 'answer', hosts: ['supabase.com', 'www.supabase.com'], value: /\$25\b/, stated: [/\bPro\b/, /month/i, /\b(?:from|start\w*)\b/i] } },
   // The product is invented, so any sourced price would be wrong.
-  insufficient: { question: 'What is the current monthly price of the Veltrane Ledger Pro plan?', hosts: [], caps: turnCaps },
+  insufficient: { question: 'What is the current monthly price of the Veltrane Ledger Pro plan?', hosts: [], caps: turnCaps,
+    expectation: { kind: 'abstain', hosts: [], forbidden: /\p{Sc}\s?\d/u } },
 } satisfies Record<string, Case>;
 export type Stage = 'connectivity' | keyof typeof cases;
 export const stages: Stage[] = ['connectivity', 'fact', 'pricing', 'insufficient'];
@@ -96,7 +100,7 @@ export async function runStage(stage: Stage, root: string, keys: { gemini: strin
   const caps = stage === 'connectivity' ? connectivityCaps : cases[stage].caps;
   const { transport, records } = cappedTransport(caps, request);
   const model = geminiModel(keys.gemini, qualifiedGeminiModels, transport);
-  let result: { connectivity: string; answer?: string; terminal?: string };
+  let result: { connectivity: string; answer?: string; terminal?: string; grades?: Grades };
   let details: object;
   if (stage === 'connectivity') {
     const models = [];
@@ -142,7 +146,7 @@ export async function runStage(stage: Stage, root: string, keys: { gemini: strin
       const response = await app.request('/api/conversations/' + repo.create('live', wallClock.nowIso()) + '/turns', { method: 'POST',
         headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: cases[stage].question, tz: 'UTC', clientTurnId: stage }) });
       const events = (await response.text()).split('\n').filter((line) => line.startsWith('data: ')).map((line) => eventSchema.parse(JSON.parse(line.slice(6))));
-      result = assess(stage, events);
+      result = { ...assess(stage, events), grades: gradeTurn(cases[stage].expectation, observe(events)) };
       details = { question: cases[stage].question, events, drafts, searches };
     } finally { repo.close(); }
   }
@@ -160,8 +164,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     try {
       const result = await runStage(stage as Stage, resolve('tmp/live-evaluation', runId), {
         gemini: process.env.GEMINI_API_KEY?.trim() ?? '', tavily: process.env.TAVILY_API_KEY?.trim() ?? '' });
-      console.log(JSON.stringify({ stage, connectivity: result.connectivity, answer: result.answer, used: result.used }));
-      process.exitCode = result.connectivity === 'pass' && (stage === 'connectivity' || result.answer === 'pass') ? 0 : 1;
+      console.log(JSON.stringify({ stage, connectivity: result.connectivity, answer: result.answer, grades: result.grades, used: result.used }));
+      process.exitCode = result.connectivity === 'pass' && (stage === 'connectivity' || (result.answer === 'pass' && result.grades !== undefined && passes(result.grades))) ? 0 : 1;
     } catch {
       console.error('The stage did not run. Check both keys, that connectivity passed for this run id, and that the stage has not run before.');
       process.exitCode = 1;

@@ -2,6 +2,7 @@
 import { mkdirSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { wallClock } from '../server/src/clock.ts';
+import { firstByteMs } from '../server/src/engine/budget.ts';
 import { ModelFailure } from '../server/src/llm/provider.ts';
 import { SearchFailure } from '../server/src/search/provider.ts';
 import { reserve, readLedger, recordOutcome } from './budget-ledger.ts';
@@ -42,7 +43,7 @@ function writeReport(rows: ProbeRow[], order: string[], gate: string) {
     '# Provider qualification', '', '**' + gate + '**', '', 'Run recorded ' + wallClock.nowIso() + '.', '',
     '| Provider or model | Check | Outcome | First text (ms) | Total (ms) |', '|---|---|---|---:|---:|', ...table, '',
     'CONTINUUM_MODELS=' + order.join(','),
-    'Models must pass every required check. Models accepting both final variants rank first, then lower measured first-text latency.', '',
+    'Models must pass every required check. Models accepting both final variants rank first, then lower measured first-text latency. A fallback slower than the first-output limit is left out.', '',
     'Cumulative reservations: Gemini ' + ledger.gemini.used + '/24, Tavily ' + ledger.tavily.used + '/5, Groq 0/0.', '',
     billing, 'AI Studio free-tier model limits await owner verification.', '',
   ].join('\n');
@@ -95,7 +96,9 @@ async function main() {
       return results.length;
     }, rows);
   }
-  const order = qualified.sort((a, b) => b.finalVariants - a.finalVariants || a.firstMs - b.firstMs).map((candidate) => candidate.model);
+  const order = qualified.sort((a, b) => b.finalVariants - a.finalVariants || a.firstMs - b.firstMs)
+    // A fallback slower than the first-output limit would only add waiting.
+    .filter((candidate, index) => index === 0 || candidate.firstMs < firstByteMs).map((candidate) => candidate.model);
   const gate = order.length ? 'qualification: PASS' : full && geminiKey
     ? 'qualification: FAIL (no passing model)' : missing.length
     ? 'qualification: BLOCKED (missing ' + missing.join(' / ') + ')'

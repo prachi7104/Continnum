@@ -7,18 +7,19 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { createApp } from '../../server/src/api/routes.ts';
 import { LogicalClock, monotonic, wallClock } from '../../server/src/clock.ts';
 import { DiagnosticDatabase, Repo } from '../../server/src/db/repo.ts';
+import { geminiModel } from '../../server/src/llm/gemini.ts';
 import { firstByteMs, roundReserveMs, TurnBudget } from '../../server/src/engine/budget.ts';
 import { ModelFailure, type ModelProvider } from '../../server/src/llm/provider.ts';
 import { eventSchema } from '../../shared/events.ts';
 
 type Reply = 'timeout' | 'ok' | number;
 // Replies are consumed per physical attempt. Search is requested until a tool result is present.
-async function research(models: string[], replies: Reply[], { deadlineMs = 20_000, retryDelayMs = 1, abortAfterMs = 0 } = {}) {
+async function research(models: string[], replies: Reply[], { deadlineMs = 20_000, retryDelayMs = 1, abortAfterMs = 0, fastest = {} as Record<string, number> } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'continuum-recovery-'));
   const repo = new Repo(dir, true, wallClock);
   const queue = [...replies];
   const model: ModelProvider = {
-    name: 'fake', models, acceptsOmittedTools: () => true,
+    name: 'fake', models, acceptsOmittedTools: () => true, fastestFirstOutputMs: (name) => fastest[name],
     async *generate() { await Promise.resolve(); yield 'unused'; },
     async *research(input, signal) {
       const reply = queue.shift() ?? 'ok';
@@ -122,4 +123,25 @@ test('a second search round needs time for a request, a search and the answer', 
   expect(budget.isFinal()).toBe(false);
   clock.now++;
   expect(budget.isFinal()).toBe(true);
+});
+
+test('a fallback that cannot answer inside the first-output limit is skipped, not waited for', async () => {
+  const fastest = { slow: 60 };
+  const timedOut = await research(['lite', 'slow'], ['timeout'], { fastest });
+  expect(timedOut.attempts).toEqual(['lite first_byte']);
+  expect(timedOut.last).toMatchObject({ type: 'turn.error', code: 'PROVIDER_UNAVAILABLE' });
+  expect((await research(['lite', 'slow', 'third'], [429], { fastest })).attempts).toEqual(['lite 429', 'third ok', 'third ok']);
+  // The same model keeps its one server-error retry.
+  expect((await research(['lite', 'slow'], [503], { fastest })).attempts).toEqual(['lite 503', 'lite ok', 'lite ok']);
+});
+
+test('a slow model still runs when the owner configures it first', async () => {
+  const result = await research(['slow', 'lite'], [], { fastest: { slow: 60 } });
+  expect(result.attempts).toEqual(['slow ok', 'slow ok']);
+});
+
+test('recorded latency rules out Gemini 3.6 Flash as a fallback and keeps Flash Lite', () => {
+  const model = geminiModel('key', ['gemini-3.5-flash-lite', 'gemini-3.6-flash']);
+  expect(model.fastestFirstOutputMs?.('gemini-3.6-flash')).toBeGreaterThan(firstByteMs);
+  expect(model.fastestFirstOutputMs?.('gemini-3.5-flash-lite')).toBeLessThan(firstByteMs);
 });

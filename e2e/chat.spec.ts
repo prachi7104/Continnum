@@ -50,6 +50,21 @@ test('research shows actual search progress and inspectable sources after reload
   await expect(source).toBeVisible();
 });
 
+test('an unanswerable question ends with a limitation and keeps withheld drafts as a detail after reload', async ({ page }) => {
+  await page.goto('/');
+  const input = page.getByRole('textbox', { name: 'Message' });
+  await input.fill('What is the current price of the Continuum Pro plan?');
+  await input.press('Enter');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop' })).toHaveCount(0);
+  const answer = page.locator('.assistant');
+  for (const reload of [false, true]) {
+    if (reload) await page.reload();
+    await expect(answer.locator('.markdown')).toHaveText("I couldn't establish a reliable price from the sources I found.");
+    await expect(answer.locator('.detail')).toHaveText('1 drafted statement was left out because the sources did not support it.');
+  }
+});
+
 test('cross-conversation memory offers persistent clarification choices and opens the selected provenance', async ({ page }) => {
   await page.goto('/');
   const input = page.getByRole('textbox', { name: 'Message' });

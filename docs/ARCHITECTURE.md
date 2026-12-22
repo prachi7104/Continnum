@@ -410,7 +410,7 @@ for (let gen = 1; ; gen++) {
 | Sentence | Released as |
 |---|---|
 | checkable, with ≥ 1 valid ref of the right side and the claimed value present in a cited sentence | `answer.sentence{refs, support:'sourced'}` |
-| checkable, without that | **Withheld.** At the end, code adds one line: "I left out N statements I couldn't support with the sources I found." The count is stored. |
+| checkable, without that | **Withheld.** The count is stored and shown as a detail below the answer, not in its text (Phase 5A). |
 | plain, with refs that cover its wording | `support:'sourced'` |
 | plain, without that | `support:'no_source'`, visibly labelled "no source" |
 
@@ -418,6 +418,8 @@ for (let gen = 1; ; gen++) {
 - UI and docs use the words "sourced" / "no source" / "left out". Never "verified" or "fact-checked".
 - The gate checks structure: refs exist, and words, values, units, limits, time scope and table column agree (Phase 5A).
 - If another retrieved source gives a different value for a released claim, code adds that value with its own citation. **It does not establish that a source semantically supports a sentence.**
+
+**Limitations (Phase 5A).** When a search ran but no sourced sentence answers the question, code writes the limitation and stores `stats.limitation`: `insufficient_evidence`, `conflicting_evidence` or `no_results`. A failed search or model keeps its own error code. Unsupported claims that something does not exist are withheld.
 
 ### 7.2 Source selection and coverage (F09, F10)
 
@@ -534,6 +536,7 @@ Each `changed` or `unchanged` row carries a code-assigned **basis**:
 
 - Fall back only on 404/model-not-found, 429, 5xx, a network error, or no first output within 12 s (monotonic, Phase 5A).
 - A 5xx is retried once on the same model after 1 s, before the next model. A model given up on is not tried first again in that turn.
+- A fallback is skipped when its fastest recorded first output exceeds the first-output limit or the time left. The first configured model always runs (Phase 5A).
 - **Never** fall back on 400, 401/403 (`CONFIG_ERROR`) or a safety block.
 - Each physical attempt is counted **before dispatch** against the turn budget and written to `attempts`. A fallback starts only if ≥ 6 s remain.
 - All attempts failed → `turn.error{PROVIDER_UNAVAILABLE}`. The user message is kept.

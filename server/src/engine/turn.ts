@@ -4,6 +4,7 @@ import type { ModelMessage as SDKMessage } from 'ai';
 import type { Clarification, Coverage, ErrorCode, Route, Stats, TurnEventBody } from '../../../shared/events.ts';
 import type { Monotonic } from '../clock.ts';
 import type { Repo, Turn } from '../db/repo.ts';
+import { limitationFor } from '../evidence/limitation.ts';
 import { releaseAnswer, unavailableText, type Released } from '../evidence/release.ts';
 import { selectSources, sourceContext, type FoundSource, type StoredSource } from '../evidence/sources.ts';
 import { canFallback, isServerError, ModelFailure, type ModelMessage, type ModelProvider, type ResearchChunk, type ResearchMode, type ToolCall } from '../llm/provider.ts';
@@ -23,7 +24,7 @@ type Step = { text: string; calls: ToolCall[]; messages: SDKMessage[] };
 const messages: Partial<Record<ErrorCode, string>> = {
   NOT_CONFIGURED: 'Live AI is not configured. Add GEMINI_API_KEY to the server environment.',
   CONFIG_ERROR: 'Live AI configuration needs attention. Check the key and qualified model order.',
-  PROVIDER_UNAVAILABLE: 'The model could not finish this response.',
+  PROVIDER_UNAVAILABLE: 'The AI model could not finish this response. This is a provider problem, not a finding about your question.',
   SEARCH_UNAVAILABLE: unavailableText,
   UNRESOLVED_TOOL_CALL: 'The model did not complete the search tool protocol. Any collected sources are shown below.',
   CANCELLED: 'The response was stopped.',
@@ -116,11 +117,16 @@ export async function runTurn(options: Options, input: TurnInput) {
 
   async function attempt(provider: ModelProvider, system: string, context: SDKMessage[], mode?: ResearchMode, buffered = false): Promise<Step> {
     const eligible = mode === 'omitted' ? provider.models.filter((name) => provider.acceptsOmittedTools?.(name)) : provider.models;
-    const working = eligible.filter((name) => !abandoned.has(name));
-    const names = (working.length ? working : eligible).slice(0, buffered || mode === 'omitted' ? 1 : undefined);
+    // The first configured model is the owner's choice. A later one is only worth trying if it can answer in time.
+    const inTime = (name: string) => name === provider.models[0] ||
+      (provider.fastestFirstOutputMs?.(name) ?? 0) < Math.min(firstByteTimeoutMs, budget.remaining());
+    const viable = eligible.filter(inTime);
+    const working = viable.filter((name) => !abandoned.has(name));
+    const names = (working.length ? working : viable).slice(0, buffered || mode === 'omitted' ? 1 : undefined);
     const retried = new Set<string>();
     for (let index = 0; index < names.length;) {
       const name = names[index];
+      if (!inTime(name)) { index++; continue; }
       if (retried.has(name)) await sleep(retryDelayMs, undefined, { signal });
       checkDeadline();
       if (!budget.canAttempt()) break;
@@ -236,6 +242,7 @@ export async function runTurn(options: Options, input: TurnInput) {
       stats.coverage = [];
       if (route === 'research' && !search) throw new TurnFailure('SEARCH_UNAVAILABLE');
       const hits: FoundSource[] = [];
+      let searchWorked = false;
       const seenIds = new Set<string>();
       const coverage = new Map<string, Coverage>();
       const entityKey = (name: string) => normalizeQuery(name).toLowerCase();
@@ -248,6 +255,7 @@ export async function runTurn(options: Options, input: TurnInput) {
       async function collect(calls: ToolCall[]) {
         if (!executor) throw new TurnFailure('SEARCH_UNAVAILABLE');
         const results = await executor.run(calls);
+        searchWorked ||= results.some(({ queried, error }) => queried && !error);
         calls.forEach((call, i) => {
           const key = entityKey(call.entity);
           if (!key) return;
@@ -261,6 +269,13 @@ export async function runTurn(options: Options, input: TurnInput) {
         stats.coverage = [...coverage.values()];
         return results;
       }
+
+      const emitLimitation = async (released: readonly Released[]) => {
+        const limitation = limitationFor(input.text, released, [...coverage.values()], sources);
+        if (!limitation) return;
+        stats.limitation = limitation.kind;
+        for (const line of limitation.lines) await emitDirect(line);
+      };
 
       for (let generation = 1; generation <= budget.limits.generations; generation++) {
         checkDeadline();
@@ -284,14 +299,16 @@ export async function runTurn(options: Options, input: TurnInput) {
           stats.withheld = answer.withheld;
           saveSources();
           if (sources.length) await untilAbort(() => send({ type: 'sources', sources }), signal);
+          // Without a sourced sentence the limitation is the answer, so it comes first.
+          const answered = answer.sentences.some(({ support }) => support === 'sourced');
+          if (budget.rounds && !answered) await emitLimitation(answer.sentences);
           for (const sentence of answer.sentences) await emitSentence(sentence);
+          if (budget.rounds && answered) await emitLimitation(answer.sentences);
           for (const row of coverage.values()) {
             if (!row.evidenceFound) await emitSentence({ text: "I couldn't find current sources for " + row.entity + '.', refs: [], support: 'no_source' });
           }
           if (answer.withheld) {
-            const note = "I left out " + answer.withheld + " statements I couldn't support with the sources I found.";
-            repo.append(turn, (partial ? '\n\n' : '') + note);
-            markText();
+            // An execution detail, saved in the stats and shown apart from the answer.
             await untilAbort(() => send({ type: 'answer.withheld', count: answer.withheld }), signal);
           }
           if (!partial) await emitSentence({ text: 'I found no answer I could support with the available evidence.', refs: [], support: 'no_source' });
@@ -322,7 +339,13 @@ export async function runTurn(options: Options, input: TurnInput) {
           output: { type: 'text' as const, value: JSON.stringify(found[i].skipped ? { skipped: found[i].skipped }
             : found[i].error ? { error: found[i].error } : { sourcesFound: found[i].hits.length }) },
         })) });
-        if (!sources.length) throw new TurnFailure('SEARCH_UNAVAILABLE');
+        if (!sources.length) {
+          // A search that ran and found nothing is a finding. A search that failed is not.
+          if (!searchWorked) throw new TurnFailure('SEARCH_UNAVAILABLE');
+          await emitLimitation([]);
+          code = 'COMPLETED';
+          break;
+        }
       }
     }
   } catch (failure) {

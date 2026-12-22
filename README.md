@@ -56,9 +56,9 @@ A banner marks the scripted mode.
 
 1. Copy `.env.example` to `.env`. Git ignores `.env`.
 2. Set `GEMINI_API_KEY` (a Google AI Studio project without billing) and `TAVILY_API_KEY` (free plan).
-3. Set `CONTINUUM_MODELS=gemini-3.5-flash-lite,gemini-3.6-flash`, the order from [provider qualification](docs/PROVIDER-QUALIFICATION.md).
+3. Set `CONTINUUM_MODELS=gemini-3.5-flash-lite`.
 
-Only those two models are accepted. Keys stay on the server. `npm run doctor` makes real, budgeted provider requests when keys are set.
+`gemini-3.6-flash` is also accepted, but it is too slow to act as a fallback, so it only runs when listed first. See [provider qualification](docs/PROVIDER-QUALIFICATION.md). Keys stay on the server. `npm run doctor` makes real, budgeted provider requests when keys are set.
 
 ## Verify
 

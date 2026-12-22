@@ -33,9 +33,17 @@ const checksumListing = /^(?=.*\.(?:tar\.(?:gz|xz)|zip|7z|exe|msi|pkg))(?=.*[a-f
 const separator = /^[\s|:—–-]+$/u;
 // The search provider joins distant parts of a page with this marker.
 const snippetBreak = /\s*\[(?:\.\.\.|…)\]\s*/g;
-const price = /^\p{Sc}\s?\d[\d.,]*$/u;
-const priceLead = /^(?:from|starting (?:at|from)|starts (?:at|from)|up to)$/i;
+const priceLine = /^(?:(?:from|starting (?:at|from)|starts (?:at|from)|up to)\s+)?\p{Sc}\s?\d[\d.,]*\+?(?:\s*(?:\/|per\b)[^.!?(]{1,40})?(?:\s*\([^)]{1,60}\))?$/iu;
+const priceLead = /^(?:from|starting (?:at|from)|starts (?:at|from)|up to|.{1,80}\bthen)$/i;
 const pricePeriod = /^(?:\/|per\b).{1,40}$/i;
+const priceCondition = /^\(?(?:billed|paid|when (?:billed|paid)|with (?:an? )?annual|excl|excluding|plus (?:tax|vat)|before tax|minimum|for the first)\b.{0,70}$/i;
+const unmarked = (line: string) => line.replace(/^[-*•]\s+/, '').replace(/\*\*|__/g, '');
+const struckOut = /^~~.*~~$/;
+const billingName = /^(?:billed |paid )?(?:monthly|annual(?:ly)?|yearly|month|year)(?: (?:billing|plan|price))?$/i;
+// Short lines near a price that are never the name of the plan.
+const notPlanName = /^(?:get|start|try|buy|choose|select|contact|talk|sign|subscribe|upgrade|most popular|popular|recommended|best|new|for|everything|all|ideal|perfect|add|includes?|or|and|from|good|great|designed|built|made)\b/i;
+// A heading above the plan that changes who or when its price applies to.
+const limitingHeading = /\b(?:legacy|old|former|previous|retired|deprecated|discontinued|upcoming|students?|education|academic|nonprofits?|annual|yearly|introductory|promotional|existing customers)\b/i;
 
 function keywords(text: string) {
   const words = text.normalize('NFKC').toLowerCase().replace(/\b(?:site|inurl|intitle):\S+|https?:\/\/\S+/g, '')
@@ -62,8 +70,36 @@ function addPassages(passages: Passage[], content: string) {
   const lines = content.replace(/([\p{L}\p{N},])[ \t]*\r?\n[ \t]*(?=\p{Ll})/gu, '$1 ').split(/\r?\n/).map((line) => line.trim());
   let heading: number | undefined;
   let tableHeader: string | undefined;
+  let headings: { level: number; text: string }[] = [];
+  // Whether the current heading names one plan or a section with several.
+  let owner: 'plan' | 'section' | undefined;
+  let consumed = -1;
+  // Pricing cards spread the plan, price, period and conditions over several lines. A bare price has no meaning.
+  const card = (index: number): Passage | undefined => {
+    const before: string[] = [];
+    for (let i = index - 1; i > consumed && before.length < 4 && !/^#{1,6}\s/.test(lines[i]); i--) if (lines[i]) before.push(unmarked(lines[i]));
+    const lead = priceLead.test(before[0] ?? '') ? before.shift()! : '';
+    const name = before.find((text) => /^\p{Lu}[^.!?:,\p{Sc}\d]{0,39}$/u.test(text) && text.split(/\s+/).length < 5 && !notPlanName.test(text)) ?? '';
+    const own = heading === undefined ? '' : passages[heading].text.replace(/^#+\s*/, '');
+    if (!own && !name) return undefined;
+    const isBilling = billingName.test(name);
+    // Below a plan that already has its price, another name starts another plan.
+    const separate = owner === 'plan' && name !== '' && !isBilling;
+    owner ??= name && !isBilling ? 'section' : 'plan';
+    const after: string[] = [];
+    for (let i = index + 1; i < lines.length && after.length < 3; i++) {
+      if (!lines[i]) continue;
+      if (!priceCondition.test(lines[i]) && (after.length || !pricePeriod.test(lines[i]))) break;
+      after.push(lines[i]);
+      consumed = i;
+    }
+    consumed = Math.max(consumed, index);
+    const limits = headings.slice(0, -1).map(({ text }) => text).filter((text) => limitingHeading.test(text));
+    return { ...(separate ? {} : { heading }), text: [...limits, separate ? '' : own, name, lead, unmarked(lines[index]), ...after].filter(Boolean).join(' ') };
+  };
   for (const [index, line] of lines.entries()) {
-    if (checksumListing.test(line)) continue;
+    if (index <= consumed) continue;
+    if (checksumListing.test(line) || struckOut.test(line)) continue;
     if (line.includes('|') && !separator.test(line) && separator.test(lines[index + 1] ?? '')) {
       tableHeader = line;
       continue;
@@ -77,16 +113,16 @@ function addPassages(passages: Passage[], content: string) {
     }
     tableHeader = undefined;
     if (!line) continue;
-    if (price.test(line) && heading !== undefined) {
-      // Pricing cards put the plan, the price and its period on separate lines. A bare price has no meaning.
-      const lead = lines.slice(0, index).findLast(Boolean) ?? '';
-      const period = lines.slice(index + 1).find(Boolean) ?? '';
-      passages.push({ heading, text: [passages[heading].text.replace(/^#+\s*/, ''), priceLead.test(lead) ? lead : '', line,
-        pricePeriod.test(period) ? period : ''].filter(Boolean).join(' ') });
+    const priced = priceLine.test(unmarked(line)) ? card(index) : undefined;
+    if (priced) {
+      passages.push(priced);
       continue;
     }
     if (/^#{1,6}\s/.test(line)) {
       heading = undefined;
+      owner = undefined;
+      const level = line.indexOf(' ');
+      headings = [...headings.filter((above) => above.level < level), { level, text: line.replace(/^#+\s*/, '') }];
       if (!boilerplate.test(line.replace(/^#+\s*/, ''))) {
         heading = passages.length;
         passages.push({ text: line });
@@ -102,11 +138,18 @@ function addPassages(passages: Passage[], content: string) {
   }
 }
 
+// A card says "$12 / month" where the question says "monthly price", so its amount and period count as those words.
+function impliedWords(text: string): string[] {
+  if (!/\p{Sc}\s?\d/u.test(text)) return [];
+  return ['price', 'pricing', 'cost', 'fee', ...(/\bmonth|\/\s?mo\b/i.test(text) ? ['month', 'monthly'] : []),
+    ...(/\b(?:year|annual)|\/\s?yr\b/i.test(text) ? ['year', 'yearly', 'annual', 'annually'] : [])];
+}
+
 function selectPassages(passages: Passage[], query: string, question: string, cap: number): string[] {
   const wanted = keywords(question);
   const search = keywords(query);
   const ranked = passages.map(({ text }, index) => {
-    const words = keywords(text);
+    const words = new Set([...keywords(text), ...impliedWords(text)]);
     let score = 0;
     for (const word of words) {
       if (wanted.has(word)) score += 2;
