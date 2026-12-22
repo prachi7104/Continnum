@@ -71,5 +71,7 @@ test('cross-conversation memory offers persistent clarification choices and open
   await expect(provenance).toContainText('Explain ceramic glazing');
   await expect(provenance).toContainText('fake');
   await provenance.getByRole('button', { name: 'Open Explain ceramic glazing' }).click();
+  // The previous conversation has two user messages and stays on screen until the selected one loads.
+  await expect(page.locator('.message.user')).toHaveCount(1);
   await expect(page.locator('.message.user')).toContainText('Explain ceramic glazing');
 });
