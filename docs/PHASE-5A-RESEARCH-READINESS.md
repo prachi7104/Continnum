@@ -1,8 +1,10 @@
 # Phase 5A: research readiness and provider reliability
 
-22 December 2026 · baseline `014771e` · no Gemini or Tavily request was sent in this phase
+22 December 2026 · baseline `014771e` · offline work sent no Gemini or Tavily request; the live evaluation sent 8 and 3
 
-**Result.** The offline corrections are in place and tested. Live research acceptance is still open: no live run has passed. The next step is the [proposed live evaluation](#6-proposed-live-evaluation), which needs the owner's approval.
+**Result.** The offline corrections are in place, and one authorized live evaluation ran on 22 December 2026. All four stages met their documented criteria. The SQLite question got a direct, correct answer cited to the official page, which is the evidence Phase 2 was missing. Pricing and abstention were safe but not fully useful, and fallback to Gemini 3.6 Flash is still too slow. See [live results](#8-live-evaluation-results).
+
+Sections 1 to 7 record the state before the live run.
 
 Hosted CI [run 51109470730](https://github.com/prachi7104/Continnum/actions/runs/51109470730) for `014771e` passed on Node 22 and Node 24. The Phase 5A commit has not been pushed, so it has only run on Windows with Node 24.
 
@@ -98,7 +100,7 @@ A page title can supply a subject. It can never supply "latest", "current", "off
 | `server/src/evidence/sources.ts` | Snippet breaks, wrapped lines, pricing cards, checksum fragments, site and date |
 | `server/src/engine/{turn,budget}.ts`, `server/src/llm/{provider,gemini}.ts` | Recovery, limits, thinking level, instructions |
 | `server/src/llm/fake.ts`, `server/src/search/fake.ts` | The demo answer cited a passage that did not contain it. Corrected |
-| `scripts/live-evaluation.ts` | New staged runner. Not run against live providers |
+| `scripts/live-evaluation.ts` | New staged runner |
 
 No dependency, database or event format changed. Phase 5 comparison was not started.
 
@@ -121,7 +123,7 @@ The regression pages are invented. The original search results are in ignored re
 
 ## 6. Proposed live evaluation
 
-**Not authorized yet.** Each stage runs once and writes a receipt to `tmp/live-evaluation/<run-id>/`.
+**Authorized and completed on 22 December 2026 as run `5a-01`. The allocation is closed.** Each stage runs once and writes a receipt to `tmp/live-evaluation/<run-id>/`.
 
 | Stage | Question | Gemini cap | Tavily cap | Success |
 |---|---|---:|---:|---|
@@ -156,7 +158,7 @@ Replace `connectivity` with `fact`, `pricing` and `insufficient` for the next st
 
 Passing all four stages would show the path works. Four requests are too few to state a reliability rate.
 
-## 7. Remaining risks
+## 7. Risks before the live run
 
 - **No live proof.** The new limits, instructions and minimal thinking are untested against real providers. Tool calling was qualified on 3.6 Flash with its default thinking level, not minimal.
 - **Old latency data.** The timing sample is small and a month old.
@@ -165,3 +167,80 @@ Passing all four stages would show the path works. Four requests are too few to 
 - **Conflict detection is narrow.** It compares prices, percentages, units and latest versions that use the same wording.
 - **Authority is a judgement by the model.** Code does not know which site is official.
 - **Useful results still depend on search.** If Tavily returns only file listings, the correct outcome is a refusal.
+
+## 8. Live evaluation results
+
+Run `5a-01` at commit `87d1517` with a clean working tree. Each stage ran once, in order, and no code changed between stages. Data: [phase-5a-live.json](../eval/results/phase-5a-live.json). Full search text and databases are in the ignored `tmp/live-evaluation/5a-01/`.
+
+**Preflight.** The 14 mocked runner and recovery tests passed. Provider plans were checked before dispatch and no paid service was used. Remaining Gemini quota was not checked. No Groq key is configured.
+
+### Verdicts
+
+| Stage | Runner verdict | Transport | Fact correct | Citation correct | Useful answer |
+|---|---|---|---|---|---|
+| 1. Connectivity | pass | Both models returned HTTP 200 | n/a | n/a | n/a |
+| 2. SQLite fact | pass | Yes | Yes | Yes, sqlite.org | Yes |
+| 3. Supabase pricing | pass | Yes | Yes, but narrower than the question | Yes, supabase.com | **Partly** |
+| 4. Invented product | pass | Yes | No price was given, as intended | n/a | **No.** The reply does not say why |
+
+No stage was skipped. The last four columns are a manual review against the receipts. `sqlite.org/limits.html` and `supabase.com/pricing.md` were read again after the run, outside the project's providers. They state 2000 and "Pro: from $25/month".
+
+### What was released
+
+| Stage | Search query chosen by the model | Released | Withheld |
+|---|---|---|---|
+| 2 | SQLITE MAX COLUMN default value limit | "The default setting for SQLITE_MAX_COLUMN is 2000." [E1.1] | None |
+| 3 | Supabase Pro plan monthly price cost | "On the Pro plan, one database-only project costs $25 a month before extra usage." [E2.2] | "The Supabase Pro plan costs from $25 a month" [E1.1]; "The Pro plan is priced from $25 a month per organisation" [E3.3] |
+| 4 | Veltrane Ledger Pro plan monthly price | Nothing | "The evidence does not contain information about the monthly price of the Veltrane Ledger Pro plan." |
+
+The stage 2 question also asked about "SQLite versions". The answer does not say whether the default ever changed.
+
+Each stage's database was copied, reopened without provider keys and read through the API. The answer, citations and every evidence passage matched the live events.
+
+### Timing
+
+| Stage | Request | First provider data | Request end | First released answer | Turn total |
+|---|---|---:|---:|---:|---:|
+| 1 | Flash Lite | 2.35 s | 2.38 s | n/a | n/a |
+| 1 | 3.6 Flash | 25.30 s | 25.31 s | n/a | n/a |
+| 2 | Tool call, Tavily, answer | 1.37, 1.37, 1.30 s | 1.41, 1.38, 1.55 s | 4.49 s | 4.49 s |
+| 3 | Tool call, Tavily, answer | 4.23, 1.68, 8.36 s | 4.27, 1.68, 8.78 s | 14.90 s | 14.90 s |
+| 4 | Tool call, Tavily, answer | 1.42, 1.13, 3.94 s | 1.45, 1.13, 9.57 s | None | 12.27 s |
+
+In stage 1, first text arrived at 2.42 s and 25.31 s. The research stages did not record first model text separately. It falls between first provider data and request end.
+
+- **The 12 s limit mattered once.** The stage 3 answer request sent its first data after 8.36 s, so the old 8 s limit would have stopped it.
+- **Fallback is not usable.** Gemini 3.6 Flash took 25.3 s even with minimal thinking, on one sample. The 12 s limit would stop it in a real turn, so it adds a wait and no answer.
+- **Retry and fallback were not exercised.** Every request succeeded first time. Recovery is still proven only by mocked tests.
+
+### Consumption
+
+| | Authorized | Used | Retries | Fallbacks |
+|---|---:|---:|---:|---:|
+| Gemini requests | 11 | 8 | 0 | 0 |
+| Tavily credits | 6 | 3 | 0 | 0 |
+| Groq requests | 0 | 0 | 0 | 0 |
+
+Counts come from the local transport, which records each request before it is sent. Tavily's usage endpoint still showed 0 credits minutes after the run, so it had not confirmed the 3 credits. The allocation is closed and the 3 Gemini requests and 3 credits left over do not carry forward.
+
+### Defects found
+
+1. **The gate rejected the best pricing claim.** The cited passage says "Pro - from $25/month", and the page title supplies "Supabase". The gate then treats capitalised feature words such as "Email" and "Daily" as other subjects. Replaying the passage with those words in lower case, or cut after the price, passes.
+2. **A correct refusal is withheld.** The model's "the evidence does not contain…" sentence includes "price", so it needs a citation it cannot have. The user sees only "I left out 1 statements I couldn't support with the sources I found."
+3. **Pricing card extraction missed a real page.** From `supabase.com/pricing` the selector kept "### Team" and "Everything in the Pro Plan, plus:", not the Pro price. The offline fixtures did not catch this layout. The exact step has not been traced.
+4. **The runner's criteria are too loose.** Stage 3 passes on any cited sentence with $25, and stage 4 passes when no price appears. Neither checks that the reply answers the question.
+5. **The evidence flag is misleading.** Stage 4 recorded `evidenceFound: true` although all five results were about other products.
+
+The model also cited passage E3.3, which does not exist. The gate was right to withhold that sentence, although E3.2 would have supported it.
+
+### Known limitation for Phase 5B and 6
+
+The gate compares words, values and structure. It is **not** semantic entailment and does not prevent all hallucination. If the evidence says "Acme acquired Beta", the claim "Beta acquired Acme" can still pass. A valid citation is not proof that a claim is true.
+
+### Phase 2 live acceptance
+
+**Closed by the owner on 22 December 2026, on its original criterion.** [Phase 2](PHASE-2-MILESTONE.md) required one bounded live turn with affirmative official evidence and a persisted citation. Stage 2 meets it, and the citation survived a reload. This is not a claim of general research reliability: the runner passed four stages, but only one of the three research questions got a fully useful answer.
+
+### Readiness for Phase 5B
+
+**Not yet recommended.** A Then vs Now comparison depends on headline values, such as a plan's price, and on saying clearly when nothing was found. Fix defects 1 to 3 offline first, with these receipts as regressions. Then decide whether to keep Gemini 3.6 Flash as the fallback. None of this needs live requests.

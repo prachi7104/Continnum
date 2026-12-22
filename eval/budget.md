@@ -15,7 +15,8 @@
 | Phase 2 alternate-model diagnostic | 1 / 2 | 0 / 1 | 0 / 0 |
 | Phase 2 run 08 | 2 / 2 | 1 / 1 | 0 / 0 |
 | Phase 5A offline | 0 | 0 | 0 |
-| **Cumulative** | **33** | **5** | **0** |
+| Phase 5A live evaluation, run 5a-01 | 8 / 11 | 3 / 6 | 0 / 0 |
+| **Cumulative** | **41** | **8** | **0** |
 
 Phase 0 used the qualification ledger. Phase 1 counts come from persisted attempt rows in the isolated live browser verification database.
 
@@ -32,3 +33,5 @@ The extended-deadline diagnostic reached both providers and completed the applic
 The standard Flash Lite run and the extended-deadline Gemini 3.6 Flash run each received HTTP 503 before search. Their receipts are in `tmp/phase2-live-smoke-06/` and `tmp/phase2-live-smoke-07/`. Both one-shot runs are closed. The follow-up engineering and verification used zero live provider calls.
 
 Run 08 used the full two Gemini requests and one Tavily Basic credit. All three requests returned HTTP 200. The application withheld the latest-release claim because its cited passage was a file listing. The allocation is closed and the receipt remains in `tmp/phase2-live-smoke-08/`.
+
+The Phase 5A evaluation ran its four stages once each with no retry or fallback. All 11 requests returned HTTP 200. Results are in `eval/results/phase-5a-live.json` and the receipts are in `tmp/live-evaluation/5a-01/`. The allocation is closed, including the unused 3 Gemini requests and 3 Tavily credits.

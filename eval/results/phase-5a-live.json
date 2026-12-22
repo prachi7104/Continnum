@@ -1,0 +1,458 @@
+{
+  "run": "5a-01",
+  "commit": "87d1517",
+  "authorized": {
+    "gemini": 11,
+    "tavily": 6,
+    "groq": 0
+  },
+  "used": {
+    "gemini": 8,
+    "tavily": 3,
+    "groq": 0
+  },
+  "closed": true,
+  "stages": [
+    {
+      "stage": "connectivity",
+      "caps": {
+        "gemini": 2,
+        "tavily": 0
+      },
+      "used": {
+        "gemini": 2,
+        "tavily": 0
+      },
+      "connectivity": "pass",
+      "models": [
+        {
+          "name": "gemini-3.5-flash-lite",
+          "outcome": "ok",
+          "firstTextMs": 2417
+        },
+        {
+          "name": "gemini-3.6-flash",
+          "outcome": "ok",
+          "firstTextMs": 25309
+        }
+      ],
+      "requests": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-22T16:50:34.090Z",
+          "status": 200,
+          "headersMs": 2334,
+          "firstBodyMs": 2351,
+          "endMs": 2376
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.6-flash",
+          "at": "2026-12-22T16:50:36.509Z",
+          "status": 200,
+          "headersMs": 25293,
+          "firstBodyMs": 25296,
+          "endMs": 25306
+        }
+      ]
+    },
+    {
+      "stage": "fact",
+      "question": "What is the default setting for SQLITE_MAX_COLUMN across SQLite versions?",
+      "caps": {
+        "gemini": 3,
+        "tavily": 2
+      },
+      "used": {
+        "gemini": 2,
+        "tavily": 1
+      },
+      "connectivity": "pass",
+      "answer": "pass",
+      "terminal": "turn.completed",
+      "requests": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-22T16:51:14.804Z",
+          "status": 200,
+          "headersMs": 1365,
+          "firstBodyMs": 1370,
+          "endMs": 1405
+        },
+        {
+          "provider": "tavily",
+          "at": "2026-12-22T16:51:16.238Z",
+          "status": 200,
+          "headersMs": 1029,
+          "firstBodyMs": 1374,
+          "endMs": 1375
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-22T16:51:17.659Z",
+          "status": 200,
+          "headersMs": 1303,
+          "firstBodyMs": 1304,
+          "endMs": 1548
+        }
+      ],
+      "firstReleasedAnswerMs": 4488,
+      "totalMs": 4489,
+      "withheld": 0,
+      "searches": [
+        {
+          "query": "SQLITE MAX COLUMN default value limit",
+          "results": [
+            {
+              "url": "https://www.sqlite.org/limits.html",
+              "score": 0.8625833,
+              "publishedAt": "2026-04-02T16:30:34.000Z"
+            },
+            {
+              "url": "https://sqliteviewer.com/blog/limits-of-sqlite-database",
+              "score": 0.79975533,
+              "publishedAt": "2016-02-23T11:15:15.000Z"
+            },
+            {
+              "url": "https://code.djangoproject.com/ticket/26063",
+              "score": 0.79581684,
+              "publishedAt": null
+            },
+            {
+              "url": "https://github.com/opengeospatial/geopackage/issues/685",
+              "score": 0.79502225,
+              "publishedAt": "2024-08-05T00:00:00.000Z"
+            },
+            {
+              "url": "https://fast.io/resources/sqlite-column-limit",
+              "score": 0.7884203,
+              "publishedAt": "2026-10-27T00:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "ref": "E1",
+          "url": "https://www.sqlite.org/limits.html",
+          "domainMatch": "exact",
+          "sentences": [
+            "The default setting for SQLITE\\_MAX\\_COLUMN is 2000."
+          ]
+        },
+        {
+          "ref": "E2",
+          "url": "https://sqliteviewer.com/blog/limits-of-sqlite-database",
+          "domainMatch": "none",
+          "sentences": [
+            "SQLITE\\_MAX\\_COLUMN parameter is used to set upper limit on",
+            "Default value of a Sqlite max column is 2000.",
+            "You may experience that Sqlite prepare v2 is running very slow if you set a huge value for max number of columns."
+          ]
+        },
+        {
+          "ref": "E3",
+          "url": "https://code.djangoproject.com/ticket/26063",
+          "domainMatch": "none",
+          "sentences": [
+            "## Description ¶",
+            "This will hit the SQLite limit SQLITE\\_MAX\\_COLUMN which defaults to 2000 and can only be increased up to 32767.",
+            "Before this change we were only limited by SQLITE\\_MAX\\_VARIABLE\\_NUMBER which is lower by default (999) but which can be increased to a much higher value."
+          ]
+        },
+        {
+          "ref": "E4",
+          "url": "https://github.com/opengeospatial/geopackage/issues/685",
+          "domainMatch": "none",
+          "sentences": [
+            "“The default setting for SQLITE\\_MAX\\_COLUMN is 2000.",
+            "If somebody says \"I can fix your column limit problem\" and bumps SQLITE\\_MAX\\_COLUMN to a higher value, then we'll see GeoPackages with some number of columns greater than the default of 2000, and the those instances of SQLite built with the default 2000 value will not be able to select or operate on the tables with greater column counts."
+          ]
+        },
+        {
+          "ref": "E5",
+          "url": "https://fast.io/resources/sqlite-column-limit",
+          "domainMatch": "none",
+          "sentences": [
+            "# SQLite Column Limit: Default 2,000 Cap, Schema Tuning & Workarounds",
+            "The SQLite column limit restricts a single table or view to a default maximum of 2,000 columns (defined by SQLITE\\_MAX\\_COLUMN), with a compile-time hard upper bound of 32,767 columns.",
+            "\"The SQLite column limit restricts a single table or view to a default maximum of 2,000 columns (defined by SQLITE\\_MAX\\_COLUMN), with a compile-time hard upper bound of 32,767 columns.\""
+          ]
+        }
+      ],
+      "draft": "The default setting for SQLITE_MAX_COLUMN is 2000 [E1.1].",
+      "released": [
+        {
+          "text": "The default setting for SQLITE_MAX_COLUMN is 2000.",
+          "refs": [
+            "E1.1"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "pricing",
+      "question": "What is the current monthly price of the Supabase Pro plan?",
+      "caps": {
+        "gemini": 3,
+        "tavily": 2
+      },
+      "used": {
+        "gemini": 2,
+        "tavily": 1
+      },
+      "connectivity": "pass",
+      "answer": "pass",
+      "terminal": "turn.completed",
+      "requests": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-22T16:51:28.699Z",
+          "status": 200,
+          "headersMs": 4225,
+          "firstBodyMs": 4232,
+          "endMs": 4269
+        },
+        {
+          "provider": "tavily",
+          "at": "2026-12-22T16:51:33.011Z",
+          "status": 200,
+          "headersMs": 1027,
+          "firstBodyMs": 1677,
+          "endMs": 1677
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-22T16:51:34.726Z",
+          "status": 200,
+          "headersMs": 8353,
+          "firstBodyMs": 8355,
+          "endMs": 8781
+        }
+      ],
+      "firstReleasedAnswerMs": 14898,
+      "totalMs": 14904,
+      "withheld": 2,
+      "searches": [
+        {
+          "query": "Supabase Pro plan monthly price cost",
+          "results": [
+            {
+              "url": "https://supabase.com/pricing.md",
+              "score": 0.86726075,
+              "publishedAt": null
+            },
+            {
+              "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+              "score": 0.86339164,
+              "publishedAt": "2026-10-27T00:00:00.000Z"
+            },
+            {
+              "url": "https://devcosts.com/supabase-pricing",
+              "score": 0.86223567,
+              "publishedAt": null
+            },
+            {
+              "url": "https://supabase.com/pricing#!",
+              "score": 0.86060363,
+              "publishedAt": null
+            },
+            {
+              "url": "https://justinmckelvey.com/blog/supabase-pricing",
+              "score": 0.85536855,
+              "publishedAt": "2026-11-19T15:20:00.000Z"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "ref": "E1",
+          "url": "https://supabase.com/pricing.md",
+          "domainMatch": "exact",
+          "sentences": [
+            "### Pro - from $25/month - 100,000 monthly active users (then $0.00325 per MAU) - 8 GB disk size per project (then $0.125 per GB) - 250 GB egress (then $0.09 per GB) - 250 GB cached egress (then $0.03 per GB) - 100 GB file storage (then $0.0213 per GB) - Email support - Daily backups stored for 7 days - 7-day log retention - Add Log Drains (additional $60 per drain, per project) - Note: First project included. Additional projects from $10/mo."
+          ]
+        },
+        {
+          "ref": "E2",
+          "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+          "domainMatch": "exact",
+          "sentences": [
+            "# How much does a database-only Supabase project cost?",
+            "On the Pro plan, one database-only project costs $25 a month before any extra usage."
+          ]
+        },
+        {
+          "ref": "E3",
+          "url": "https://devcosts.com/supabase-pricing",
+          "domainMatch": "none",
+          "sentences": [
+            "# Supabase pricing",
+            "Supabase Pro costs from $25 a month per organisation, with 100,000 monthly active users, 8 GB disk and 250 GB egress per project."
+          ]
+        },
+        {
+          "ref": "E4",
+          "url": "https://supabase.com/pricing",
+          "domainMatch": "exact",
+          "sentences": [
+            "### Team",
+            "Everything in the Pro Plan, plus:"
+          ]
+        },
+        {
+          "ref": "E5",
+          "url": "https://justinmckelvey.com/blog/supabase-pricing",
+          "domainMatch": "none",
+          "sentences": [
+            "# Supabase Pricing (2026): Free, Pro $25, Team $599, and the Line Item That Jumps Your Bill",
+            "Supabase is free for up to 2 small projects, $25 a month on Pro and $599 a month on Team.",
+            "The bill jumps when you add projects (from $10 each) or pass 100,000 monthly active users, at $0.00325 per extra user: 150,000 users on Pro is about $204 a month."
+          ]
+        }
+      ],
+      "draft": "The Supabase Pro plan costs from $25 a month [E1.1]. On the Pro plan, one database-only project costs $25 a month before extra usage [E2.2]. The Pro plan is priced from $25 a month per organisation [E3.3].",
+      "released": [
+        {
+          "text": "On the Pro plan, one database-only project costs $25 a month before extra usage.",
+          "refs": [
+            "E2.2"
+          ]
+        }
+      ]
+    },
+    {
+      "stage": "insufficient",
+      "question": "What is the current monthly price of the Veltrane Ledger Pro plan?",
+      "caps": {
+        "gemini": 3,
+        "tavily": 2
+      },
+      "used": {
+        "gemini": 2,
+        "tavily": 1
+      },
+      "connectivity": "pass",
+      "answer": "pass",
+      "terminal": "turn.completed",
+      "requests": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-22T16:51:50.263Z",
+          "status": 200,
+          "headersMs": 1420,
+          "firstBodyMs": 1423,
+          "endMs": 1446
+        },
+        {
+          "provider": "tavily",
+          "at": "2026-12-22T16:51:51.726Z",
+          "status": 200,
+          "headersMs": 1131,
+          "firstBodyMs": 1132,
+          "endMs": 1133
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-22T16:51:52.909Z",
+          "status": 200,
+          "headersMs": 3938,
+          "firstBodyMs": 3938,
+          "endMs": 9565
+        }
+      ],
+      "firstReleasedAnswerMs": null,
+      "totalMs": 12268,
+      "withheld": 1,
+      "searches": [
+        {
+          "query": "Veltrane Ledger Pro plan monthly price",
+          "results": [
+            {
+              "url": "https://ledgerpro.net/pricing-packages",
+              "score": 0.67071617,
+              "publishedAt": "2025-02-12T22:44:08.000Z"
+            },
+            {
+              "url": "https://v-ledger.com/en-us/pricing",
+              "score": 0.6491339,
+              "publishedAt": null
+            },
+            {
+              "url": "https://zoftwarehub.com/products/ledger/pricing",
+              "score": 0.5544403,
+              "publishedAt": null
+            },
+            {
+              "url": "https://buildornot.io/ai-tools-data/ledgerteams-com",
+              "score": 0.53855854,
+              "publishedAt": null
+            },
+            {
+              "url": "https://pro-ledger.com/pricing",
+              "score": 0.4844563,
+              "publishedAt": "2020-11-06T05:29:08.000Z"
+            }
+          ]
+        }
+      ],
+      "evidence": [
+        {
+          "ref": "E1",
+          "url": "https://ledgerpro.net/pricing-packages",
+          "domainMatch": "none",
+          "sentences": [
+            "# LedgerPro Service Packages",
+            "Essentials Package",
+            "### Essentials Package"
+          ]
+        },
+        {
+          "ref": "E2",
+          "url": "https://v-ledger.com/en-us/pricing",
+          "domainMatch": "none",
+          "sentences": [
+            "## Pay-Per-Passport Explained",
+            "| Volume Tier | Fee per Passport | Included Transactions |\n| Pro Plan | €0.02 | Enterprise bulk-provision API calls |"
+          ]
+        },
+        {
+          "ref": "E3",
+          "url": "https://zoftwarehub.com/products/ledger/pricing",
+          "domainMatch": "none",
+          "sentences": [
+            "The Pro plan costs $69/month (annually) or $99/month (monthly) for 10 users, unlimited transactions, and advanced features like custom reporting and integration with other business apps."
+          ]
+        },
+        {
+          "ref": "E4",
+          "url": "https://buildornot.io/ai-tools-data/ledgerteams-com",
+          "domainMatch": "none",
+          "sentences": [
+            "## How Much Does Ledger Cost? Pricing & Plans"
+          ]
+        },
+        {
+          "ref": "E5",
+          "url": "https://pro-ledger.com/pricing",
+          "domainMatch": "none",
+          "sentences": [
+            "Both plans include Smart Fill and Smart Link.",
+            "- Prices in USD.",
+            "- Prices in USD."
+          ]
+        }
+      ],
+      "draft": "The evidence does not contain information about the monthly price of the Veltrane Ledger Pro plan.",
+      "released": []
+    }
+  ]
+}
