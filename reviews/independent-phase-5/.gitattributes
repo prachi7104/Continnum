@@ -1,0 +1,2 @@
+# Keep every byte as recorded, so that the published hashes match on any checkout.
+* -text

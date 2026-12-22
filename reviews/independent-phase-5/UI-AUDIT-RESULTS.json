@@ -1,0 +1,136 @@
+{
+ "health": {
+  "ok": true,
+  "node": "24.11.0",
+  "db": "ready",
+  "providers": {
+   "model": "missing_key",
+   "search": "missing_key"
+  },
+  "lab": {
+   "enabled": true
+  },
+  "fakeMode": false
+ },
+ "landing": {
+  "text": "Live\nNew conversation\n\nLive AI is unavailable. Set GEMINI_API_KEY in the server’s .env and run provider qualification. You can still open saved chats, use Timeline Lab and ask about past dates.\n\nC\nStart a conversation\n\nYour chats are saved on this device.\n\nMessage\nSend ↑\n\nEnter to send · Shift+Enter for a new line",
+  "buttons": [
+   "Live",
+   "Timeline Lab",
+   "＋ New chat",
+   "Send ↑"
+  ]
+ },
+ "failedSend": {
+  "alert": "Failed to fetch",
+  "draftKept": ""
+ },
+ "busySend": {
+  "alert": "TURN_IN_PROGRESS · A turn is in progress.",
+  "draftKept": ""
+ },
+ "keylessResearch": {
+  "alert": [
+   "NOT_CONFIGURED · Live AI is not configured. Add GEMINI_API_KEY to the server environment."
+  ],
+  "message": "Continuum\nDec 23, 2026, 2:42 AM\nNOT_CONFIGURED"
+ },
+ "focusAfterLoad": "body (focus lost)",
+ "focusAfterDemo": "TEXTAREA message",
+ "comparison": {
+  "rows": 6,
+  "height": 1552,
+  "viewport": 800,
+  "top": -806,
+  "headline": "Checked 6 · 1 differs · 1 unchanged · 1 with conflicting sources · 1 not comparable · 1 new · 1 couldn't confirm · includes sample data",
+  "badges": [
+   [
+    "Changed",
+    "rgb(85, 99, 91)",
+    "rgb(241, 240, 235)"
+   ],
+   [
+    "Unchanged",
+    "rgb(85, 99, 91)",
+    "rgb(241, 240, 235)"
+   ],
+   [
+    "Not comparable",
+    "rgb(85, 99, 91)",
+    "rgb(241, 240, 235)"
+   ],
+   [
+    "Sources conflict",
+    "rgb(85, 99, 91)",
+    "rgb(241, 240, 235)"
+   ],
+   [
+    "Not confirmed",
+    "rgb(85, 99, 91)",
+    "rgb(241, 240, 235)"
+   ],
+   [
+    "New",
+    "rgb(85, 99, 91)",
+    "rgb(241, 240, 235)"
+   ]
+  ]
+ },
+ "reload": {
+  "rows": 6,
+  "sameUrl": true,
+  "scrollY": 0,
+  "pageHeight": 2278
+ },
+ "keyboard": {
+  "stopsToComposer": 22,
+  "path": [
+   "BUTTON Live",
+   "BUTTON Timeline Lab",
+   "BUTTON ＋ New chat",
+   "BUTTON Has anything changed since our",
+   "BUTTON Sample Keeping a sourdough sta",
+   "BUTTON Sample Photo storage: four ser",
+   "BUTTON Sample Quillbase backup schedu",
+   "BUTTON Sample Invoicing apps: Billfer",
+   "BUTTON Sample Packing for the Cedar R",
+   "BUTTON Sample Database hosting: Quill",
+   "BUTTON Sample Building a reading habi",
+   "BUTTON Sample Team chat tools: Larkli",
+   "BUTTON Advance 1 day",
+   "BUTTON Advance 1 week",
+   "INPUT ",
+   "INPUT ",
+   "INPUT ",
+   "INPUT ",
+   "BUTTON Run sample comparison",
+   "BUTTON Reset Lab",
+   "BUTTON Open Photo storage: four servi",
+   "TEXTAREA message"
+  ]
+ },
+ "structure": {
+  "title": "Continuum",
+  "h1": 0,
+  "headings": [
+   "H2 Timeline Lab conversations",
+   "H3 Then vs Now Sample",
+   "H4 Nimbora · price Changed",
+   "H4 Nimbora · storage Unchanged",
+   "H4 Fernhost · price Not comparable",
+   "H4 Skylark · price Sources conflict",
+   "H4 Dunegrid · price Not confirmed",
+   "H4 Palewind · price New"
+  ],
+  "skipLink": false,
+  "controls": []
+ },
+ "mobile": {
+  "overflow": 0,
+  "pageHeight": 3810,
+  "answerStartsAt": 640,
+  "smallTargets": []
+ },
+ "overflow320": 0,
+ "externalRequests": []
+}

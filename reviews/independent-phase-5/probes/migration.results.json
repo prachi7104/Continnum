@@ -1,0 +1,108 @@
+{
+ "upgrade": {
+  "outcome": "opened",
+  "reopen": "opened",
+  "before": {
+   "version": [
+    1
+   ],
+   "hash": "55c6771d96bbd62691c112b22b23db5fa6633f8a46eb9774d3ca4b82b9fd502e",
+   "details": 0,
+   "integrity": "ok",
+   "foreignKeys": 0,
+   "counts": {
+    "conversations": 3,
+    "turns": 3,
+    "messages": 6,
+    "evidence": 3,
+    "citations": 3,
+    "comparisons": 0,
+    "attempts": 0,
+    "clarifications": 0,
+    "lab_state": 1
+   },
+   "search": 6
+  },
+  "after": {
+   "version": [
+    2
+   ],
+   "hash": "55c6771d96bbd62691c112b22b23db5fa6633f8a46eb9774d3ca4b82b9fd502e",
+   "details": 1,
+   "integrity": "ok",
+   "foreignKeys": 0,
+   "counts": {
+    "conversations": 3,
+    "turns": 3,
+    "messages": 6,
+    "evidence": 3,
+    "citations": 3,
+    "comparisons": 0,
+    "attempts": 0,
+    "clarifications": 0,
+    "lab_state": 1
+   },
+   "search": 6
+  },
+  "contentIdentical": true,
+  "conversationsOpenInBrowserContract": [
+   true,
+   true,
+   true
+  ]
+ },
+ "interruptedTurn": {
+  "outcome": "opened",
+  "message": {
+   "status": "partial",
+   "terminal_code": "INTERRUPTED"
+  },
+  "turn": {
+   "status": "done",
+   "terminal_code": "INTERRUPTED"
+  }
+ },
+ "failure_columnAlreadyThere": {
+  "outcome": "refused: duplicate column name: details_json",
+  "dataUnchanged": true
+ },
+ "failure_tableMissing": {
+  "outcome": "refused: no such table: comparisons",
+  "dataUnchanged": true
+ },
+ "failure_fakeRow": {
+  "outcome": "refused: Fake rows found in continuum.db (evidence)",
+  "dataUnchanged": true
+ },
+ "failure_newerVersion": {
+  "outcome": "refused: Unsupported database schema version",
+  "dataUnchanged": true
+ },
+ "failure_noVersionRow": {
+  "outcome": "refused: Unsupported database schema version",
+  "dataUnchanged": true
+ },
+ "killedDuringUpgrade": {
+  "childReached": "altered:2",
+  "exit": 1,
+  "versionAfterKill": [
+   1
+  ],
+  "unchangedAfterKill": true,
+  "nextStart": "opened",
+  "version": [
+   2
+  ],
+  "contentIdentical": true
+ },
+ "olderBuild": {
+  "check": "version?.version !== 1) throw new Error('Unsupported database schema version');",
+  "upgradedVersion": [
+   2
+  ]
+ },
+ "oldComparisonRow": {
+  "conversationOpens": true,
+  "comparisonShown": false
+ }
+}

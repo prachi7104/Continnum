@@ -1,0 +1,296 @@
+{
+ "historyAt": "2026-12-14T05:00:00.000Z",
+ "now": "2026-12-16T04:30:00.000Z",
+ "tz": "Asia/Kolkata",
+ "cases": [
+  {
+   "id": "D01",
+   "topic": "recheck by pronoun in the same conversation",
+   "kind": "contract",
+   "spec": "S§1",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "sameConversation": true,
+   "asks": [
+    "Does that still hold?"
+   ],
+   "expect": {
+    "route": "reverify"
+   }
+  },
+  {
+   "id": "D02",
+   "topic": "recheck: numbers still right",
+   "kind": "capability",
+   "spec": "S§1",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "Are the Harborbase numbers you gave me still right?"
+   ],
+   "expect": {
+    "route": "reverify"
+   }
+  },
+  {
+   "id": "D03",
+   "topic": "recheck: changed since a day",
+   "kind": "contract",
+   "spec": "S R4",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "On Monday I asked you about Harborbase. Has any pricing changed since then?"
+   ],
+   "expect": {
+    "route": "reverify"
+   }
+  },
+  {
+   "id": "D04",
+   "topic": "recheck: imperative",
+   "kind": "capability",
+   "spec": "S§1",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "Re-verify what you told me about Harborbase."
+   ],
+   "expect": {
+    "route": "reverify"
+   }
+  },
+  {
+   "id": "D05",
+   "topic": "recheck: official two-part question",
+   "kind": "contract",
+   "spec": "S R4",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "What did I ask you on 14 December? Is your answer still correct today?"
+   ],
+   "expect": {
+    "route": "reverify"
+   }
+  },
+  {
+   "id": "D06",
+   "topic": "ordinary recall does not search",
+   "kind": "contract",
+   "spec": "A§5.6",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "What did you tell me earlier about Harborbase?"
+   ],
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "noComparison": true,
+    "textIncludes": [
+     "Harborbase"
+    ]
+   }
+  },
+  {
+   "id": "D07",
+   "topic": "ordinary research does not compare",
+   "kind": "contract",
+   "spec": "A§6.2",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "What is the current price of Harborbase Pro?"
+   ],
+   "expect": {
+    "route": "research",
+    "noComparison": true,
+    "searchCallsMin": 1
+   }
+  },
+  {
+   "id": "D08",
+   "topic": "news question does not compare",
+   "kind": "contract",
+   "spec": "A§6.2",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "Has Harborbase raised a funding round this month?"
+   ],
+   "expect": {
+    "noComparison": true
+   }
+  },
+  {
+   "id": "D09",
+   "topic": "ambiguous baseline, then selection",
+   "kind": "contract",
+   "spec": "A§10.4",
+   "special": "clarify",
+   "expect": {
+    "firstClarify": true,
+    "firstModelCalls": 0,
+    "baselineIsSelected": true,
+    "reuseStatus": 422
+   }
+  },
+  {
+   "id": "D10",
+   "topic": "missing history",
+   "kind": "contract",
+   "spec": "A§5.2, S§4",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "asks": [
+    "Is your earlier answer about Tidewell still correct?"
+   ],
+   "expect": {
+    "stateIn": [
+     "NO_CONFIDENT_MATCH"
+    ],
+    "noThenValue": true
+   }
+  },
+  {
+   "id": "D11",
+   "topic": "malformed structured output",
+   "kind": "contract",
+   "spec": "A§13",
+   "special": "malformed",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "verdictIn": [
+     "unverified"
+    ],
+    "failure": "output_invalid",
+    "stored": true
+   }
+  },
+  {
+   "id": "D12",
+   "topic": "partial structured output",
+   "kind": "contract",
+   "spec": "A§13",
+   "special": "truncated",
+   "history": "Harborbase Pro costs USD 20 per month. Harborbase Starter costs USD 8 per month.",
+   "expect": {
+    "requested": 2,
+    "noUnreportedLoss": true,
+    "stored": true
+   }
+  },
+  {
+   "id": "D13",
+   "topic": "search failure",
+   "kind": "contract",
+   "spec": "A§8.4, §8.5",
+   "special": "searchFail",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "verdictIn": [
+     "unverified"
+    ],
+    "failure": "search_failed",
+    "stored": true
+   }
+  },
+  {
+   "id": "D14",
+   "topic": "model failure",
+   "kind": "contract",
+   "spec": "D 5C",
+   "special": "modelFail",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "verdictIn": [
+     "unverified"
+    ],
+    "failure": "model_unavailable",
+    "attemptsMax": 5,
+    "stored": true
+   }
+  },
+  {
+   "id": "D15",
+   "topic": "cancel during search",
+   "kind": "contract",
+   "spec": "D 5C, A§10.2",
+   "special": "cancel",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "status": "cancelled",
+    "noComparison": true,
+    "nextTurnAdmitted": true
+   }
+  },
+  {
+   "id": "D16",
+   "topic": "duplicate submit",
+   "kind": "contract",
+   "spec": "A§10.1",
+   "special": "duplicate",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "secondStatus": 409,
+    "extraProviderCalls": 0
+   }
+  },
+  {
+   "id": "D17",
+   "topic": "reload equals the stream",
+   "kind": "contract",
+   "spec": "D 5C",
+   "special": "reload",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "equal": true
+   }
+  },
+  {
+   "id": "D18",
+   "topic": "restart keeps the comparison",
+   "kind": "contract",
+   "spec": "D 5C",
+   "special": "restart",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "equal": true
+   }
+  },
+  {
+   "id": "D19",
+   "topic": "Lab sample comparison",
+   "kind": "contract",
+   "spec": "D 5C, A§12",
+   "special": "sample",
+   "expect": {
+    "source": "sample",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "allVerdicts": true,
+    "noUrls": true,
+    "liveConversations": 0
+   }
+  },
+  {
+   "id": "D20",
+   "topic": "logical date never enters the interval",
+   "kind": "contract",
+   "spec": "A§8.6 F04",
+   "special": "labTime",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "verdictIn": [
+     "changed"
+    ],
+    "intervalNullOrRealMaxMinutes": 1440,
+    "retrievedAtIsReal": true
+   }
+  },
+  {
+   "id": "D21",
+   "topic": "deadline with a hanging model",
+   "kind": "contract",
+   "spec": "A§10.2",
+   "special": "deadline",
+   "history": "Harborbase Pro costs USD 20 per month.",
+   "expect": {
+    "terminates": true,
+    "nextTurnAdmitted": true
+   }
+  }
+ ]
+}

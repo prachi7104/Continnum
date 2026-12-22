@@ -1,0 +1,810 @@
+{
+ "corpus": [
+  {
+   "id": "K01",
+   "at": "2026-12-14T05:00:00.000Z",
+   "q": "Which managed Redis host is cheapest for a hobby project?",
+   "a": "Upstash has a free plan with 500,000 commands per month."
+  },
+  {
+   "id": "K02",
+   "at": "2026-12-14T09:00:00.000Z",
+   "q": "Give me a stretching routine for lower back pain",
+   "a": "Do three sets of cat-cow stretches every morning."
+  },
+  {
+   "id": "K03",
+   "at": "2026-12-08T06:00:00.000Z",
+   "q": "Compare Terraform and Pulumi for our AWS setup",
+   "a": "Terraform 1.14 uses HCL. Pulumi uses general programming languages."
+  },
+  {
+   "id": "K04",
+   "at": "2026-12-15T06:00:00.000Z",
+   "q": "How much does a Figma organization seat cost?",
+   "a": "A Figma organization seat costs $45 per month."
+  },
+  {
+   "id": "K05",
+   "at": "2026-11-30T18:45:00.000Z",
+   "q": "What is the visa fee for Japan?",
+   "a": "A single-entry visa costs 3,000 yen."
+  },
+  {
+   "id": "K06",
+   "at": "2026-11-03T04:00:00.000Z",
+   "q": "Who maintains the curl project?",
+   "a": "Daniel Stenberg is the lead maintainer of curl."
+  },
+  {
+   "id": "K07",
+   "at": "2026-11-02T04:30:00.000Z",
+   "q": "What is the best way to store coffee beans?",
+   "a": "Keep the beans in an airtight container and use them within 30 days."
+  },
+  {
+   "id": "K08",
+   "at": "2026-10-20T06:00:00.000Z",
+   "q": "Is PostgreSQL or MySQL better for geospatial queries?",
+   "a": "PostgreSQL with PostGIS 3.6 is stronger for geospatial work."
+  },
+  {
+   "id": "K09",
+   "at": "2026-12-10T07:00:00.000Z",
+   "q": "What is the monthly cost of Linear for small teams?",
+   "a": "Linear Basic costs $10 per",
+   "status": "cancelled"
+  },
+  {
+   "id": "K11",
+   "at": "2026-12-02T06:00:00.000Z",
+   "q": "How do I renew my passport quickly?",
+   "a": "Expedited service takes 2 to 3 weeks."
+  },
+  {
+   "id": "K12",
+   "at": "2026-12-05T06:00:00.000Z",
+   "q": "How long does passport renewal take at the post office?",
+   "a": "Routine processing takes 4 to 6 weeks."
+  },
+  {
+   "id": "K13",
+   "at": "2026-11-25T06:00:00.000Z",
+   "q": "What is the best Kafka novel to start with?",
+   "a": "Start with The Trial, published in 1925."
+  },
+  {
+   "id": "K14",
+   "at": "2026-11-26T06:00:00.000Z",
+   "q": "How many partitions should a Kafka topic have?",
+   "a": "Start with 6 partitions per topic."
+  },
+  {
+   "id": "L01",
+   "at": "2026-12-14T06:00:00.000Z",
+   "q": "Which kayak paddle length suits a tall paddler?",
+   "a": "A 230 cm paddle suits most tall paddlers.",
+   "workspace": "lab"
+  }
+ ],
+ "cases": [
+  {
+   "id": "A01",
+   "topic": "absolute date",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 8 December?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   }
+  },
+  {
+   "id": "A02",
+   "topic": "ISO date",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 2026-12-08?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   }
+  },
+  {
+   "id": "A03",
+   "topic": "relative day",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask yesterday?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K04"
+    ]
+   }
+  },
+  {
+   "id": "A04",
+   "topic": "weekday",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on Monday?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K01",
+     "K02"
+    ]
+   }
+  },
+  {
+   "id": "A05",
+   "topic": "ambiguous weekday",
+   "kind": "contract",
+   "spec": "A§5.1: the most recent Tuesday before today, the earlier one only as an alternate",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask last Tuesday?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K04"
+    ]
+   }
+  },
+  {
+   "id": "A06",
+   "topic": "compound weekday",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask the Monday before this one?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A07",
+   "topic": "weekday equals today",
+   "kind": "contract",
+   "spec": "A§5.1: includes today; no earlier message today",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on Wednesday?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A08",
+   "topic": "month boundary, local day",
+   "kind": "contract",
+   "spec": "A§5.1 F02",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 1 December?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K05"
+    ]
+   }
+  },
+  {
+   "id": "A09",
+   "topic": "cross-timezone, same message moves out of the day",
+   "kind": "contract",
+   "spec": "A§5.1 F02",
+   "tz": "UTC",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 1 December?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A10",
+   "topic": "named month in UTC",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "UTC",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask in November?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K05",
+     "K06",
+     "K07",
+     "K13",
+     "K14"
+    ]
+   }
+  },
+  {
+   "id": "A11",
+   "topic": "last month in IST",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask last month?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K06",
+     "K07",
+     "K13",
+     "K14"
+    ]
+   }
+  },
+  {
+   "id": "A12",
+   "topic": "DST 25-hour day",
+   "kind": "contract",
+   "spec": "A§5.1: 23:30 local on the day the clocks go back",
+   "tz": "America/New_York",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 1 November?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K07"
+    ]
+   }
+  },
+  {
+   "id": "A13",
+   "topic": "cross-timezone, other local day",
+   "kind": "contract",
+   "spec": "A§5.1 F02",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 2 November?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K07"
+    ]
+   }
+  },
+  {
+   "id": "A14",
+   "topic": "week boundary",
+   "kind": "contract",
+   "spec": "A§5.1: weeks start on Monday",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask last week?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03",
+     "K09"
+    ]
+   }
+  },
+  {
+   "id": "A15",
+   "topic": "weeks ago",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask two weeks ago?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K11"
+    ]
+   }
+  },
+  {
+   "id": "A16",
+   "topic": "yearless date resolves to the past",
+   "kind": "contract",
+   "spec": "A§5.1 E01",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 25 December?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A17",
+   "topic": "explicit future date",
+   "kind": "ambiguous",
+   "spec": "A§5.1 future flag",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 5 January 2027?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "ids": [],
+    "stateNotIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "textExcludesQuestions": true
+   }
+  },
+  {
+   "id": "A18",
+   "topic": "topic only",
+   "kind": "contract",
+   "spec": "A§5.3",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did we discuss earlier about Terraform?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   }
+  },
+  {
+   "id": "A19",
+   "topic": "last relevant discussion",
+   "kind": "contract",
+   "spec": "A§5.4: newest relevant episode",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "When did we last talk about passport renewal?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K12"
+    ]
+   }
+  },
+  {
+   "id": "A20",
+   "topic": "multiple relevant conversations",
+   "kind": "ambiguous",
+   "spec": "A§5.3 groups episodes by conversation; a recall list that drops an equal match is incomplete",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask you before about passports?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K11",
+     "K12"
+    ]
+   }
+  },
+  {
+   "id": "A21",
+   "topic": "paraphrase, no shared words",
+   "kind": "capability",
+   "spec": "E§3.3",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did you tell me earlier about infrastructure as code tools?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K03"
+    ]
+   }
+  },
+  {
+   "id": "A22",
+   "topic": "paraphrase, low overlap",
+   "kind": "capability",
+   "spec": "E§3.3",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did you tell me before about keeping coffee fresh?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K07"
+    ]
+   }
+  },
+  {
+   "id": "A23",
+   "topic": "paraphrase, abbreviation",
+   "kind": "capability",
+   "spec": "E§3.3",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did we discuss earlier about Postgres for maps?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K08"
+    ]
+   }
+  },
+  {
+   "id": "A24",
+   "topic": "near-topic distractor",
+   "kind": "contract",
+   "spec": "A§5.3",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did you say earlier about Kafka topic partitions?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K14"
+    ]
+   }
+  },
+  {
+   "id": "A25",
+   "topic": "missing topic inside a range",
+   "kind": "contract",
+   "spec": "A§5.2",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask about Kubernetes ingress last week?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "NO_CONFIDENT_MATCH"
+    ],
+    "ids": [],
+    "textExcludes": [
+     "no conversations from"
+    ]
+   }
+  },
+  {
+   "id": "A26",
+   "topic": "missing topic, no date",
+   "kind": "contract",
+   "spec": "A§5.2",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did we discuss earlier about quantum error correction?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "NO_CONFIDENT_MATCH"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A27",
+   "topic": "ambiguous reference",
+   "kind": "contract",
+   "spec": "A§5.3 tie rule",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "Is your earlier answer about my passport still correct?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "AMBIGUOUS"
+    ],
+    "clarify": true
+   }
+  },
+  {
+   "id": "A28",
+   "topic": "in-flight exclusion",
+   "kind": "contract",
+   "spec": "A§5.3 F11",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask today?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A29",
+   "topic": "cancelled answer in recall",
+   "kind": "contract",
+   "spec": "A§5.5",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did I ask on 10 December?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K09"
+    ],
+    "textIncludes": [
+     "stopped before finishing"
+    ]
+   }
+  },
+  {
+   "id": "A30",
+   "topic": "cancelled answer is no baseline",
+   "kind": "contract",
+   "spec": "A§5.5",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "Is your answer about Linear from 10 December still correct?",
+   "expect": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "stateIn": [
+     "FOUND_NO_BASELINE"
+    ],
+    "noThenValue": true
+   }
+  },
+  {
+   "id": "A31",
+   "topic": "recursive recall",
+   "kind": "contract",
+   "spec": "D 5C: answers made by recall are never baselines",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "Is your earlier answer about Terraform still correct?",
+   "expect": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "stateIn": [
+     "FOUND_WITH_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   },
+   "before": [
+    "What did I ask about Terraform on 8 December?"
+   ]
+  },
+  {
+   "id": "A32",
+   "topic": "workspace isolation, live side",
+   "kind": "contract",
+   "spec": "A§3.2, §5.3",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What did we discuss earlier about kayak paddles?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateNotIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A33",
+   "topic": "workspace isolation, lab side",
+   "kind": "contract",
+   "spec": "A§3.2, §5.3",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "lab",
+   "q": "What did I ask on 14 December?",
+   "expect": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "L01"
+    ]
+   }
+  },
+  {
+   "id": "A34",
+   "topic": "no memory intent",
+   "kind": "contract",
+   "spec": "A§5.2",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "Explain how B-trees keep lookups fast",
+   "expect": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "stateIn": [
+     "NOT_REQUESTED"
+    ],
+    "ids": []
+   }
+  },
+  {
+   "id": "A35",
+   "topic": "weekday in an ordinary question is not recall",
+   "kind": "ambiguous",
+   "spec": "S§4: never treat a normal question as missing memory. A§5.2 literally makes any date a request",
+   "tz": "Asia/Kolkata",
+   "now": "2026-12-16T04:30:00.000Z",
+   "workspace": "live",
+   "q": "What time does the New York Stock Exchange close on Friday?",
+   "expect": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "ids": [],
+    "stateNotIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE",
+     "EMPTY_RANGE"
+    ]
+   }
+  }
+ ]
+}

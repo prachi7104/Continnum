@@ -1,0 +1,39 @@
+{
+ "asShipped": {
+  "paraphrases": "10/12",
+  "falseMemories": 0,
+  "failures": [
+   "Q16",
+   "Q31",
+   "P05",
+   "P07"
+  ]
+ },
+ "withoutAliases": {
+  "paraphrases": "7/12",
+  "falseMemories": 0,
+  "failures": [
+   "Q16",
+   "Q31",
+   "P01",
+   "P04",
+   "P05",
+   "P07",
+   "P09"
+  ]
+ },
+ "withoutAliasesAndRentRule": {
+  "paraphrases": "6/12",
+  "falseMemories": 0,
+  "failures": [
+   "Q16",
+   "Q31",
+   "P01",
+   "P04",
+   "P05",
+   "P07",
+   "P09",
+   "P15"
+  ]
+ }
+}
