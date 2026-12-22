@@ -23,6 +23,7 @@ export function memoryView(memory: Memory, tz: string): MemoryView {
     }) };
 }
 
+export const sampleNotice = 'This summary uses authored sample history, not real earlier answers.';
 export const clarificationQuestion = 'Which past conversation did you mean?';
 const literal = (value: string) => value.replace(/[\\`*_{}\[\]()#+.!<>|~]/g, '\\$&').replace(/\s+/g, ' ');
 
@@ -47,7 +48,7 @@ export function recallText(memory: Memory, tz: string) {
     const note = !baseline(episode) ? (episode.origin === 'fake' && episode.status === 'complete'
       ? 'Scripted answer, excluded as a factual baseline.' : 'Stopped before finishing.') : 'No short excerpt available.';
     return format.format(new Date(episode.logicalAt)) + ' (' + tz + ') — You asked: ' + literal(episode.question.slice(0, 600)) +
-      '\n\n' + (answer ? 'Earlier answer: ' + literal(answer) : note);
+      '\n\n' + (answer ? (episode.origin === 'sample' ? 'Sample answer (authored demonstration data): ' : 'Earlier answer: ') + literal(answer) : note);
   }).join('\n\n') + (memory.truncated ? '\n\nOnly six matching episodes are shown.' : '') +
     (memory.scanLimit ? '\n\nThis scan covers up to ' + memory.scanLimit + ' checkable answers from the past 30 days.' : '') +
     (memory.usedAlternate ? '\n\nI used the alternate date.' : '') +

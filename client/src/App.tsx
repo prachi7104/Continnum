@@ -1,9 +1,10 @@
-// Presents saved Live conversations, a streaming transcript and the keyboard-first composer.
+// Presents saved Live and Timeline Lab conversations, a streaming transcript and the keyboard-first composer.
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import Markdown from 'react-markdown';
 import type { ChatMessage, EvidenceSource, MemoryView, Selection } from '../../shared/events.ts';
-import { getConversation, getConversations, getHealth, newConversation, streamTurn } from './api.ts';
+import { changeLab, getConversation, getConversations, getHealth, getLab, newConversation, streamTurn, type LabAction, type LabView, type Workspace } from './api.ts';
+import { LabPanel } from './LabPanel.tsx';
 
 type Conversation = Awaited<ReturnType<typeof getConversations>>[number];
 type Health = Awaited<ReturnType<typeof getHealth>>;
@@ -12,8 +13,10 @@ const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', tim
 const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'Continuum could not complete the request.';
 
-function updateUrl(id: string | null) {
+function updateUrl(id: string | null, workspace: Workspace) {
   const url = new URL(window.location.href);
+  if (workspace === 'lab') url.searchParams.set('workspace', 'lab');
+  else url.searchParams.delete('workspace');
   if (id) url.searchParams.set('conversation', id);
   else url.searchParams.delete('conversation');
   history.replaceState(null, '', url);
@@ -68,6 +71,8 @@ function MemoryReferences({ memory, open, busy }: { memory?: MemoryView; open: (
 
 export function App() {
   const [health, setHealth] = useState<Health | null>(null);
+  const [workspace, setWorkspace] = useState<Workspace>('live');
+  const [lab, setLab] = useState<LabView | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [saved, setSaved] = useState<ChatMessage[]>([]);
@@ -85,18 +90,23 @@ export function App() {
     let mounted = true;
     void (async () => {
       try {
-        const [state, list] = await Promise.all([getHealth(), getConversations()]);
+        const state = await getHealth();
+        const query = new URLSearchParams(location.search);
+        const initial: Workspace = state.lab.enabled && query.get('workspace') === 'lab' ? 'lab' : 'live';
+        const [list, labState] = await Promise.all([getConversations(initial), initial === 'lab' ? getLab() : null]);
         if (!mounted) return;
         setHealth(state);
+        setWorkspace(initial);
+        setLab(labState);
         setConversations(list);
-        const id = new URLSearchParams(location.search).get('conversation');
+        const id = query.get('conversation');
         if (id && list.some((item) => item.id === id)) {
           const detail = await getConversation(id);
           if (!mounted) return;
           setSaved(detail.messages);
           setSelected(id);
         } else if (id) {
-          updateUrl(null);
+          updateUrl(null, initial);
         }
       } catch (failure) {
         if (mounted) setError(errorMessage(failure));
@@ -120,7 +130,7 @@ export function App() {
       const detail = id ? await getConversation(id) : null;
       setSaved(detail?.messages ?? []);
       setSelected(id);
-      updateUrl(id);
+      updateUrl(id, workspace);
     } catch (failure) {
       setError(errorMessage(failure));
     } finally {
@@ -129,11 +139,56 @@ export function App() {
     }
   }
 
+  function clearChat(next: Workspace) {
+    setSaved([]);
+    setSelected(null);
+    updateUrl(null, next);
+  }
+
+  async function switchTo(next: Workspace) {
+    if (busy || controller.current || next === workspace) return;
+    setLoading(true);
+    setError('');
+    setStatus('');
+    try {
+      const [list, labState] = await Promise.all([getConversations(next), next === 'lab' ? getLab() : null]);
+      setConversations(list);
+      setLab(labState);
+      setWorkspace(next);
+      clearChat(next);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally { setLoading(false); }
+  }
+
+  async function updateLab(action: LabAction) {
+    if (busy || controller.current) return;
+    setLoading(true);
+    setError('');
+    setStatus('');
+    try {
+      setLab(await changeLab(action));
+      if (action.action === 'reset') clearChat('lab');
+      setStatus('Timeline Lab updated');
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+    // Another tab may have changed the Lab, so a rejected action also refreshes what is shown.
+    try {
+      const [list, labState] = await Promise.all([getConversations('lab'), getLab()]);
+      setConversations(list);
+      setLab(labState);
+      if (selected && !list.some((item) => item.id === selected)) clearChat('lab');
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally { setLoading(false); }
+  }
+
   async function submit(event?: FormEvent, selectedOption?: Selection & { label: string }) {
     event?.preventDefault();
     const selection = selectedOption && { clarificationId: selectedOption.clarificationId, optionIndex: selectedOption.optionIndex };
     const question = selectedOption ? 'Selected: ' + selectedOption.label : text.trim();
-    if (busy || controller.current || !question) return;
+    if (busy || controller.current || readOnly || !question) return;
     const abort = new AbortController();
     controller.current = abort;
     setError('');
@@ -143,9 +198,9 @@ export function App() {
     let id = selected;
     try {
       if (!id) {
-        id = await newConversation();
+        id = await newConversation(workspace);
         setSelected(id);
-        updateUrl(id);
+        updateUrl(id, workspace);
       }
       await streamTurn(id, question, abort.signal, (event) => {
         const append = (text: string) => setTransient((turn) => turn ? {
@@ -196,7 +251,8 @@ export function App() {
             detail = await getConversation(id);
           }
           refreshed = detail.messages;
-          setConversations(await getConversations());
+          setConversations(await getConversations(workspace));
+          if (workspace === 'lab') setLab(await getLab());
         } catch (failure) {
           setError(errorMessage(failure));
         }
@@ -216,34 +272,41 @@ export function App() {
   }
 
   const active = conversations.find((conversation) => conversation.id === selected);
+  const workspaceName = workspace === 'lab' ? 'Timeline Lab' : 'Live';
+  const readOnly = active?.origin === 'sample';
   return (
     <div className="app" onKeyDown={handleKeys}>
-      <aside className="sidebar" aria-label="Live conversations">
+      <aside className="sidebar" aria-label={workspaceName + ' conversations'}>
         <div className="brand"><span className="mark" aria-hidden="true">C</span><span>Continuum</span></div>
+        {health?.lab.enabled && <div className="switch" role="group" aria-label="Workspace">
+          <button type="button" aria-pressed={workspace === 'live'} disabled={busy} onClick={() => void switchTo('live')}>Live</button>
+          <button type="button" aria-pressed={workspace === 'lab'} disabled={busy} onClick={() => void switchTo('lab')}>Timeline Lab</button>
+        </div>}
         <button className="new-chat" disabled={busy} onClick={() => void open(null)}><span aria-hidden="true">＋</span> New chat</button>
         <nav className="history" aria-label="Conversation history">
-          <h2>Live conversations</h2>
+          <h2>{workspaceName} conversations</h2>
           {conversations.map((item, index) => {
             const day = dayFormat.format(new Date(item.updatedLogicalAt));
             const previous = conversations[index - 1];
             return <div key={item.id}>
               {(!previous || day !== dayFormat.format(new Date(previous.updatedLogicalAt))) && <p className="day">{day}</p>}
-              <button disabled={busy} aria-current={selected === item.id ? 'page' : undefined} title={item.title} onClick={() => void open(item.id)}>{item.title}</button>
+              <button disabled={busy} aria-current={selected === item.id ? 'page' : undefined} title={item.title} onClick={() => void open(item.id)}>{item.origin === 'sample' && <span className="badge">Sample</span>} {item.title}</button>
             </div>;
           })}
         </nav>
       </aside>
       <main className="workspace">
-        <header className="topbar"><span className="live"><span aria-hidden="true" />Live</span><span className="thread-title">{active?.title ?? 'New conversation'}</span></header>
+        <header className="topbar"><span className="live"><span aria-hidden="true" />{workspaceName}</span><span className="thread-title">{active?.title ?? 'New conversation'}</span></header>
+        {workspace === 'lab' && lab && <LabPanel lab={lab} busy={busy} change={(action) => void updateLab(action)} />}
         {health?.fakeMode && <p role="status" className="banner fake">FAKE PROVIDERS: responses are scripted test fixtures</p>}
-        {health?.providers.model === 'missing_key' && <p role="status" className="banner">Live AI is unavailable. Set <code>GEMINI_API_KEY</code> in the server’s <code>.env</code> and run provider qualification. You can still open saved chats.</p>}
+        {health?.providers.model === 'missing_key' && <p role="status" className="banner">Live AI is unavailable. Set <code>GEMINI_API_KEY</code> in the server’s <code>.env</code> and run provider qualification. You can still open saved chats, use Timeline Lab and ask about past dates.</p>}
         <div className="transcript">
           {saved.length === 0 && !transient ? (
-            <div className="empty"><div className="empty-mark" aria-hidden="true">C</div><h1>Start a conversation</h1><p>Your chats are saved on this device.</p></div>
+            <div className="empty"><div className="empty-mark" aria-hidden="true">C</div><h1>Start a conversation</h1><p>{workspace === 'lab' ? 'Lab chats use the simulated date and stay separate from Live.' : 'Your chats are saved on this device.'}</p></div>
           ) : (
             <section className="messages" aria-label="Chat messages">
               {saved.map((message) => <article className={'message ' + message.role} key={message.id}>
-                <header><strong>{message.role === 'user' ? 'You' : 'Continuum'}</strong><time dateTime={message.logicalAt}>{dateFormat.format(new Date(message.logicalAt))}</time>{message.origin !== 'real' && <span className="badge">{message.origin === 'fake' ? 'Fake' : 'Sample'}</span>}</header>
+                <header><strong>{message.role === 'user' ? 'You' : 'Continuum'}</strong><time dateTime={message.logicalAt}>{dateFormat.format(new Date(message.logicalAt))}</time>{workspace === 'lab' && <small>Simulated · recorded <time dateTime={message.recordedAt}>{dateFormat.format(new Date(message.recordedAt))}</time></small>}{message.origin !== 'real' && <span className="badge">{message.origin === 'fake' ? 'Fake' : 'Sample'}</span>}</header>
                 {message.content && (message.role === 'assistant' ? <AssistantText content={message.content} /> : <p>{message.content}</p>)}
                 <Sources sources={message.evidence ?? []} />
                 {message.clarification ? <div className="sources" role="group" aria-label="Clarification choices">
@@ -275,16 +338,17 @@ export function App() {
         <footer className="composer-area">
           <div className="composer-content">
             {error && <p role="alert" className="error">{error}</p>}
+            {readOnly && <p>Sample conversations are read-only. Start a new chat to ask about them.</p>}
             <form className="composer" onSubmit={(event) => void submit(event)}>
               <label className="sr-only" htmlFor="message">Message</label>
-              <textarea id="message" ref={composer} value={text} maxLength={8000} rows={2} placeholder="Message Continuum…" onChange={(event) => setText(event.target.value)}
+              <textarea id="message" ref={composer} value={text} maxLength={8000} rows={2} disabled={readOnly} placeholder="Message Continuum…" onChange={(event) => setText(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     void submit();
                   }
                 }} />
-              {transient ? <button type="button" className="send" onClick={() => controller.current?.abort()}>Stop</button> : <button className="send" disabled={loading || !text.trim()}>Send <span aria-hidden="true">↑</span></button>}
+              {transient ? <button type="button" className="send" onClick={() => controller.current?.abort()}>Stop</button> : <button className="send" disabled={loading || readOnly || !text.trim()}>Send <span aria-hidden="true">↑</span></button>}
             </form>
             <p className="keyboard">Enter to send · Shift+Enter for a new line</p>
             <span role="status" aria-live="polite" className="sr-only">{status}</span>

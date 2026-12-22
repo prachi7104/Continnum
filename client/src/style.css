@@ -81,3 +81,12 @@ h1 { font-family: Georgia, serif; font-size: clamp(28px, 4vw, 46px); letter-spac
 .sources summary small { display: inline-block; margin-left: .3rem; }
 .search-progress { padding-left: 1.15rem; }
 .stream-text { white-space: pre-wrap; }
+/* Provisional Timeline Lab layout; final visual design is deferred. */
+.switch { display: flex; gap: 6px; margin-bottom: 10px; }
+.switch button { flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--ink); font-size: 14px; }
+.switch button[aria-pressed="true"] { background: #dce6dc; font-weight: 600; }
+.lab { padding: 10px 24px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.lab p { margin: 0 0 6px; }
+.lab-controls, .lab-controls form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lab-controls input { font: inherit; max-width: 150px; }
+@media (max-width: 620px) { .switch { grid-column: 1 / -1; margin: 0; } .lab { padding-inline: 14px; } }

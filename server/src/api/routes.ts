@@ -1,18 +1,17 @@
 // Exposes local chat and conversation APIs with bounded JSON bodies and typed failures.
 import { Hono } from 'hono';
-import type { Context } from 'hono';
-import { workspaceSchema, turnRequest, selectionSchema, type ErrorCode } from '../../../shared/events.ts';
+import { workspaceSchema, turnRequest, selectionSchema } from '../../../shared/events.ts';
 import { type LogicalClock, type Monotonic, type WallClock } from '../clock.ts';
 import type { Repo } from '../db/repo.ts';
 import { classify } from '../engine/route.ts';
 import type { TurnLimits } from '../engine/budget.ts';
 import { runTurn } from '../engine/turn.ts';
+import { readLabSample, type LabSample } from '../lab/sample.ts';
 import type { ModelProvider } from '../llm/provider.ts';
 import type { SearchProvider } from '../search/provider.ts';
+import { invalidBody, jsonBody, problem, validZone } from './http.ts';
+import { LabGate, labRoutes } from './lab.ts';
 import { turnStream } from './sse.ts';
-
-const bodyLimit = 32 * 1024;
-class BodyTooLarge extends Error {}
 
 type AppOptions = {
   repo: Repo; logical: LogicalClock; wall: WallClock; monotonic: Monotonic; deadlineMs: number;
@@ -21,49 +20,14 @@ type AppOptions = {
   search?: SearchProvider | null;
   turnLimits?: TurnLimits;
   labEnabled: boolean;
+  loadSample?: () => Promise<LabSample>;
 };
-
-function problem(c: Context, status: 400 | 404 | 409 | 413 | 422 | 500, code: ErrorCode,
-  message: string, details = {}) {
-  return c.json({ code, message, ...details }, status);
-}
-
-async function jsonBody(c: Context): Promise<unknown> {
-  if (Number(c.req.header('Content-Length')) > bodyLimit) throw new BodyTooLarge();
-  if (c.req.header('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-    throw new Error('Expected application/json');
-  }
-  const reader = c.req.raw.body?.getReader();
-  if (!reader) throw new Error('Missing request body');
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let size = 0;
-  let body = '';
-  try {
-    for (;;) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      size += chunk.value.byteLength;
-      if (size > bodyLimit) {
-        void reader.cancel().catch(() => undefined);
-        throw new BodyTooLarge();
-      }
-      body += decoder.decode(chunk.value, { stream: true });
-    }
-    return JSON.parse(body + decoder.decode()) as unknown;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
-function invalidBody(c: Context, error: unknown) {
-  return error instanceof BodyTooLarge
-    ? problem(c, 413, 'BODY_TOO_LARGE', 'The body exceeds 32 KB.')
-    : problem(c, 400, 'INVALID_REQUEST', 'Send a valid JSON request body.');
-}
 
 export function createApp(options: AppOptions) {
   const { repo, wall, logical, model, fakeMode, hasGeminiKey, hasTavilyKey, labEnabled } = options;
   const app = new Hono();
+  const gate = new LabGate(repo);
+  const labBusy = 'Timeline Lab is changing. Try again in a moment.';
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
     await next();
@@ -78,6 +42,8 @@ export function createApp(options: AppOptions) {
     lab: { enabled: labEnabled }, fakeMode,
   }));
 
+  if (labEnabled) labRoutes(app, { repo, logical, wall, gate, loadSample: options.loadSample ?? readLabSample });
+
   app.get('/api/conversations', (c) => {
     const workspace = workspaceSchema.safeParse(c.req.query('workspace') ?? 'live');
     if (!workspace.success) return problem(c, 422, 'INVALID_REQUEST', 'Unknown workspace.');
@@ -89,6 +55,10 @@ export function createApp(options: AppOptions) {
     try { value = await jsonBody(c); } catch (error) { return invalidBody(c, error); }
     const workspace = workspaceSchema.safeParse((value as { workspace?: unknown } | null)?.workspace);
     if (!workspace.success) return problem(c, 422, 'INVALID_REQUEST', 'Choose a workspace.');
+    if (workspace.data === 'lab') {
+      if (!labEnabled) return problem(c, 404, 'NOT_FOUND', 'Timeline Lab is turned off.');
+      if (gate.held) return problem(c, 409, 'LAB_BUSY', labBusy);
+    }
     return c.json({ id: repo.create(workspace.data, logical.now(workspace.data).toISOString()) }, 201);
   });
 
@@ -99,6 +69,7 @@ export function createApp(options: AppOptions) {
 
   app.delete('/api/conversations/:id', (c) => {
     const id = c.req.param('id');
+    if (gate.held && repo.conversation(id)?.workspace === 'lab') return problem(c, 409, 'LAB_BUSY', labBusy);
     const result = repo.delete(id);
     if (result === 'missing') return problem(c, 404, 'NOT_FOUND', 'Conversation not found.');
     if (result === 'busy') return problem(c, 409, 'TURN_IN_PROGRESS', 'A turn is in progress.', { turnId: repo.activeTurn(id) });
@@ -113,23 +84,19 @@ export function createApp(options: AppOptions) {
     const { text, tz, clientTurnId, selection } = request.data;
     const choice = selectionSchema.optional().safeParse(selection);
     if (!choice.success) return problem(c, 422, 'INVALID_SELECTION', 'This conversation has no selectable clarification.');
-    let formatter: Intl.DateTimeFormat;
-    try {
-      if (/^[+-]/.test(tz)) throw new Error('Use IANA zone');
-      formatter = new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: tz });
-    } catch {
-      return problem(c, 422, 'INVALID_TZ', 'Use an IANA time zone such as Asia/Kolkata.');
-    }
+    if (!validZone(tz)) return problem(c, 422, 'INVALID_TZ', 'Use an IANA time zone such as Asia/Kolkata.');
     const id = c.req.param('id');
     const conversation = repo.conversation(id);
     if (!conversation) return problem(c, 404, 'NOT_FOUND', 'Conversation not found.');
+    if (conversation.workspace === 'lab' && gate.held) return problem(c, 409, 'LAB_BUSY', labBusy);
     const realNow = wall.nowIso();
     const logicalNow = logical.now(conversation.workspace, realNow);
-    const route = classify(text, Number(formatter.format(logicalNow)));
+    const route = classify(text, Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: tz }).format(logicalNow)));
     const admitted = repo.admit({ conversationId: id, clientTurnId, text, tz, route, logicalNow, realNow, selection: choice.data });
     if (admitted.kind === 'duplicate') return problem(c, 409, 'DUPLICATE_TURN', 'That turn was already submitted.', admitted.existing);
     if (admitted.kind === 'busy') return problem(c, 409, 'TURN_IN_PROGRESS', 'A turn is in progress.', { turnId: admitted.turnId });
     if (admitted.kind === 'missing') return problem(c, 404, 'NOT_FOUND', 'Conversation not found.');
+    if (admitted.kind === 'sample') return problem(c, 409, 'SAMPLE_READ_ONLY', 'Sample conversations are read-only. Start a new Lab chat to ask about them.');
     if (admitted.kind !== 'admitted') return problem(c, 422, 'INVALID_SELECTION', 'That clarification option is no longer available here.');
     return turnStream(c, admitted.turn.id, (clientSignal, send) => runTurn(
       { ...options, unqualified: hasGeminiKey },

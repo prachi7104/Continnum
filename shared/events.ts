@@ -9,6 +9,7 @@ export const errorCode = z.enum([
   'NOT_CONFIGURED', 'UNRESOLVED_TOOL_CALL', 'INTERNAL', 'INTERRUPTED',
   'TURN_IN_PROGRESS', 'DUPLICATE_TURN', 'LAB_BUSY', 'INVALID_TZ', 'INVALID_SELECTION',
   'INVALID_REQUEST', 'BODY_TOO_LARGE', 'NOT_FOUND',
+  'LAB_NOT_EMPTY', 'INVALID_LAB_DATE', 'SAMPLE_READ_ONLY',
 ]);
 export type ErrorCode = z.infer<typeof errorCode>;
 
@@ -91,6 +92,19 @@ export const healthSchema = z.object({
   }),
   lab: z.object({ enabled: z.boolean() }), fakeMode: z.boolean(),
 });
+export const labSchema = z.object({
+  logicalNow: z.iso.datetime(), realNow: z.iso.datetime(), epoch: z.number().int().nonnegative(),
+  empty: z.boolean(), sample: z.boolean(),
+});
+export type LabState = z.infer<typeof labSchema>;
+const labTarget = { tz: z.string().min(1).max(100) };
+export const labStartRequest = z.object({ ...labTarget, date: z.iso.date() }).strict();
+export const labAdvanceRequest = z.union([
+  z.object({ ...labTarget, days: z.number().int().min(1).max(3650) }).strict(),
+  z.object({ ...labTarget, toDate: z.iso.date() }).strict(),
+]);
+export const labSampleRequest = z.object(labTarget).strict();
+export const labResetRequest = z.object({ confirm: z.literal(true) }).strict();
 export const conversationSchema = z.object({ id, title: z.string(), origin: originSchema, updatedLogicalAt: z.iso.datetime() });
 export const messageSchema = z.object({
   id, role: z.enum(['user', 'assistant']), content: z.string(),

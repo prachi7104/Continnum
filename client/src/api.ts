@@ -1,6 +1,6 @@
 // Reads the local chat API and validates event framing across arbitrary network chunks.
 import { z } from 'zod';
-import { apiErrorSchema, conversationSchema, detailSchema, eventSchema, healthSchema, type Selection, type TurnEvent } from '../../shared/events.ts';
+import { apiErrorSchema, conversationSchema, detailSchema, eventSchema, healthSchema, labSchema, type LabState, type Selection, type TurnEvent } from '../../shared/events.ts';
 
 export async function check(response: Response) {
   if (response.ok) return response;
@@ -12,19 +12,38 @@ export async function getHealth() {
   return healthSchema.parse(await (await check(await fetch('/api/health'))).json());
 }
 
-export async function getConversations() {
-  return z.array(conversationSchema).parse(await (await check(await fetch('/api/conversations?workspace=live'))).json());
+export type Workspace = 'live' | 'lab';
+
+export async function getConversations(workspace: Workspace) {
+  return z.array(conversationSchema).parse(await (await check(await fetch('/api/conversations?workspace=' + workspace))).json());
 }
 
 export async function getConversation(id: string) {
   return detailSchema.parse(await (await check(await fetch('/api/conversations/' + encodeURIComponent(id)))).json());
 }
 
-export async function newConversation() {
+export async function newConversation(workspace: Workspace) {
   const response = await check(await fetch('/api/conversations', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workspace: 'live' }),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ workspace }),
   }));
   return z.object({ id: z.uuid() }).parse(await response.json()).id;
+}
+
+export type LabView = LabState & { receivedMs: number };
+export type LabAction = { action: 'start'; date: string } | { action: 'advance'; days: number }
+  | { action: 'advance'; toDate: string } | { action: 'sample' } | { action: 'reset' };
+const labView = async (response: Response): Promise<LabView> =>
+  ({ ...labSchema.parse(await (await check(response)).json()), receivedMs: performance.now() });
+
+export async function getLab() {
+  return labView(await fetch('/api/lab'));
+}
+
+export async function changeLab({ action, ...input }: LabAction) {
+  return labView(await fetch('/api/lab/' + action, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(action === 'reset' ? { confirm: true } : { ...input, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+  }));
 }
 
 export async function streamTurn(id: string, text: string, signal: AbortSignal, onEvent: (event: TurnEvent) => void, selection?: Selection) {

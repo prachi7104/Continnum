@@ -3,9 +3,10 @@ import { DatabaseSync } from 'node:sqlite';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { localDate, type LabAnchor, type LabStore, type WallClock, type Workspace } from '../clock.ts';
+import { LabRuleError, localDate, zonedInstant, type LabAnchor, type LabStore, type WallClock, type Workspace } from '../clock.ts';
 import { migrate } from './migrate.ts';
 import { clarificationSchema, type Clarification, type EvidenceSource, type Selection } from '../../../shared/events.ts';
+import type { LabSample } from '../lab/sample.ts';
 import type { StoredSource } from '../evidence/sources.ts';
 import { eligibleEpisodes, retrieve, type Episode, type MemoryInput } from '../memory/retrieve.ts';
 import { clarificationQuestion } from '../memory/render.ts';
@@ -25,7 +26,7 @@ export type Admission =
   | { kind: 'admitted'; turn: Turn; text: string }
   | { kind: 'duplicate'; existing: ExistingTurn }
   | { kind: 'busy'; turnId: string }
-  | { kind: 'missing' | 'invalid' };
+  | { kind: 'missing' | 'invalid' | 'sample' };
 
 export class Repo implements LabStore {
   private readonly db: DatabaseSync;
@@ -143,6 +144,7 @@ export class Repo implements LabStore {
     return this.write(() => {
       const conversation = this.conversation(input.conversationId);
       if (!conversation) return { kind: 'missing' };
+      if (conversation.origin === 'sample') return { kind: 'sample' };
       const existing = this.db.prepare(`SELECT id AS turnId, status, assistant_message_id AS assistantMessageId
         FROM turns WHERE conversation_id=? AND client_turn_id=?`).get(conversation.id, input.clientTurnId) as ExistingTurn | undefined;
       if (existing) return { kind: 'duplicate', existing };
@@ -243,6 +245,12 @@ export class Repo implements LabStore {
     });
   }
 
+  // False once the turn was removed or its Lab epoch has passed, so late work must be discarded.
+  isCurrent(turn: Turn): boolean {
+    return Boolean(this.db.prepare(`SELECT 1 FROM turns WHERE id=? AND status='active'
+      AND (workspace='live' OR lab_epoch=(SELECT epoch FROM lab_state WHERE id=1))`).get(turn.id));
+  }
+
   startAttempt(turn: Turn, provider: string, model: string | null, kind: 'generation' | 'search' = 'generation'): string {
     const id = randomUUID();
     this.db.prepare(`INSERT INTO attempts (id, turn_id, kind, provider, model, started_real)
@@ -265,9 +273,16 @@ export class Repo implements LabStore {
     };
   }
 
+  labHas(kind: 'messages' | 'sample' | 'activeTurn'): boolean {
+    const query = { messages: "SELECT 1 FROM messages WHERE workspace='lab' LIMIT 1",
+      sample: "SELECT 1 FROM conversations WHERE workspace='lab' AND origin='sample' LIMIT 1",
+      activeTurn: "SELECT 1 FROM turns WHERE workspace='lab' AND status='active' LIMIT 1" }[kind];
+    return Boolean(this.db.prepare(query).get());
+  }
+
   setLabStart(target: string, realNow: string) {
     this.write(() => {
-      if (this.db.prepare("SELECT 1 FROM messages WHERE workspace='lab' LIMIT 1").get()) throw new Error('Lab is not empty');
+      this.requireEmptyLab();
       this.db.prepare('UPDATE lab_state SET logical_anchor=?, real_anchor=? WHERE id=1').run(target, realNow);
     });
   }
@@ -275,8 +290,35 @@ export class Repo implements LabStore {
   advanceLab(target: string, realNow: string, logicalNow: string) {
     this.write(() => {
       const latest = this.db.prepare("SELECT max(logical_at) AS value FROM messages WHERE workspace='lab'").get()?.value;
-      if (target < logicalNow || (typeof latest === 'string' && target < latest)) throw new Error('Lab time must move forward');
+      if (target < logicalNow || (typeof latest === 'string' && target < latest)) throw new LabRuleError('INVALID_LAB_DATE', 'Lab time must move forward');
       this.db.prepare('UPDATE lab_state SET logical_anchor=?, real_anchor=? WHERE id=1').run(target, realNow);
+    });
+  }
+
+  private requireEmptyLab() {
+    if (this.labHas('messages')) throw new LabRuleError('LAB_NOT_EMPTY', 'Lab is not empty');
+  }
+
+  // Authored demonstration rows keep origin 'sample', real recorded times and no turn, model or evidence.
+  loadLabSample(sample: LabSample, tz: string, realNow: string) {
+    this.write(() => {
+      this.requireEmptyLab();
+      const conversation = this.db.prepare(`INSERT INTO conversations
+        (id, workspace, title, origin, created_logical_at, updated_logical_at) VALUES (?, 'lab', ?, 'sample', ?, ?)`);
+      const message = this.db.prepare(`INSERT INTO messages (id, conversation_id, workspace, role, content, status,
+        terminal_code, origin, logical_at, recorded_at, tz, local_date, reply_to)
+        VALUES (?, ?, 'lab', ?, ?, 'complete', 'COMPLETED', 'sample', ?, ?, ?, ?, ?)`);
+      for (const episode of sample.episodes) {
+        const id = randomUUID();
+        const questionId = randomUUID();
+        const at = zonedInstant(episode.date, episode.time, tz);
+        const time = [at.toISOString(), realNow, tz, localDate(at, tz)];
+        conversation.run(id, episode.title, time[0], time[0]);
+        message.run(questionId, id, 'user', episode.question, ...time, null);
+        message.run(randomUUID(), id, 'assistant', episode.answer, ...time, questionId);
+      }
+      this.db.prepare('UPDATE lab_state SET logical_anchor=?, real_anchor=? WHERE id=1')
+        .run(zonedInstant(sample.clock.date, sample.clock.time, tz).toISOString(), realNow);
     });
   }
 

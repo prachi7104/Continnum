@@ -10,7 +10,7 @@ import { systemPrompt } from '../llm/prompts.ts';
 import { normalizeQuery, SearchExecutor } from '../search/executor.ts';
 import type { SearchProvider } from '../search/provider.ts';
 import { firstByteMs, TurnBudget, type TurnLimits } from './budget.ts';
-import { historySources, historyContext, memoryView, recallText } from '../memory/render.ts';
+import { historySources, historyContext, memoryView, recallText, sampleNotice } from '../memory/render.ts';
 
 type TurnInput = {
   turn: Turn; text: string; tz: string; route: Route; logicalNow: Date; realNow: string;
@@ -196,6 +196,7 @@ export async function runTurn(options: Options, input: TurnInput) {
         stats.withheld = result.withheld;
         if (result.withheld) await emitDirect('I left out ' + result.withheld + ' statements without support in the earlier answers.');
         if (!result.sentences.length) await emitDirect(recallText(memory, tz));
+        else if (memory.episodes.some((episode) => episode.origin === 'sample')) await emitDirect(sampleNotice);
       } else {
         await emitDirect(recallText(memory, tz));
       }
@@ -205,7 +206,7 @@ export async function runTurn(options: Options, input: TurnInput) {
     if (!model?.models.length) throw new TurnFailure(options.unqualified ? 'CONFIG_ERROR' : 'NOT_CONFIGURED');
 
     const history: SDKMessage[] = [...repo.recent(turn), { role: 'user', content: input.text }];
-    const system = systemPrompt(logicalNow, tz, route !== 'chat_plain');
+    const system = systemPrompt(logicalNow, tz, route !== 'chat_plain', turn.workspace === 'lab' ? new Date(realNow) : undefined);
     if (route === 'chat_plain') {
       stats.generations = ++budget.generations;
       await attempt(model, system, history);
@@ -312,6 +313,15 @@ export async function runTurn(options: Options, input: TurnInput) {
       catch { if (clientSignal.aborted) code = 'CANCELLED'; else if (deadline.aborted) code = 'DEADLINE'; }
     }
   } finally {
+    if (repo.isCurrent(turn)) await settle();
+    else {
+      // The Lab was reset underneath this turn. Its rows are gone and nothing may be written back.
+      console.warn('stale_completion_discarded', turn.id);
+      if (!clientSignal.aborted) await send({ type: 'turn.error', code: 'CANCELLED', message: 'Timeline Lab was reset, so this answer was discarded.', partialSaved: false });
+    }
+  }
+
+  async function settle() {
     const status = code === 'COMPLETED' ? 'complete' : code === 'CANCELLED' ? 'cancelled' : code === 'DEADLINE' ? 'partial' : 'error';
     if (route === 'research' || route === 'undecided') {
       stats.searches = budget.searches;

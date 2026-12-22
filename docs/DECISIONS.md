@@ -32,3 +32,12 @@ Local commit: `00a4d3d32d7b5e674e046a382a146ba7ab7cb23f`
 | `eval/fixtures/resolver-cases.json` | `7dfaadc032b01f26119fb0f1c9ed358be5e40f9c36722cc85c2ec9893e6145a6` |
 | `eval/fixtures/retrieval-queries.json` | `877564c8e73dad86ac7276ea776b859fe43e1b12be4f85f590d3f38b70dad720` |
 | `scripts/check-corpus.ts` | `32b11e40c4f3ecea40ba7e99d1c3764631100844ffb9748a7e6fd3c374fc5bf8` |
+
+## Phase 4 decisions
+
+- Lab requests carry the browser time zone, because "one day later" and "9 am" depend on it. ARCHITECTURE §10.3 listed only the date or the number of days.
+- Reset requires `{"confirm": true}`, so a stray request cannot delete Lab history.
+- Loading the sample also sets the simulated clock, to 24 November 2026 at 09:00 local time. Without that, "last Tuesday" would depend on when the visitor opens the app.
+- Sample conversations are read-only. Continuing one would mix real turns into authored history. This adds the error code `SAMPLE_READ_ONLY`. `LAB_NOT_EMPTY` and `INVALID_LAB_DATE` are also new.
+- Sample answers have no evidence rows. Inventing sources or retrieval dates would break the rule that evidence times are always real.
+- The server refuses any Lab change during a Lab answer, so the epoch guard is a second line of defence, not the normal path.

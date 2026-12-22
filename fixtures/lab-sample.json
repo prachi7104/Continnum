@@ -1,0 +1,27 @@
+{
+  "notice": "Authored demonstration history. Every product and figure is fictional. No model or web search produced these answers.",
+  "clock": { "date": "2026-11-24", "time": "09:00" },
+  "episodes": [
+    { "date": "2026-11-03", "time": "10:15", "title": "Team chat tools: Larkline vs Pebblechat",
+      "question": "Compare the team chat tools Larkline and Pebblechat for a group of 12.",
+      "answer": "In this sample, Larkline costs $4 per person monthly. Pebblechat costs $6 and includes shared notes." },
+    { "date": "2026-11-05", "time": "16:40", "title": "Building a reading habit",
+      "question": "How can I build a steady reading habit?",
+      "answer": "Pick a fixed time and keep the book in sight. Short sessions are easier to repeat than long ones." },
+    { "date": "2026-11-10", "time": "09:30", "title": "Database hosting: Quillbase vs Tidewell",
+      "question": "Compare database hosting on Quillbase and Tidewell for a side project.",
+      "answer": "In this sample, Quillbase starts at $9 monthly with 5 GB of storage. Tidewell starts at $14 with 20 GB." },
+    { "date": "2026-11-13", "time": "14:20", "title": "Packing for the Cedar Ridge hike",
+      "question": "What should I pack for a day hike on Cedar Ridge?",
+      "answer": "Bring water, layers, a map and a small first aid kit. Check the weather before you leave." },
+    { "date": "2026-11-17", "time": "11:00", "title": "Invoicing apps: Billfern vs Inkledger",
+      "question": "Which invoicing app suits a freelancer, Billfern or Inkledger?",
+      "answer": "In this sample, Billfern is free for 5 invoices a month. Inkledger costs $8 monthly without a limit." },
+    { "date": "2026-11-17", "time": "15:45", "title": "Quillbase backup schedule",
+      "question": "How often does Quillbase back up a hosted database?",
+      "answer": "In this sample, Quillbase keeps daily backups for 7 days. Longer retention needs the paid plan." },
+    { "date": "2026-11-20", "time": "18:05", "title": "Keeping a sourdough starter alive",
+      "question": "How do I keep a sourdough starter alive while travelling?",
+      "answer": "Feed it, let it rise briefly, then refrigerate it. Feed it again when you return." }
+  ]
+}
