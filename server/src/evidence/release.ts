@@ -1,13 +1,9 @@
 // Releases only structurally supported checkable sentences and strips invalid references.
 import { sentenceSegmenter, type StoredSource } from './sources.ts';
+import { conflictingValue, quantities, support } from './support.ts';
 
 const reference = /\b(?:E\d+(?:\.\d+)?|H[\da-f-]+\.\d+)\b/gi;
 export const checkable = /[\p{N}\p{Sc}%]|\b(?:ceo|president|price|pricing|costs?|limits?|versions?|released?|today|yesterday|latest|january|february|march|april|june|july|august|september|october|november|december)\b/iu;
-const canonical = (value: string) => value.normalize('NFKC').toLowerCase()
-  .replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, '').replace(/\s*(?:percent|%)/g, '%').replace(/(\p{Sc})\s+/gu, '$1');
-const values = (value: string): string[] => canonical(value).match(/[+-]?(?:\p{Sc})?\d+(?:\.\d+)*%?/gu) ?? [];
-const terms = (value: string): string[] => (canonical(value).match(/\p{L}{3,}/gu) ?? [])
-  .filter((word) => !['the', 'and', 'was', 'are', 'that', 'this', 'with', 'from', 'has', 'had', 'for'].includes(word));
 const normalizeQuotation = (value: string) => value.normalize('NFKC').replace(/\s+/g, ' ').trim().replace(/[.!?]+$/, '');
 
 function chunks(text: string): string[] {
@@ -21,7 +17,8 @@ export const unavailableText = "I couldn't search the web, so I can't confirm cu
 
 export function releaseAnswer(draft: string, sources: readonly StoredSource[], history?: readonly HistoricalSource[]) {
   const index = new Map((history ?? sources).flatMap((source) => source.sentences.map((sentence, i) => [
-    source.ref + '.' + (i + 1), { sentence, entity: source.entity },
+    source.ref + '.' + (i + 1), { sentence, entity: source.entity, title: 'title' in source ? source.title : '',
+      domain: 'domain' in source ? source.domain : '' },
   ] as const)));
   const sentences: Released[] = [];
   const supported = new Set<string>();
@@ -41,18 +38,34 @@ export function releaseAnswer(draft: string, sources: readonly StoredSource[], h
       sentences.push({ text, refs: matching, support: 'sourced' });
       continue;
     }
-    const needed = values(text);
-    const words = terms(text);
-    const relevant = cited.filter(({ sentence }) => {
-      const present = new Set(terms(sentence));
-      return words.every((word) => present.has(word));
+    const needed = quantities(text);
+    const supporting = refs.flatMap((ref, i) => {
+      const stated = support(text, { text: cited[i].sentence, title: cited[i].title, domain: cited[i].domain });
+      return stated ? [{ ref, entity: cited[i].entity, stated }] : [];
     });
-    const supportedValue = needed.length
-      ? needed.every((value) => relevant.some(({ sentence }) => values(sentence).includes(value)))
-      : words.length > 0 && relevant.length > 0;
-    if (checkable.test(text) && (!refs.length || !supportedValue)) { withheld++; continue; }
-    cited.forEach(({ entity }) => supported.add(entity));
-    sentences.push({ text, refs, support: refs.length ? 'sourced' : 'no_source' });
+    const covered = supporting.length > 0 && needed.every(({ index: at }) => supporting.some(({ stated }) => stated.has(at)));
+    if (checkable.test(text) && !covered) { withheld++; continue; }
+    // A plain statement may stay without a source, but it never keeps a citation that does not cover it.
+    if (covered) supporting.forEach(({ entity }) => supported.add(entity));
+    sentences.push({ text, refs: covered ? supporting.map(({ ref }) => ref) : [], support: covered ? 'sourced' : 'no_source' });
   }
+  if (!history) sentences.push(...disagreements(sentences, index));
   return { sentences, withheld, supported };
+}
+
+// Reports a retrieved value that contradicts a released one and that the draft did not mention.
+function disagreements(released: readonly Released[], index: ReadonlyMap<string, { sentence: string; title: string }>): Released[] {
+  const cited = new Set(released.flatMap(({ refs }) => refs.map((ref) => ref.split('.')[0])));
+  const notes: Released[] = [];
+  for (const { text } of released.filter(({ support }) => support === 'sourced')) {
+    for (const [ref, passage] of index) {
+      const source = ref.split('.')[0];
+      if (cited.has(source)) continue;
+      const value = conflictingValue(text, { text: passage.sentence, title: passage.title });
+      if (!value) continue;
+      cited.add(source);
+      notes.push({ text: 'Another retrieved source gives a different value: ' + value + '.', refs: [ref], support: 'sourced' });
+    }
+  }
+  return notes;
 }

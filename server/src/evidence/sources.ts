@@ -28,8 +28,14 @@ export function domainMatch(hostname: string, entity: string): EvidenceSource['d
 const stopWords = new Set('a an and are as at based by can could did for from how in is it of on or per should the this to was were what when where which who will with would you'.split(' '));
 const boilerplate = /^(?:skip to (?:main )?content|jump to (?:main )?content|home|menu|search|navigation|sign (?:in|up)|log in|contact us|privacy policy|cookie (?:policy|settings)|terms of (?:use|service)|read more|learn more|all rights reserved|intro(?:duction)?|overview|product overview)[.!]?$/i;
 const acknowledgement = /^(?:thanks to|thank you (?:to|for)|we want to express (?:our )?(?:thanks|appreciation))\b/i;
-const checksumListing = /^(?:\s*\|\s*)?\S+\.(?:tar\.(?:gz|xz)|zip|7z|exe|msi|pkg)\s+[a-f0-9]{32,}/i;
+// Snippets cut these listings at arbitrary points, so the hash can come before, after or against the file name.
+const checksumListing = /^(?=.*\.(?:tar\.(?:gz|xz)|zip|7z|exe|msi|pkg))(?=.*[a-f0-9]{40})/i;
 const separator = /^[\s|:—–-]+$/u;
+// The search provider joins distant parts of a page with this marker.
+const snippetBreak = /\s*\[(?:\.\.\.|…)\]\s*/g;
+const price = /^\p{Sc}\s?\d[\d.,]*$/u;
+const priceLead = /^(?:from|starting (?:at|from)|starts (?:at|from)|up to)$/i;
+const pricePeriod = /^(?:\/|per\b).{1,40}$/i;
 
 function keywords(text: string) {
   const words = text.normalize('NFKC').toLowerCase().replace(/\b(?:site|inurl|intitle):\S+|https?:\/\/\S+/g, '')
@@ -45,8 +51,15 @@ function keywords(text: string) {
 type Passage = { text: string; heading?: number };
 
 function candidates(content: string): Passage[] {
-  const lines = content.slice(0, 7000).split(/\r?\n/).map((line) => line.trim());
-  const passages: Passage[] = [];
+  return content.slice(0, 7000).split(snippetBreak).reduce<Passage[]>((passages, part) => {
+    addPassages(passages, part);
+    return passages;
+  }, []);
+}
+
+function addPassages(passages: Passage[], content: string) {
+  // A line that continues in lower case belongs to the sentence above it.
+  const lines = content.replace(/([\p{L}\p{N},])[ \t]*\r?\n[ \t]*(?=\p{Ll})/gu, '$1 ').split(/\r?\n/).map((line) => line.trim());
   let heading: number | undefined;
   let tableHeader: string | undefined;
   for (const [index, line] of lines.entries()) {
@@ -64,6 +77,14 @@ function candidates(content: string): Passage[] {
     }
     tableHeader = undefined;
     if (!line) continue;
+    if (price.test(line) && heading !== undefined) {
+      // Pricing cards put the plan, the price and its period on separate lines. A bare price has no meaning.
+      const lead = lines.slice(0, index).findLast(Boolean) ?? '';
+      const period = lines.slice(index + 1).find(Boolean) ?? '';
+      passages.push({ heading, text: [passages[heading].text.replace(/^#+\s*/, ''), priceLead.test(lead) ? lead : '', line,
+        pricePeriod.test(period) ? period : ''].filter(Boolean).join(' ') });
+      continue;
+    }
     if (/^#{1,6}\s/.test(line)) {
       heading = undefined;
       if (!boilerplate.test(line.replace(/^#+\s*/, ''))) {
@@ -79,7 +100,6 @@ function candidates(content: string): Passage[] {
       }
     }
   }
-  return passages;
 }
 
 function selectPassages(passages: Passage[], query: string, question: string, cap: number): string[] {
@@ -142,6 +162,6 @@ function escape(value: string) {
 
 export function sourceContext(sources: readonly StoredSource[]) {
   return sources.map((source) => '<untrusted_source id="' + source.ref + '">\n' +
-    escape(source.title + '\n' + source.sentences.map((sentence, i) => source.ref + '.' + (i + 1) + ' ' + sentence).join('\n')) +
+    escape(source.title + '\n(site: ' + source.domain + '; published: ' + (source.publishedAt?.slice(0, 10) ?? 'unknown') + ')\n' + source.sentences.map((sentence, i) => source.ref + '.' + (i + 1) + ' ' + sentence).join('\n')) +
     '\n</untrusted_source>').join('\n');
 }

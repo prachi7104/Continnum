@@ -1,7 +1,11 @@
 // Tracks generation, search and retry bounds against one monotonic deadline.
 import type { Monotonic } from '../clock.ts';
 
-export const firstByteMs = 8000;
+// Flash Lite took 1.0 to 11.1 s in recorded live requests. See docs/PHASE-5A-RESEARCH-READINESS.md.
+export const firstByteMs = 12000;
+// Another search round needs a request, a search and an answer: about 6 + 3 + 6 s in the same records.
+export const roundReserveMs = 15000;
+export const serverRetryMs = 1000;
 export const minimumFallbackMs = 6000;
 export const maxGenerations = 3;
 export const maxRounds = 2;
@@ -29,9 +33,11 @@ export class TurnBudget {
   elapsed() { return Math.max(0, Math.round(this.clock.ms() - this.started)); }
   remaining() { return Math.max(0, this.deadlineMs - (this.clock.ms() - this.started)); }
   canAttempt() { return this.attempts < this.generations + this.limits.extraAttempts; }
-  canFallback() { return this.limits.extraAttempts > 0 && this.canAttempt() && this.remaining() >= minimumFallbackMs; }
+  canFallback(delayMs = 0) { return this.limits.extraAttempts > 0 && this.canAttempt() && this.remaining() - delayMs >= minimumFallbackMs; }
   isFinal() {
     return this.generations >= this.limits.generations || this.rounds >= this.limits.rounds ||
-      this.searches >= this.limits.queries || this.credits >= this.limits.queries || this.remaining() <= firstByteMs;
+      this.searches >= this.limits.queries || this.credits >= this.limits.queries ||
+      // Before any search there is nothing to answer from, so time alone never disables the first one.
+      (this.rounds > 0 && this.remaining() <= roundReserveMs);
   }
 }

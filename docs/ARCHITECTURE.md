@@ -366,7 +366,7 @@ Code computes a route class before any generation:
 - it is the 3rd;
 - it is the 2nd in D;
 - the round budget is used up;
-- or ≤ 8 s of the deadline remain.
+- or a search round has run and ≤ 15 s of the deadline remain (Phase 5A).
 
 It runs with `toolChoice:'none'` and tools still declared, which keeps the tool history valid. If a tool call still comes back, the engine makes one attempt with tools omitted entirely; Phase 0 qualifies which variant each model accepts. If that also fails: `turn.error{UNRESOLVED_TOOL_CALL}` with the collected evidence shown as a source list. **A turn never ends silently with a pending tool call.**
 
@@ -411,12 +411,13 @@ for (let gen = 1; ; gen++) {
 |---|---|
 | checkable, with ≥ 1 valid ref of the right side and the claimed value present in a cited sentence | `answer.sentence{refs, support:'sourced'}` |
 | checkable, without that | **Withheld.** At the end, code adds one line: "I left out N statements I couldn't support with the sources I found." The count is stored. |
-| plain, with valid refs | `support:'sourced'` |
-| plain, no refs | `support:'no_source'`, visibly labelled "no source" |
+| plain, with refs that cover its wording | `support:'sourced'` |
+| plain, without that | `support:'no_source'`, visibly labelled "no source" |
 
 - Released sentences are never retracted.
 - UI and docs use the words "sourced" / "no source" / "left out". Never "verified" or "fact-checked".
-- The gate checks structure (refs exist, value strings appear). **It does not establish that a source semantically supports a sentence.**
+- The gate checks structure: refs exist, and words, values, units, limits, time scope and table column agree (Phase 5A).
+- If another retrieved source gives a different value for a released claim, code adds that value with its own citation. **It does not establish that a source semantically supports a sentence.**
 
 ### 7.2 Source selection and coverage (F09, F10)
 
@@ -531,7 +532,8 @@ Each `changed` or `unchanged` row carries a code-assigned **basis**:
 
 ### 9.2 Fallback rules [P1]
 
-- Fall back only on 404/model-not-found, 429, 5xx, a network error, or no first byte within 8 s (monotonic).
+- Fall back only on 404/model-not-found, 429, 5xx, a network error, or no first output within 12 s (monotonic, Phase 5A).
+- A 5xx is retried once on the same model after 1 s, before the next model. A model given up on is not tried first again in that turn.
 - **Never** fall back on 400, 401/403 (`CONFIG_ERROR`) or a safety block.
 - Each physical attempt is counted **before dispatch** against the turn budget and written to `attempts`. A fallback starts only if ≥ 6 s remain.
 - All attempts failed → `turn.error{PROVIDER_UNAVAILABLE}`. The user message is kept.

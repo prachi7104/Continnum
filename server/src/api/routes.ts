@@ -16,6 +16,7 @@ import { turnStream } from './sse.ts';
 type AppOptions = {
   repo: Repo; logical: LogicalClock; wall: WallClock; monotonic: Monotonic; deadlineMs: number;
   firstByteTimeoutMs?: number;
+  retryDelayMs?: number;
   model: ModelProvider | null; fakeMode: boolean; hasGeminiKey: boolean; hasTavilyKey: boolean;
   search?: SearchProvider | null;
   turnLimits?: TurnLimits;

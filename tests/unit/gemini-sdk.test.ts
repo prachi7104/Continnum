@@ -29,6 +29,32 @@ test('Gemini 503 remains a typed failure without retrying or dumping provider de
   }
 });
 
+test('the slower fallback model asks for minimal thinking and the preferred model keeps its qualified request', async () => {
+  for (const [model, level] of [['gemini-3.6-flash', 'minimal'], ['gemini-3.5-flash-lite', undefined]] as const) {
+    const bodies: { generationConfig?: { thinkingConfig?: { thinkingLevel?: string } } }[] = [];
+    const adapter = geminiModel('fixture', [model], async (_url, init) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return new Response('data: ' + JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Hi' }] }, finishReason: 'STOP' }] }) + '\n\n', {
+        headers: { 'content-type': 'text/event-stream' },
+      });
+    });
+    const signal = new AbortController().signal;
+    const input = { model, system: 'Respond', messages: [{ role: 'user' as const, content: 'Hello' }] };
+    for await (const chunk of adapter.generate(input, signal)) expect(chunk).toBe('Hi');
+    for await (const chunk of adapter.research!({ ...input, mode: 'none' }, signal)) expect(chunk).toBeDefined();
+    expect(bodies.map((body) => body.generationConfig?.thinkingConfig?.thinkingLevel)).toEqual([level, level]);
+  }
+});
+
+test('the search tool tells the model what an entity and a query are', async () => {
+  let body = '';
+  const model = 'gemini-3.5-flash-lite';
+  const adapter = geminiModel('fixture', [model], async (_url, init) => { body = String(init?.body); throw new TypeError('offline'); });
+  await expect(adapter.research!({ model, system: 'Search', mode: 'required', messages: [{ role: 'user', content: 'Price?' }] },
+    new AbortController().signal)[Symbol.asyncIterator]().next()).rejects.toMatchObject({ kind: 'network' });
+  expect(body).toMatch(/Only the name of the product, company or person/);
+});
+
 test('one streamText step consumes one mocked model stream', async () => {
   let requests = 0;
   const model = new MockLanguageModelV4({

@@ -25,9 +25,14 @@ export class ModelFailure extends Error {
   }
 }
 
+// Overload and server errors are often brief. Quota and missing-model errors are not, so those move on at once.
+export function isServerError(failure: unknown): boolean {
+  return failure instanceof ModelFailure && failure.kind === 'http' && failure.status !== undefined &&
+    failure.status >= 500 && failure.status <= 599;
+}
+
 export function canFallback(failure: unknown): boolean {
   if (!(failure instanceof ModelFailure)) return false;
   if (failure.kind === 'network' || failure.kind === 'first_byte') return true;
-  return failure.kind === 'http' && (failure.status === 404 || failure.status === 429 ||
-    (failure.status !== undefined && failure.status >= 500 && failure.status <= 599));
+  return isServerError(failure) || (failure.kind === 'http' && (failure.status === 404 || failure.status === 429));
 }

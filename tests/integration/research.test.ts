@@ -164,7 +164,7 @@ test('small talk has zero searches, undecided discards draft when it searches, a
     expect(chat.some((item) => item.type === 'search.started')).toBe(false);
     expect(tools).toBe(0);
     const research = await read(await db.app.request(db.path, db.request('Tell me about Alpha.', 'open')));
-    expect(research.at(-1)).toMatchObject({ type: 'turn.completed', stats: { route: 'undecided', attempts: 4, generations: 2 } });
+    expect(research.at(-1)).toMatchObject({ type: 'turn.completed', stats: { route: 'undecided', attempts: 3, generations: 2 } });
     expect(JSON.stringify(research)).not.toMatch(/Leaked draft|Discarded draft/);
   } finally { db.close(); }
 });

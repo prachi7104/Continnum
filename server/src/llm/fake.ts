@@ -23,7 +23,7 @@ export const fakeModel: ModelProvider = {
       return;
     }
     if (input.messages.some(({ role }) => role === 'tool')) {
-      yield 'Continuum is described as a scripted research demo [E1.1].';
+      yield 'Continuum is a scripted research demo [E1.1].';
     } else {
       yield 'Here is a scripted explanation.';
     }

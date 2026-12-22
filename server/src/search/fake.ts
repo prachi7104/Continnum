@@ -9,7 +9,7 @@ export function fakeSearch(wall: WallClock): SearchProvider {
     async search(query, signal) {
       await wait(380, undefined, { signal });
       return [{ url: 'https://example.com/qualification', title: 'Scripted research source',
-        content: 'Continuum is a scripted research demo. Fake search fixture for: ' + query, score: 1, publishedAt: null, retrievedAt: wall.nowIso() }];
+        content: 'Continuum is a scripted research demo with fixed results for: ' + query, score: 1, publishedAt: null, retrievedAt: wall.nowIso() }];
     },
   };
 }

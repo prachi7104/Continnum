@@ -14,6 +14,7 @@
 | Phase 2 refined-evidence standard run | 1 / 2 | 0 / 1 | 0 / 0 |
 | Phase 2 alternate-model diagnostic | 1 / 2 | 0 / 1 | 0 / 0 |
 | Phase 2 run 08 | 2 / 2 | 1 / 1 | 0 / 0 |
+| Phase 5A offline | 0 | 0 | 0 |
 | **Cumulative** | **33** | **5** | **0** |
 
 Phase 0 used the qualification ledger. Phase 1 counts come from persisted attempt rows in the isolated live browser verification database.
