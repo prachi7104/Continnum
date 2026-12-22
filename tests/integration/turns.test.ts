@@ -14,12 +14,13 @@ import { ModelFailure, type ModelProvider } from '../../server/src/llm/provider.
 import { eventSchema } from '../../shared/events.ts';
 
 const basic: ModelProvider = { name: 'mock', models: ['one'], async *generate() { await Promise.resolve(); yield 'response'; } };
-function setup(model: ModelProvider | null, deadlineMs = 1000) {
+// The default deadline is generous because slow disk syncs count against it. Deadline tests pass their own.
+function setup(model: ModelProvider | null, deadlineMs = 10_000, firstByteTimeoutMs?: number) {
   const dir = mkdtempSync(join(tmpdir(), 'continuum-integration-'));
   const repo = new Repo(dir, false, wallClock);
   const clock = new LogicalClock(repo, wallClock);
   const id = repo.create('live', clock.now('live').toISOString());
-  const app = createApp({ repo, model, logical: clock, wall: wallClock, monotonic, deadlineMs, fakeMode: false,
+  const app = createApp({ repo, model, logical: clock, wall: wallClock, monotonic, deadlineMs, firstByteTimeoutMs, fakeMode: false,
     hasGeminiKey: Boolean(model), hasTavilyKey: false, labEnabled: false });
   const path = '/api/conversations/' + id + '/turns';
   const input = (clientTurnId: string, text = 'hello', signal?: AbortSignal, tz = 'UTC') => ({
@@ -190,6 +191,28 @@ test('fallback caps physical attempts at three and requires six seconds remainin
       assert.ok(failure?.type === 'turn.error');
       assert.equal(failure.code, 'PROVIDER_UNAVAILABLE');
       assert.equal(db.attempts().length, count);
+    } finally { db.close(); }
+  }
+});
+
+test('a silent model is aborted at the first-byte limit, then falls back or ends as a typed failure', async () => {
+  for (const [models, terminal] of [[['silent', 'working'], 'turn.completed'], [['silent'], 'turn.error']] as const) {
+    let aborted = false;
+    const db = setup({ ...basic, models, async *generate({ model }, signal) {
+      if (model === 'silent') {
+        signal.addEventListener('abort', () => { aborted = true; });
+        await wait(10000, undefined, { signal });
+      }
+      yield 'valid';
+    } }, 9000, 50);
+    try {
+      const last = (await events(await db.app.request(db.path, db.input('a')))).at(-1);
+      assert.equal(last?.type, terminal);
+      if (last?.type === 'turn.error') assert.equal(last.code, 'PROVIDER_UNAVAILABLE');
+      assert.equal(aborted, true);
+      assert.deepEqual(db.attempts().map(({ outcome, status }) => [outcome, status]),
+        models.map((model) => [model === 'silent' ? 'first_byte' : 'ok', null]));
+      assert.equal(db.repo.activeTurn(db.id), undefined);
     } finally { db.close(); }
   }
 });

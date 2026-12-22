@@ -1,0 +1,25 @@
+[
+  {
+    "id": "Q16",
+    "classification": "intentional-cap",
+    "required": ["C19", "C18", "C17", "C16", "C15", "C14"],
+    "truncated": true,
+    "reason": "ARCHITECTURE section 5.3 caps retrieval at six episodes and requires a truncated flag. The frozen gold lists all eight October episodes, so no compliant result can satisfy it. The reconciled case expects the six most recent and the flag."
+  },
+  {
+    "id": "Q31",
+    "classification": "fixture-conflict",
+    "required": ["C01"],
+    "reason": "The frozen gold prose and EVALUATION section 3.2 say C01 only. The required array also lists C12, which is 16 November 03:30 in Los Angeles. That is the asker's today, not yesterday."
+  },
+  {
+    "id": "P05",
+    "classification": "search-failure",
+    "reason": "Only email matches C16, one of the two terms the confidence rule needs. The how-to episode C08 also matches email. Transactional and services do not occur in C16."
+  },
+  {
+    "id": "P07",
+    "classification": "search-failure",
+    "reason": "No query term occurs in C17, which says startup time. The only lexical hit is js in the unrelated episode C04."
+  }
+]

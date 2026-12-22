@@ -1,11 +1,15 @@
+// Evaluates temporal resolution and retrieval against the frozen fixtures.
+// The strict Phase 3 results are a historical record: this script compares with them and never rewrites them.
+// Pass --write to regenerate the separate reconciled view.
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { performance } from 'node:perf_hooks';
 import { isDeepStrictEqual } from 'node:util';
 import corpus from '../eval/fixtures/corpus.json' with { type: 'json' };
 import dates from '../eval/fixtures/resolver-cases.json' with { type: 'json' };
 import queries from '../eval/fixtures/retrieval-queries.json' with { type: 'json' };
+import rulings from '../eval/reconciliation.json' with { type: 'json' };
 import { migrate } from '../server/src/db/migrate.ts';
 import { retrieve } from '../server/src/memory/retrieve.ts';
 import { resolve, type Interval } from '../server/src/temporal/resolve.ts';
@@ -84,11 +88,51 @@ function measure(noDateFilter: boolean) {
 const retrieval = measure(false);
 const noDateFilter = measure(true);
 db.close();
-mkdirSync('eval/results', { recursive: true });
-writeFileSync('eval/results/phase-3-resolver.json', JSON.stringify({
-  count: temporal.length, passed: temporal.filter((item) => item.pass).length, cases: temporal,
-}, null, 2) + '\n');
-writeFileSync('eval/results/phase-3-retrieval.json', JSON.stringify({ corpusEpisodes: corpus.length, retrieval, noDateFilter }, null, 2) + '\n');
+
+// Timings vary between runs, so they are excluded from every comparison and from the reconciled file.
+const untimed = (value: unknown) => JSON.stringify(value, (key, item: unknown) => ['latencyMs', 'medianMs', 'maxMs'].includes(key) ? undefined : item, 2) + '\n';
+const load = (path: string) => JSON.parse(readFileSync(path, 'utf8')) as unknown;
+const strictResolver = { count: temporal.length, passed: temporal.filter((item) => item.pass).length, cases: temporal };
+const strictRetrieval = { corpusEpisodes: corpus.length, retrieval, noDateFilter };
+
+const reconciledCases = retrieval.cases.map((item) => {
+  const ruling = rulings.find(({ id }) => id === item.id);
+  const required = ruling?.required ?? item.required;
+  const matched = required.filter((id) => item.episodes.includes(id)).length;
+  // A ruling may correct the expected episodes. It never excuses a wrong state or an unexpected episode.
+  const extras = ruling?.required ? item.episodes.filter((id) => !required.includes(id)) : item.extras;
+  const pass = item.statePass && item.optionsPass && matched === required.length && !extras.length &&
+    (ruling?.truncated === undefined || item.truncated === ruling.truncated);
+  return { id: item.id, required, matched, extras, strictPass: item.pass, pass };
+});
+const matched = reconciledCases.reduce((sum, item) => sum + item.matched, 0);
+const required = reconciledCases.reduce((sum, item) => sum + item.required.length, 0);
+const reconciled = {
+  note: 'Derived view. The frozen fixtures and the strict Phase 3 results are unchanged and remain the primary record.',
+  strict: { passed: retrieval.cases.filter((item) => item.pass).length, count: retrieval.count, failures: retrieval.failures,
+    matchedEpisodes: retrieval.matchedEpisodes, requiredEpisodes: retrieval.requiredEpisodes },
+  reconciled: { passed: reconciledCases.filter((item) => item.pass).length, count: reconciledCases.length,
+    failures: reconciledCases.filter((item) => !item.pass).map((item) => item.id), matchedEpisodes: matched, requiredEpisodes: required,
+    unexpectedEpisodes: reconciledCases.reduce((sum, item) => sum + item.extras.length, 0),
+    paraphrasesFound: retrieval.paraphrasesFound, paraphrases: retrieval.paraphrases, falseMemories: retrieval.falseMemories },
+  rulings: rulings.map((ruling) => {
+    const item = retrieval.cases.find(({ id }) => id === ruling.id)!;
+    return { ...ruling, frozenRequired: item.required, state: item.state, returned: item.episodes, returnedTruncated: item.truncated,
+      pass: reconciledCases.find(({ id }) => id === ruling.id)!.pass };
+  }),
+};
+const reconciledPath = 'eval/results/phase-3.5-reconciled.json';
+if (process.argv.includes('--write')) writeFileSync(reconciledPath, untimed(reconciled));
+const drift = [
+  ['eval/results/phase-3-resolver.json', strictResolver],
+  ['eval/results/phase-3-retrieval.json', strictRetrieval],
+  [reconciledPath, reconciled],
+].filter(([path, actual]) => untimed(load(path as string)) !== untimed(actual)).map(([path]) => path);
 const summarize = (result: typeof retrieval) => Object.fromEntries(Object.entries(result).filter(([key]) => key !== 'cases'));
 console.log(JSON.stringify({ resolver: { count: temporal.length, failures: temporal.filter((item) => !item.pass).map((item) => item.id) },
-  retrieval: summarize(retrieval), noDateFilter: summarize(noDateFilter) }, null, 2));
+  retrieval: summarize(retrieval), noDateFilter: summarize(noDateFilter),
+  reconciled: reconciled.reconciled }, null, 2));
+if (drift.length) {
+  console.error('FAIL results differ from the committed record: ' + drift.join(', '));
+  process.exitCode = 1;
+} else console.log('PASS results match the committed strict and reconciled records');

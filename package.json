@@ -13,12 +13,14 @@
     "start:server": "node --no-warnings --env-file-if-exists=.env --import tsx --import ./scripts/sqlite-warnings.ts server/src/index.ts",
     "doctor": "node --experimental-strip-types --no-warnings --env-file-if-exists=.env --import ./scripts/sqlite-warnings.ts scripts/doctor.ts",
     "check-sqlite": "node --experimental-strip-types --no-warnings --import ./scripts/sqlite-warnings.ts scripts/check-sqlite.ts",
+    "check-lockfile": "node --experimental-strip-types --no-warnings scripts/check-lockfile.ts",
     "check-corpus": "node --experimental-strip-types scripts/check-corpus.ts",
+    "eval:memory": "node --no-warnings --import tsx scripts/evaluate-memory.ts",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node --no-warnings --import tsx --import ./scripts/sqlite-warnings.ts node_modules/vitest/vitest.mjs run --maxWorkers=1",
     "test:e2e": "playwright test",
-    "ci": "npm run typecheck && npm run lint && npm run check-sqlite && npm run check-corpus && npm test && npm run test:e2e"
+    "ci": "npm run check-lockfile && npm run typecheck && npm run lint && npm run check-sqlite && npm run check-corpus && npm run eval:memory && npm test && npm run test:e2e"
   },
   "dependencies": {
     "@ai-sdk/google": "4.0.121",
