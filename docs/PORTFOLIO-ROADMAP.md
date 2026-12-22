@@ -7,12 +7,13 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 | Phase | Scope | Status |
 |---|---|---|
 | 0–1 | Provider qualification, streamed chat, durable turns | Done |
-| 2 | Bounded research with evidence checks | Built and tested offline. **Live acceptance open** |
+| 2 | Bounded research with evidence checks | Built and tested offline. Live criterion closed on one SQLite answer, in run `5a-01` |
 | 3 | Temporal resolver, episodic memory, clarification | Done, with two known paraphrase misses |
-| 3.5 | Cross-platform CI, evaluation reconciliation, repositioning | Done locally. The first hosted run failed on a browser-test race, fixed in `b26e833`. **Hosted pass still open.** See [stabilization notes](PHASE-3.5-STABILIZATION.md) |
+| 3.5 | Cross-platform CI, evaluation reconciliation, repositioning | Done locally. The first hosted run failed on a browser-test race, fixed in `b26e833`. Hosted CI has since passed on Node 22 and 24. See [stabilization notes](PHASE-3.5-STABILIZATION.md) |
 | 4 | Timeline Lab and a keyless demo path | Done locally. See [milestone](PHASE-4-MILESTONE.md) |
 | 5A | Research readiness: provider recovery, evidence checks, live plan | Live evaluation done and reviewed: one fully useful answer in three research questions. The defects are corrected offline. See [report](PHASE-5A-RESEARCH-READINESS.md) |
-| 5 | Reverification and Then vs Now | Not started |
+| 5B | Comparison engine: claims, values, six verdicts, coverage | Built and tested offline. Not connected to chat. See [report](PHASE-5B-COMPARISON-ENGINE.md) |
+| 5C | Reverification in chat, and the Then vs Now view | Not started |
 | 6 | Live evaluation, retrieval quality, hardening | Not started |
 | 7 | Portfolio presentation | Not started |
 
@@ -34,7 +35,8 @@ These were known before Phase 4, apart from the last one, and were deliberately 
 | Limitation | Evidence | Planned |
 |---|---|---|
 | The pricing and abstention corrections have not run live | [Corrected offline](PHASE-5A-RESEARCH-READINESS.md#9-corrections-after-the-live-run) after live run `5a-01` | Next authorized live run |
-| The evidence gate accepts reversed relationships, such as "Beta acquired Acme" for "Acme acquired Beta" | It checks words and values, not meaning | Phase 5B/6 |
+| The evidence gate can accept a reversed relationship in wording it does not recognise | It checks fixed patterns, not meaning. "Beta acquired Acme" is now caught. See [Phase 5B](PHASE-5B-COMPARISON-ENGINE.md#relationships) | Phase 6 |
+| Comparison accuracy on real model output is unmeasured | The engine has run only on authored cases and a few captured pages | Phase 5C |
 | There is no usable fallback model | Gemini 3.6 Flash took 16.2 to 25.3 s, against a 12 s limit, so it is now skipped | Phase 6 |
 | Paraphrase misses P05 and P07 | Loosening the match rule fixed neither and added two false memories | Phase 6 |
 | Nine lockfile entries, including `react` and `zod`, have no integrity hash. npm 11.6.1 damages the lockfile on `npm install` | [Stabilization notes](PHASE-3.5-STABILIZATION.md) | Next deliberate dependency update |

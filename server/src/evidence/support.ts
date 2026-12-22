@@ -1,4 +1,6 @@
 // Checks whether one passage states a claim's words, values and limits. This is structural, not semantic entailment.
+import { relationAgreement, statements } from '../validate/relations.ts';
+
 export type Passage = { text: string; title: string; domain?: string };
 type Quantity = { raw: string; sign: string; currency: string; number: string; series: boolean; unit: string; bound: string; day: boolean; index: number };
 
@@ -185,6 +187,8 @@ function withoutAttribution(claim: string, domain = '') {
 /** Positions of the claim's values that this passage states, or undefined when it does not support the claim. */
 export function support(statement: string, passage: Passage): Set<number> | undefined {
   const claim = withoutAttribution(statement, passage.domain);
+  // "Beta acquired Acme" shares every word with "Acme acquired Beta". Only recognised patterns are caught.
+  if (relationAgreement(statements(claim), passage.text) === 'contradicted') return undefined;
   const claimTerms = terms(claim);
   const values = quantities(claim);
   if (!coversWords(claimTerms, passage, values) || (!claimTerms.size && !values.length)) return undefined;

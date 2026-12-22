@@ -10,6 +10,7 @@ import type { LabSample } from '../lab/sample.ts';
 import type { StoredSource } from '../evidence/sources.ts';
 import { eligibleEpisodes, retrieve, type Episode, type MemoryInput } from '../memory/retrieve.ts';
 import { clarificationQuestion } from '../memory/render.ts';
+import type { HistoricalAnswer } from '../validate/claims.ts';
 
 type Origin = 'real' | 'fake' | 'sample';
 type Conversation = { id: string; title: string; workspace: Workspace; origin: Origin; updatedLogicalAt: string };
@@ -199,6 +200,20 @@ export class Repo implements LabStore {
 
   memory(input: Omit<MemoryInput, 'fakeMode'>) {
     return retrieve(this.db, { ...input, fakeMode: this.origin === 'fake' });
+  }
+
+  /** Earlier answers with their stored sources, for comparison. Eligibility is decided by the caller. */
+  historicalAnswers(workspace: Workspace, answerIds: readonly string[]): HistoricalAnswer[] {
+    const answer = this.db.prepare(`SELECT a.id AS messageId, a.conversation_id AS conversationId, a.workspace, u.content AS question, a.content,
+      a.status, a.origin, a.logical_at AS logicalAt, a.recorded_at AS recordedAt
+      FROM messages a JOIN messages u ON u.id=a.reply_to WHERE a.id=? AND a.workspace=? AND a.role='assistant'`);
+    const evidence = this.db.prepare('SELECT * FROM evidence WHERE message_id=? ORDER BY ordinal');
+    return [...new Set(answerIds)].flatMap((id) => {
+      const row = answer.get(id, workspace) as Omit<HistoricalAnswer, 'evidence'> | undefined;
+      return row ? [{ ...row, evidence: evidence.all(id).map((source) => ({ ref: 'E' + source.ordinal, title: String(source.title ?? ''), entity: String(source.entity ?? ''),
+        sentences: JSON.parse(String(source.sentences_json)) as string[], retrievedAt: String(source.retrieved_at),
+        publishedAt: source.published_at === null ? null : String(source.published_at), origin: String(source.origin) })) }] : [];
+    });
   }
 
   clarify(turn: Turn, question: string, episodes: Episode[]): Clarification {

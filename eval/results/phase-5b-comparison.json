@@ -1,0 +1,1168 @@
+{
+ "note": "Authored offline cases with a scripted stand-in for model output. No provider was called. The held-out cases have the same author as the engine, so they are not independent.",
+ "firstHeldOutRun": {
+  "note": "Measured once, before any change made in response to it. Both misses were then fixed, so the current held-out score no longer measures unseen cases.",
+  "comparisons": {
+   "passed": 25,
+   "total": 26
+  },
+  "relations": {
+   "passed": 11,
+   "total": 12
+  },
+  "values": {
+   "passed": 12,
+   "total": 12
+  },
+  "failed": [
+   "H24",
+   "HR09"
+  ]
+ },
+ "development": {
+  "summary": {
+   "comparisons": {
+    "passed": 44,
+    "total": 44
+   },
+   "relations": {
+    "passed": 17,
+    "total": 17
+   },
+   "values": {
+    "passed": 16,
+    "total": 16
+   }
+  },
+  "comparisons": [
+   {
+    "id": "D01",
+    "category": "price changed, claim only",
+    "verdicts": [
+     "Neonly: changed"
+    ],
+    "expected": [
+     "Neonly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D02",
+    "category": "price unchanged, evidence basis",
+    "verdicts": [
+     "Neonly: unchanged"
+    ],
+    "expected": [
+     "Neonly: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D03",
+    "category": "price changed, evidence basis",
+    "verdicts": [
+     "Neonly: changed"
+    ],
+    "expected": [
+     "Neonly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D04",
+    "category": "currency code",
+    "verdicts": [
+     "Hostly: unchanged"
+    ],
+    "expected": [
+     "Hostly: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D05",
+    "category": "currency code",
+    "verdicts": [
+     "Hostly: changed"
+    ],
+    "expected": [
+     "Hostly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D06",
+    "category": "currency differs",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D07",
+    "category": "software version changed",
+    "verdicts": [
+     "Runtly: changed"
+    ],
+    "expected": [
+     "Runtly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D08",
+    "category": "software version unchanged",
+    "verdicts": [
+     "Runtly: unchanged"
+    ],
+    "expected": [
+     "Runtly: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D09",
+    "category": "version precision",
+    "verdicts": [
+     "Runtly: incomparable"
+    ],
+    "expected": [
+     "Runtly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D10",
+    "category": "version recency not stated",
+    "verdicts": [
+     "Runtly: unverified"
+    ],
+    "expected": [
+     "Runtly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D11",
+    "category": "product specification",
+    "verdicts": [
+     "Slatepad: changed"
+    ],
+    "expected": [
+     "Slatepad: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D12",
+    "category": "unit conversion",
+    "verdicts": [
+     "Boxly: unchanged"
+    ],
+    "expected": [
+     "Boxly: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D13",
+    "category": "billing period differs",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D14",
+    "category": "annual billing",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D15",
+    "category": "introductory price",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D16",
+    "category": "legacy plan",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D17",
+    "category": "region differs",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D18",
+    "category": "product variant differs",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D19",
+    "category": "missing qualifier, equal numbers",
+    "verdicts": [
+     "Hostly: incomparable"
+    ],
+    "expected": [
+     "Hostly: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D20",
+    "category": "non-essential qualifier on one side",
+    "verdicts": [
+     "Hostly: changed"
+    ],
+    "expected": [
+     "Hostly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D21",
+    "category": "conflicting sources",
+    "verdicts": [
+     "Hostly: conflicting"
+    ],
+    "expected": [
+     "Hostly: conflicting"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D22",
+    "category": "duplicate observations",
+    "verdicts": [
+     "Hostly: changed"
+    ],
+    "expected": [
+     "Hostly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D23",
+    "category": "unsupported historical claim",
+    "verdicts": [
+     "Hostly: unverified"
+    ],
+    "expected": [
+     "Hostly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D24",
+    "category": "value not in current source",
+    "verdicts": [
+     "Hostly: unverified"
+    ],
+    "expected": [
+     "Hostly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D25",
+    "category": "incorrect numeric extraction",
+    "verdicts": [
+     "Dataly: changed"
+    ],
+    "expected": [
+     "Dataly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D26",
+    "category": "wrong-side citation",
+    "verdicts": [
+     "Hostly: unverified"
+    ],
+    "expected": [
+     "Hostly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D27",
+    "category": "future price",
+    "verdicts": [
+     "Hostly: unverified"
+    ],
+    "expected": [
+     "Hostly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D28",
+    "category": "past price in current source",
+    "verdicts": [
+     "Hostly: unverified"
+    ],
+    "expected": [
+     "Hostly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D29",
+    "category": "negation",
+    "verdicts": [
+     "Hostly: unverified"
+    ],
+    "expected": [
+     "Hostly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D30",
+    "category": "dropped item is counted",
+    "verdicts": [
+     "Neonly: unchanged",
+     "Supably: unverified"
+    ],
+    "expected": [
+     "Neonly: unchanged",
+     "Supably: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D31",
+    "category": "dropped value inside one sentence",
+    "verdicts": [
+     "Neonly: unchanged",
+     "Supably: unverified",
+     "Railly: unverified"
+    ],
+    "expected": [
+     "Neonly: unchanged",
+     "Supably: unverified",
+     "Railly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D32",
+    "category": "padding does not improve coverage",
+    "verdicts": [
+     "Neonly: unverified"
+    ],
+    "expected": [
+     "Neonly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D33",
+    "category": "missing entity",
+    "verdicts": [
+     "Neonly: unchanged",
+     "Railly: unverified"
+    ],
+    "expected": [
+     "Neonly: unchanged",
+     "Railly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D34",
+    "category": "failed search",
+    "verdicts": [
+     "Neonly: unverified"
+    ],
+    "expected": [
+     "Neonly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D35",
+    "category": "new item",
+    "verdicts": [
+     "Neonly: unchanged",
+     "Railly: new"
+    ],
+    "expected": [
+     "Railly: new",
+     "Neonly: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D36",
+    "category": "no earlier value, not asked for new",
+    "verdicts": [
+     "Neonly: unverified",
+     "Railly: unverified"
+    ],
+    "expected": [
+     "Railly: unverified",
+     "Neonly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D37",
+    "category": "cancelled answer is not a baseline",
+    "verdicts": [
+     "Neonly: unverified"
+    ],
+    "expected": [
+     "Neonly: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D38",
+    "category": "sample provenance",
+    "verdicts": [
+     "Larkly: changed"
+    ],
+    "expected": [
+     "Larkly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D39",
+    "category": "logical versus real time",
+    "verdicts": [
+     "Neonly: changed"
+    ],
+    "expected": [
+     "Neonly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D40",
+    "category": "availability",
+    "verdicts": [
+     "Hostly: changed"
+    ],
+    "expected": [
+     "Hostly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D41",
+    "category": "value of another entity",
+    "verdicts": [
+     "Neonly: unverified",
+     "Supably: unverified"
+    ],
+    "expected": [
+     "Neonly: unverified",
+     "Supably: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D42",
+    "category": "ownership relationship",
+    "verdicts": [
+     "Betaco: unverified"
+    ],
+    "expected": [
+     "Betaco: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D43",
+    "category": "textual attribute",
+    "verdicts": [
+     "Gitly: changed"
+    ],
+    "expected": [
+     "Gitly: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "D44",
+    "category": "usage limit",
+    "verdicts": [
+     "Maily: incomparable"
+    ],
+    "expected": [
+     "Maily: incomparable"
+    ],
+    "problems": []
+   }
+  ],
+  "relations": [
+   {
+    "id": "DR01",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "DR02",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR03",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "DR04",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR05",
+    "expected": "unknown",
+    "actual": "unknown",
+    "problems": []
+   },
+   {
+    "id": "DR06",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "DR07",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR08",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR09",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "DR10",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR11",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "DR12",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "DR13",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR14",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR15",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "DR16",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "DR17",
+    "expected": "unknown",
+    "actual": "unknown",
+    "problems": []
+   }
+  ],
+  "values": [
+   {
+    "id": "DV01",
+    "text": "$1,234.50",
+    "problems": []
+   },
+   {
+    "id": "DV02",
+    "text": "25 USD",
+    "problems": []
+   },
+   {
+    "id": "DV03",
+    "text": "USD 25",
+    "problems": []
+   },
+   {
+    "id": "DV04",
+    "text": "€9.99",
+    "problems": []
+   },
+   {
+    "id": "DV05",
+    "text": "$1.5M",
+    "problems": []
+   },
+   {
+    "id": "DV06",
+    "text": "15 percent",
+    "problems": []
+   },
+   {
+    "id": "DV07",
+    "text": "2 TB",
+    "problems": []
+   },
+   {
+    "id": "DV08",
+    "text": "1 GiB",
+    "problems": []
+   },
+   {
+    "id": "DV09",
+    "text": "v24.11.0",
+    "problems": []
+   },
+   {
+    "id": "DV10",
+    "text": "2.0.0-beta.1",
+    "problems": []
+   },
+   {
+    "id": "DV11",
+    "text": "22 December 2026",
+    "problems": []
+   },
+   {
+    "id": "DV12",
+    "text": "December 22, 2026",
+    "problems": []
+   },
+   {
+    "id": "DV13",
+    "text": "not available",
+    "problems": []
+   },
+   {
+    "id": "DV14",
+    "text": "10,000 requests",
+    "problems": []
+   },
+   {
+    "id": "DV15",
+    "text": "A$25",
+    "problems": []
+   },
+   {
+    "id": "DV16",
+    "text": "$10-$20",
+    "problems": []
+   }
+  ]
+ },
+ "heldOut": {
+  "summary": {
+   "comparisons": {
+    "passed": 26,
+    "total": 26
+   },
+   "relations": {
+    "passed": 12,
+    "total": 12
+   },
+   "values": {
+    "passed": 12,
+    "total": 12
+   }
+  },
+  "comparisons": [
+   {
+    "id": "H01",
+    "category": "price unchanged across wording",
+    "verdicts": [
+     "Quarrywise: unchanged"
+    ],
+    "expected": [
+     "Quarrywise: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H02",
+    "category": "currency code against symbol",
+    "verdicts": [
+     "Ferrytop: changed"
+    ],
+    "expected": [
+     "Ferrytop: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H03",
+    "category": "ambiguous dollar",
+    "verdicts": [
+     "Ferrytop: incomparable"
+    ],
+    "expected": [
+     "Ferrytop: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H04",
+    "category": "prerelease version",
+    "verdicts": [
+     "Cobaltdb: changed"
+    ],
+    "expected": [
+     "Cobaltdb: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H05",
+    "category": "specification of another component",
+    "verdicts": [
+     "Tarnbook 5: unverified"
+    ],
+    "expected": [
+     "Tarnbook 5: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H06",
+    "category": "specification unchanged in different units",
+    "verdicts": [
+     "Tarnbook 5: unchanged"
+    ],
+    "expected": [
+     "Tarnbook 5: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H07",
+    "category": "yearly against monthly",
+    "verdicts": [
+     "Pinewell: incomparable"
+    ],
+    "expected": [
+     "Pinewell: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H08",
+    "category": "annual commitment stated first",
+    "verdicts": [
+     "Pinewell: incomparable"
+    ],
+    "expected": [
+     "Pinewell: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H09",
+    "category": "promotional price",
+    "verdicts": [
+     "Pinewell: incomparable"
+    ],
+    "expected": [
+     "Pinewell: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H10",
+    "category": "grandfathered plan",
+    "verdicts": [
+     "Pinewell: incomparable"
+    ],
+    "expected": [
+     "Pinewell: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H11",
+    "category": "region differs",
+    "verdicts": [
+     "Voltride One: incomparable"
+    ],
+    "expected": [
+     "Voltride One: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H12",
+    "category": "variant in a table",
+    "verdicts": [
+     "Glasswing: incomparable"
+    ],
+    "expected": [
+     "Glasswing: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H13",
+    "category": "missing currency period",
+    "verdicts": [
+     "Glasswing: incomparable"
+    ],
+    "expected": [
+     "Glasswing: incomparable"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H14",
+    "category": "three sources, one disagrees",
+    "verdicts": [
+     "Glasswing: conflicting"
+    ],
+    "expected": [
+     "Glasswing: conflicting"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H15",
+    "category": "only comparable observation decides",
+    "verdicts": [
+     "Glasswing: unchanged"
+    ],
+    "expected": [
+     "Glasswing: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H16",
+    "category": "future price in one clause",
+    "verdicts": [
+     "Marlinpay: unchanged"
+    ],
+    "expected": [
+     "Marlinpay: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H17",
+    "category": "raised from and to",
+    "verdicts": [
+     "Marlinpay: changed"
+    ],
+    "expected": [
+     "Marlinpay: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H18",
+    "category": "stated change date",
+    "verdicts": [
+     "Marlinpay: changed"
+    ],
+    "expected": [
+     "Marlinpay: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H19",
+    "category": "three entities, two dropped",
+    "verdicts": [
+     "Orchidfy: changed",
+     "Basilnote: unverified",
+     "Cressmail: unverified"
+    ],
+    "expected": [
+     "Orchidfy: changed",
+     "Basilnote: unverified",
+     "Cressmail: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H20",
+    "category": "same claim split into two items",
+    "verdicts": [
+     "Orchidfy: unchanged"
+    ],
+    "expected": [
+     "Orchidfy: unchanged"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H21",
+    "category": "interrupted answer",
+    "verdicts": [
+     "Orchidfy: unverified"
+    ],
+    "expected": [
+     "Orchidfy: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H22",
+    "category": "sample row in Live",
+    "verdicts": [
+     "Orchidfy: unverified"
+    ],
+    "expected": [
+     "Orchidfy: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H23",
+    "category": "source about another company",
+    "verdicts": [
+     "Orchidfy: unverified"
+    ],
+    "expected": [
+     "Orchidfy: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H24",
+    "category": "reversed parent company",
+    "verdicts": [
+     "Fernlabs: unverified"
+    ],
+    "expected": [
+     "Fernlabs: unverified"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H25",
+    "category": "discontinued product",
+    "verdicts": [
+     "Voltride One: changed"
+    ],
+    "expected": [
+     "Voltride One: changed"
+    ],
+    "problems": []
+   },
+   {
+    "id": "H26",
+    "category": "former office holder",
+    "verdicts": [
+     "Cobaltdb: unverified"
+    ],
+    "expected": [
+     "Cobaltdb: unverified"
+    ],
+    "problems": []
+   }
+  ],
+  "relations": [
+   {
+    "id": "HR01",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "HR02",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "HR03",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "HR04",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "HR05",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "HR06",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "HR07",
+    "expected": "supported",
+    "actual": "supported",
+    "problems": []
+   },
+   {
+    "id": "HR08",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "HR09",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "HR10",
+    "expected": "contradicted",
+    "actual": "contradicted",
+    "problems": []
+   },
+   {
+    "id": "HR11",
+    "expected": "unknown",
+    "actual": "unknown",
+    "problems": []
+   },
+   {
+    "id": "HR12",
+    "expected": "unknown",
+    "actual": "unknown",
+    "problems": []
+   }
+  ],
+  "values": [
+   {
+    "id": "HV01",
+    "text": "₹40,000",
+    "problems": []
+   },
+   {
+    "id": "HV02",
+    "text": "1.2 million USD",
+    "problems": []
+   },
+   {
+    "id": "HV03",
+    "text": "CAD 1,099.00",
+    "problems": []
+   },
+   {
+    "id": "HV04",
+    "text": "99.95%",
+    "problems": []
+   },
+   {
+    "id": "HV05",
+    "text": "250 ms",
+    "problems": []
+   },
+   {
+    "id": "HV06",
+    "text": "3.5 GHz",
+    "problems": []
+   },
+   {
+    "id": "HV07",
+    "text": "5k users",
+    "problems": []
+   },
+   {
+    "id": "HV08",
+    "text": "18.2.0+build.7",
+    "problems": []
+   },
+   {
+    "id": "HV09",
+    "text": "2026-04-09",
+    "problems": []
+   },
+   {
+    "id": "HV10",
+    "text": "unavailable",
+    "problems": []
+   },
+   {
+    "id": "HV11",
+    "text": "US$30",
+    "problems": []
+   },
+   {
+    "id": "HV12",
+    "text": "between 5 and 10 GB",
+    "problems": []
+   }
+  ]
+ }
+}

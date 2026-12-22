@@ -33,7 +33,11 @@ const checksumListing = /^(?=.*\.(?:tar\.(?:gz|xz)|zip|7z|exe|msi|pkg))(?=.*[a-f
 const separator = /^[\s|:—–-]+$/u;
 // The search provider joins distant parts of a page with this marker.
 const snippetBreak = /\s*\[(?:\.\.\.|…)\]\s*/g;
-const priceLine = /^(?:(?:from|starting (?:at|from)|starts (?:at|from)|up to)\s+)?\p{Sc}\s?\d[\d.,]*\+?(?:\s*(?:\/|per\b)[^.!?(]{1,40})?(?:\s*\([^)]{1,60}\))?$/iu;
+// "25 USD" and "USD 25" are prices too.
+const codes = '(?:USD|EUR|GBP|INR|JPY|CNY|AUD|CAD|CHF|SGD|NZD|SEK|NOK|DKK|HKD|BRL|KRW)';
+const amount = `(?:\\p{Sc}\\s?\\d[\\d.,]*\\+?(?:\\s?${codes}\\b)?|${codes}\\s?\\d[\\d.,]*|\\d[\\d.,]*\\s?${codes}\\b)`;
+const priceLine = new RegExp(`^(?:(?:from|starting (?:at|from)|starts (?:at|from)|up to)\\s+)?${amount}` + /(?:\s*(?:\/|per\b)[^.!?(]{1,40})?(?:\s*\([^)]{1,60}\))?$/.source, 'iu');
+const hasPrice = new RegExp(amount, 'iu');
 const priceLead = /^(?:from|starting (?:at|from)|starts (?:at|from)|up to|.{1,80}\bthen)$/i;
 const pricePeriod = /^(?:\/|per\b).{1,40}$/i;
 const priceCondition = /^\(?(?:billed|paid|when (?:billed|paid)|with (?:an? )?annual|excl|excluding|plus (?:tax|vat)|before tax|minimum|for the first)\b.{0,70}$/i;
@@ -140,7 +144,7 @@ function addPassages(passages: Passage[], content: string) {
 
 // A card says "$12 / month" where the question says "monthly price", so its amount and period count as those words.
 function impliedWords(text: string): string[] {
-  if (!/\p{Sc}\s?\d/u.test(text)) return [];
+  if (!hasPrice.test(text)) return [];
   return ['price', 'pricing', 'cost', 'fee', ...(/\bmonth|\/\s?mo\b/i.test(text) ? ['month', 'monthly'] : []),
     ...(/\b(?:year|annual)|\/\s?yr\b/i.test(text) ? ['year', 'yearly', 'annual', 'annually'] : [])];
 }

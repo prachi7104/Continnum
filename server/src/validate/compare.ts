@@ -1,0 +1,271 @@
+// Assigns the six verdicts from checked observations (ARCHITECTURE §8). The model's own verdict is only recorded.
+import { comparisonItemSchema, comparisonReportSchema, type ComparisonItem, type ComparisonReport, type ComparisonRow, type Observation, type Side, type Value, type Verdict } from '../../../shared/comparison.ts';
+import type { EvidenceSource } from '../../../shared/events.ts';
+import { attributeOf, extractClaims, type BaselineClaim, type HistoricalAnswer } from './claims.ts';
+import { attributeKey, entityKey, namesAttribute, observe, type Passage, type Reading } from './observe.ts';
+import { readValue, relate } from './values.ts';
+
+export type ComparisonInput = {
+  answers: readonly HistoricalAnswer[];
+  // Raw model output. Items that do not match the contract are dropped and counted.
+  items: readonly unknown[];
+  evidence: readonly Pick<EvidenceSource, 'ref' | 'title' | 'entity' | 'sentences' | 'retrievedAt' | 'publishedAt'>[];
+  requested?: readonly { entity: string; attribute?: string }[];
+  failedEntities?: readonly string[];
+  askedForNew?: boolean;
+  // Real time. A simulated Lab date must never be passed here.
+  realNow: string;
+};
+
+type Slot = { claim: BaselineClaim; entity: string | null; value: Value | null; used: boolean };
+type Draft = { entity: string; attribute: string; items: ComparisonItem[]; slot: Slot | null };
+const sameEntity = (a: string, b: string) => entityKey(a) === entityKey(b);
+const sameAttribute = (a: string | null | undefined, b: string | null | undefined) => !a || !b || attributeKey(a) === attributeKey(b);
+const unique = <T>(values: readonly T[]) => [...new Set(values)];
+
+/** Reasons that two observations cannot be compared, and notes that do not prevent it (§8.3). */
+export function comparability(then: Observation, now: Observation) {
+  const blocking: string[] = [];
+  const notes: string[] = [];
+  const [a, b] = [then.value, now.value];
+  if (a.kind !== b.kind && !(a.number !== null && b.number !== null && a.currency === null && b.currency === null)) blocking.push('value_kind_mismatch');
+  const essential = (key: string, left: string | null, right: string | null) => {
+    if (left !== null && right !== null) { if (left.toLowerCase() !== right.toLowerCase()) blocking.push('qualifier_mismatch:' + key); }
+    else blocking.push('qualifier_unknown:' + key);
+  };
+  const material = (key: string, left: string | null, right: string | null) => {
+    if (left !== null && right !== null) { if (left.toLowerCase() !== right.toLowerCase()) blocking.push('qualifier_mismatch:' + key); }
+    else if (left !== right) notes.push('qualifier_unconfirmed:' + key);
+  };
+  if (a.kind === 'money' || b.kind === 'money') {
+    const [left, right] = [a.currency, b.currency];
+    if (left === '$' && right === 'USD' || left === 'USD' && right === '$') notes.push('currency_symbol_assumed');
+    // A bare "$" could be any dollar, and "¥" could be yen or yuan.
+    else if ([left, right].some((mark) => mark === '$' || mark === '¥') && left !== right) blocking.push(/^(?:\$|[A-Z]*D)$/.test(left ?? '') && /^(?:\$|[A-Z]*D)$/.test(right ?? '') || [left, right].includes('¥') && [left, right].some((mark) => mark === 'JPY' || mark === 'CNY') ? 'qualifier_unknown:currency' : 'qualifier_mismatch:currency');
+    else essential('currency', left, right);
+    essential('period', then.period, now.period);
+    material('unit', then.unit, now.unit);
+  } else {
+    if (then.period !== null || now.period !== null) essential('period', then.period, now.period);
+    if (a.unit !== null || b.unit !== null) essential('unit', a.unit, b.unit);
+  }
+  if (then.variant !== null || now.variant !== null) essential('variant', then.variant, now.variant);
+  // An offer defines a different price, so it is treated like a variant.
+  if (then.offers.join() !== now.offers.join()) blocking.push((then.offers.length && now.offers.length ? 'qualifier_mismatch' : 'qualifier_unknown') + ':offer');
+  material('region', then.region, now.region);
+  material('conditions', then.conditions.length ? unique(then.conditions.map((text) => text.toLowerCase())).sort().join('; ') : null,
+    now.conditions.length ? unique(now.conditions.map((text) => text.toLowerCase())).sort().join('; ') : null);
+  if (a.bound !== b.bound) {
+    if (a.bound && b.bound) blocking.push('qualifier_mismatch:bound');
+    else {
+      const [limit, exact] = a.bound ? [a, b] : [b, a];
+      const equal = relate(a, b) === 'equal';
+      const within = limit.number !== null && exact.number !== null && (limit.bound === 'approximate' || (limit.bound === 'min' ? exact.number > limit.number : exact.number < limit.number));
+      if (!equal && within) blocking.push('bound_not_exact');
+      else notes.push('qualifier_unconfirmed:bound');
+    }
+  }
+  if (!blocking.length && relate(a, b) === 'unclear') blocking.push(a.kind === 'text' ? 'text_not_equivalent' : 'precision_mismatch');
+  return { blocking, notes };
+}
+
+function observation(entity: string, attribute: string, reading: Reading, passage: Passage, provenance: Observation['provenance']): Observation {
+  const { value, unit, period, variant, region, offers, conditions, from } = reading;
+  const unknown = value.kind === 'money' ? [...(value.currency ? [] : ['currency']), ...(period ? [] : ['period']), ...(variant ? [] : ['variant']), ...(region ? [] : ['region'])] : variant ? [] : ['variant'];
+  return { entity, attribute, value, unit, period, variant, region, offers, conditions, applicable: { scope: 'current', from }, refs: [passage.ref],
+    sourceText: passage.text, retrievedAt: passage.retrievedAt, publishedAt: passage.publishedAt, provenance, unknown };
+}
+
+function slotsOf(claims: readonly BaselineClaim[]): Slot[] {
+  return claims.flatMap((claim): Slot[] => claim.values.length ? claim.values.map(({ entity, value }) => ({ claim, entity, value, used: false }))
+    : [{ claim, entity: null, value: null, used: false }]);
+}
+
+export function compareClaims(input: ComparisonInput): ComparisonReport {
+  const parsed = input.items.map((item) => comparisonItemSchema.safeParse(item));
+  const items = parsed.flatMap((result) => result.success ? [result.data] : []);
+  const requested = input.requested ?? [];
+  const known = unique([...requested.map(({ entity }) => entity), ...items.map(({ entity }) => entity)]);
+  const { claims, excluded } = extractClaims(input.answers, known);
+  const byId = new Map(claims.map((claim) => [claim.id, claim]));
+  const others = unique([...known, ...claims.flatMap(({ values }) => values.flatMap(({ entity }) => entity ?? []))]);
+  const current = new Map(input.evidence.flatMap((source) => source.sentences.map((text, index): [string, Passage] => {
+    const ref = source.ref + '.' + (index + 1);
+    return [ref, { ref, text, title: source.title, entity: source.entity, retrievedAt: source.retrievedAt, publishedAt: source.publishedAt }];
+  })));
+  const slots = slotsOf(claims);
+
+  // Match items to what the earlier answer said. Several items for one earlier value are one row.
+  const drafts: Draft[] = [];
+  const loose: ComparisonItem[] = [];
+  const place = (item: ComparisonItem, exact: boolean) => {
+    const refs = unique([...item.baselineRefs, ...(item.then?.cites ?? [])]).filter((ref) => byId.has(ref));
+    const value = item.then ? readValue(item.then.value, item.attribute) : null;
+    const mine = slots.filter((slot) => refs.includes(slot.claim.id) && (!slot.entity || sameEntity(slot.entity, item.entity) || namesAttribute(slot.entity, item.attribute)));
+    const slot = exact ? mine.find((candidate) => value && candidate.value && relate(value, candidate.value) === 'equal' && value.currency === candidate.value.currency)
+      : mine.find((candidate) => !candidate.used && (!candidate.value || sameAttribute(attributeOf(candidate.value), item.attribute))) ??
+        mine.find((candidate) => candidate.used && sameAttribute(drafts.find((draft) => draft.slot === candidate)?.attribute, item.attribute));
+    if (!slot) return false;
+    const existing = drafts.find((draft) => draft.slot === slot);
+    if (existing) existing.items.push(item);
+    else drafts.push({ entity: item.entity, attribute: item.attribute, items: [item], slot });
+    slot.used = true;
+    // An answer often repeats a value. An item that cites both sentences covers both.
+    if (exact) for (const repeat of mine) {
+      if (!repeat.used && repeat.claim !== slot.claim && repeat.value && relate(value!, repeat.value) === 'equal' && value!.currency === repeat.value.currency &&
+        !slots.some((other) => other !== slot && other.used && other.claim === repeat.claim && other.value === repeat.value)) { repeat.used = true; repeat.claim = slot.claim; }
+    }
+    return true;
+  };
+  const second = items.filter((item) => !place(item, true));
+  for (const item of second) if (!place(item, false)) loose.push(item);
+
+  const check = (item: { entity: string; attribute: string }, side: Side, passages: ReadonlyMap<string, Passage>, reasons: string[]) => side.cites.flatMap((ref) => {
+    const passage = passages.get(ref);
+    if (!passage) { reasons.push('citation_not_allowed'); return []; }
+    const result = observe(side, passage, { ...item, others, asOf: passage.retrievedAt ?? input.realNow, context: byId.get(ref)?.context });
+    if ('rejected' in result) { reasons.push(result.rejected); return []; }
+    reasons.push(...result.reading.notes);
+    return [{ reading: result.reading, passage }];
+  });
+  const earlier = new Map(claims.map((claim): [string, Passage] => [claim.id, { ref: claim.id, text: claim.text, title: '', entity: null, retrievedAt: null, publishedAt: null }]));
+
+  const evaluate = ({ entity, attribute, items: own, slot }: Draft): ComparisonRow => {
+    const reasons: string[] = [];
+    let then: Observation | null = null;
+    let claim: BaselineClaim | undefined;
+    const now: Observation[] = [];
+    for (const item of own) {
+      // An earlier value is read as of the answer's real recording time, so a Lab date cannot make it current.
+      if (item.then && !then) {
+        for (const { reading, passage } of check(item, item.then, earlier, reasons).slice(0, 1)) {
+          claim = byId.get(passage.ref)!;
+          then = { ...observation(entity, attribute, reading, passage, claim.origin === 'sample' ? 'sample' : 'earlier_answer') };
+        }
+      }
+      for (const side of item.nowObservations) for (const { reading, passage } of check(item, side, current, reasons)) {
+        const next = observation(entity, attribute, reading, passage, 'source');
+        const same = now.find((other) => relate(other.value, next.value) === 'equal' && other.value.kind === next.value.kind && !comparability(other, next).blocking.length &&
+          other.period === next.period && other.variant === next.variant && other.region === next.region);
+        if (same) same.refs = unique([...same.refs, ...next.refs]);
+        else now.push(next);
+      }
+    }
+    if (claim?.origin === 'sample') reasons.push('sample_baseline');
+    let verdict: Verdict;
+    let relevant: Observation[] = [];
+    if (!now.length) {
+      verdict = 'unverified';
+      reasons.unshift(!own.length ? missingReason(entity) : input.failedEntities?.some((name) => sameEntity(name, entity)) ? 'search_failed' : 'no_current_source');
+    } else if (!then) {
+      verdict = input.askedForNew && !slot ? 'new' : 'unverified';
+      if (verdict === 'unverified') reasons.unshift('no_earlier_value');
+      relevant = now;
+    } else {
+      const checked = now.map((item) => ({ item, ...comparability(then!, item) }));
+      const usable = checked.filter(({ blocking }) => !blocking.length);
+      relevant = usable.map(({ item }) => item);
+      if (!usable.length) {
+        verdict = 'incomparable';
+        reasons.push(...checked.flatMap(({ blocking }) => blocking));
+      } else {
+        reasons.push(...usable.flatMap(({ notes }) => notes));
+        if (checked.length > usable.length) reasons.push('other_offers_ignored');
+        // Sources that differ from each other are reported, whichever of them matches the earlier value.
+        const clash = relevant.some((left, index) => relevant.slice(index + 1).some((right) => relate(left.value, right.value) !== 'equal'));
+        verdict = clash ? 'conflicting' : relate(then.value, relevant[0].value) === 'equal' ? 'unchanged' : 'changed';
+      }
+    }
+    const row: ComparisonRow = { entity, attribute, claimId: slot?.claim.id ?? null, verdict, basis: null, then, now, reasons: unique(reasons), intervalMinutes: null,
+      changeDate: null, statement: '', modelVerdict: own[0]?.modelVerdict ?? null };
+    if (then && claim && (verdict === 'changed' || verdict === 'unchanged')) addBasis(row, then, claim, relevant, others, input.realNow);
+    row.statement = describe(row, relevant.length ? relevant : now);
+    return row;
+  };
+  const missingReason = (entity: string) => input.failedEntities?.some((name) => sameEntity(name, entity)) ? 'search_failed'
+    : [...current.values()].length ? 'not_returned_by_model' : 'no_current_source';
+
+  // Every earlier value and every requested pair gets a row, whether or not the model returned it.
+  for (const slot of slots) if (!slot.used) {
+    const only = known.length === 1 ? known[0] : undefined;
+    drafts.push({ entity: slot.entity ?? only ?? '', attribute: attributeOf(slot.value ?? undefined) ?? '', items: [], slot });
+  }
+  const extra = [...loose];
+  for (const { entity, attribute } of requested) {
+    if (drafts.some((draft) => sameEntity(draft.entity, entity) && sameAttribute(draft.attribute, attribute))) continue;
+    const matching = extra.filter((item) => sameEntity(item.entity, entity) && sameAttribute(item.attribute, attribute));
+    matching.forEach((item) => extra.splice(extra.indexOf(item), 1));
+    drafts.push({ entity, attribute: matching[0]?.attribute ?? attribute ?? '', items: matching, slot: null });
+  }
+  const rows = drafts.map(evaluate).map((row) => {
+    if (!row.then && !row.claimId && !row.reasons.includes('no_earlier_value') && row.verdict === 'unverified') row.reasons.push('no_earlier_value');
+    return { ...row, attribute: row.attribute || null };
+  });
+  const count = (verdict: Verdict) => rows.filter((row) => row.verdict === verdict).length;
+  const unverified = rows.filter((row) => row.verdict === 'unverified');
+  const missing = unverified.filter(({ modelVerdict }) => modelVerdict === null).length;
+  const coverage = { requested: rows.length, validated: rows.filter(({ now }) => now.length).length, comparable: count('changed') + count('unchanged') + count('conflicting'),
+    conflicting: count('conflicting'), unsupported: unverified.length - missing, missing };
+  return comparisonReportSchema.parse({
+    rows, coverage, headline: headline(rows), unrequested: extra.map((item) => evaluate({ entity: item.entity, attribute: item.attribute, items: [item], slot: null })),
+    excluded, invalidItems: parsed.length - items.length,
+    verdictDisagreements: rows.filter((row) => row.modelVerdict !== null && row.modelVerdict !== row.verdict).length,
+  });
+}
+
+function headline(rows: readonly ComparisonRow[]) {
+  const labels: [Verdict, string][] = [['changed', 'differs'], ['unchanged', 'unchanged'], ['conflicting', 'with conflicting sources'], ['incomparable', 'not comparable'], ['new', 'new'], ['unverified', "couldn't confirm"]];
+  const parts = labels.flatMap(([verdict, label]) => {
+    const total = rows.filter((row) => row.verdict === verdict).length;
+    return total ? [total + ' ' + (verdict === 'changed' && total > 1 ? 'differ' : label)] : [];
+  });
+  return ['Checked ' + rows.length, ...parts].join(' · ') + (rows.some(({ reasons }) => reasons.includes('sample_baseline')) ? ' · includes sample data' : '');
+}
+
+// Decides whether the earlier value rests on stored sources or only on the earlier answer (§8.6). Uses real times only.
+function addBasis(row: ComparisonRow, then: Observation, claim: BaselineClaim, relevant: readonly Observation[], others: readonly string[], realNow: string) {
+  row.basis = 'claim_only';
+  if (claim.origin !== 'real') return;
+  const sources = claim.evidence.flatMap((passage) => {
+    const side: Side = { value: then.value.raw, numericClaim: null, currency: null, unit: null, period: null, variant: null, region: null, conditions: [], cites: [passage.ref] };
+    const result = observe(side, passage, { entity: then.entity, attribute: then.attribute, others, asOf: passage.retrievedAt });
+    if ('rejected' in result) return [];
+    const source = observation(then.entity, then.attribute, result.reading, passage, 'source');
+    // The stored source has to describe the same offer that the earlier answer stated.
+    return comparability(then, source).blocking.some((reason) => !reason.startsWith('qualifier_unknown')) || source.offers.join() !== then.offers.join() ? [] : [source];
+  });
+  if (!sources.length) return;
+  row.basis = 'evidence';
+  const oldest = sources.map(({ retrievedAt }) => retrievedAt!).sort().at(-1)!;
+  const newest = relevant.map(({ retrievedAt }) => retrievedAt!).sort().at(-1)!;
+  const minutes = Math.round((Date.parse(newest) - Date.parse(oldest)) / 60_000);
+  if (minutes >= 0) row.intervalMinutes = minutes;
+  else row.reasons.push('retrieval_times_out_of_order');
+  if (row.verdict !== 'changed') return;
+  const dated = relevant.find(({ applicable, publishedAt }) => applicable.from && publishedAt && publishedAt >= oldest && publishedAt <= realNow &&
+    applicable.from >= oldest.slice(0, applicable.from.length) && applicable.from <= realNow.slice(0, applicable.from.length));
+  row.changeDate = dated?.applicable.from ?? null;
+}
+
+const phrase = ({ value, unit, period, variant, offers }: Observation) => [variant, value.bound === 'min' ? 'from' : value.bound === 'max' ? 'up to' : value.bound === 'approximate' ? 'about' : '',
+  value.raw, unit && value.kind === 'money' ? 'per ' + unit : '', period && !['usage', 'one_time'].includes(period) ? 'per ' + period : period === 'one_time' ? 'one time' : '',
+  offers.length ? '(' + offers.map((offer) => offer.replace('_', ' ')).join(', ') + ')' : ''].filter(Boolean).join(' ');
+
+function describe(row: ComparisonRow, shown: readonly Observation[]): string {
+  const now = unique(shown.map(phrase)).join(' and ');
+  const then = row.then ? phrase(row.then) : '';
+  const day = (iso: string | null | undefined) => iso?.slice(0, 10);
+  switch (row.verdict) {
+    case 'changed': {
+      if (row.basis === 'claim_only') return `Differs from ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: it said ${then}; current sources say ${now}. The earlier answer may have been wrong.`;
+      const gap = row.intervalMinutes !== null && row.intervalMinutes < 1440
+        ? ` They were fetched ${row.intervalMinutes < 60 ? row.intervalMinutes + ' minutes' : Math.round(row.intervalMinutes / 60) + ' hours'} apart; this shows a difference between retrievals, not a dated change.` : '';
+      return `Earlier sources said ${then}; sources fetched ${day(shown[0].retrievedAt)} say ${now}.` + gap + (row.changeDate ? ` A current source dates the change to ${row.changeDate}.` : '');
+    }
+    case 'unchanged': return row.basis === 'evidence' ? `Earlier and current sources both say ${then}.` : `Current sources agree with ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: ${then}.`;
+    case 'conflicting': return `Current sources disagree: ${now}. I said ${then}.`;
+    case 'incomparable': return `Not comparable: ${then} earlier, ${now} now.`;
+    case 'new': return `No earlier record. Current sources say ${now}.`;
+    default: return row.now.length ? "I have no supported earlier value to compare with." : "I couldn't confirm this from current sources.";
+  }
+}

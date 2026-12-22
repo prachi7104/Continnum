@@ -446,6 +446,8 @@ for (let gen = 1; ; gen++) {
 
 Claims are derived on demand from the immutable baseline answer. There is no permanent claim ledger.
 
+Phase 5B implements §8.1 to §8.6 in `server/src/validate/`. It treats annual billing, introductory, legacy and similar offers like a variant, so a one-sided offer is `incomparable`. See the [report](PHASE-5B-COMPARISON-ENGINE.md).
+
 ### 8.1 Item schema (model output)
 
 ```ts
