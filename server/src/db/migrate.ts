@@ -9,6 +9,13 @@ const migrations = [
 ];
 export const schemaVersion = migrations.length + 1;
 
+/** The version of an existing database that a migration would change. */
+export function outdated(db: Database): number | undefined {
+  if (!db.prepare("SELECT name FROM sqlite_master WHERE name = 'schema_version'").get()) return undefined;
+  const version = (db.prepare('SELECT version FROM schema_version').get() as { version: number } | undefined)?.version;
+  return version && version < schemaVersion ? version : undefined;
+}
+
 export function migrate(db: Database) {
   if (!db.prepare("SELECT name FROM sqlite_master WHERE name = 'schema_version'").get()) {
     db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));

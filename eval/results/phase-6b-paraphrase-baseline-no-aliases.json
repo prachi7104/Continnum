@@ -1,0 +1,294 @@
+{
+ "fixtureSha256": "dbc23307be6566be366cc00ea41ef41e84b342834841aa824d15537284776599",
+ "variants": {
+  "shipped": {
+   "development": {
+    "recalled": "2/9",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 5
+   },
+   "heldOut": {
+    "recalled": "1/9",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 5
+   },
+   "all": {
+    "recalled": "3/18",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 10
+   },
+   "medianMs": 1.99,
+   "cases": [
+    {
+     "id": "R01",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N05"
+     ],
+     "found": [],
+     "ms": 2.98
+    },
+    {
+     "id": "R02",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N03"
+     ],
+     "found": [],
+     "ms": 2.53
+    },
+    {
+     "id": "R03",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N07"
+     ],
+     "found": [],
+     "ms": 3.36
+    },
+    {
+     "id": "R04",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N08"
+     ],
+     "found": [
+      "N08"
+     ],
+     "ms": 2.85
+    },
+    {
+     "id": "R05",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N13"
+     ],
+     "found": [],
+     "ms": 3.6
+    },
+    {
+     "id": "R06",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N15"
+     ],
+     "found": [],
+     "ms": 2.61
+    },
+    {
+     "id": "R07",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N11"
+     ],
+     "found": [],
+     "ms": 2.54
+    },
+    {
+     "id": "R08",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N01"
+     ],
+     "found": [
+      "N01"
+     ],
+     "ms": 3.09
+    },
+    {
+     "id": "R09",
+     "set": "development",
+     "state": "NOT_REQUESTED",
+     "required": [
+      "N10"
+     ],
+     "found": [],
+     "ms": 0.23
+    },
+    {
+     "id": "R10",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N14"
+     ],
+     "found": [],
+     "ms": 3.36
+    },
+    {
+     "id": "R11",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N12"
+     ],
+     "found": [],
+     "ms": 2.5
+    },
+    {
+     "id": "R12",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N09"
+     ],
+     "found": [],
+     "ms": 1.55
+    },
+    {
+     "id": "R13",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N06"
+     ],
+     "found": [],
+     "ms": 1.99
+    },
+    {
+     "id": "R14",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N16"
+     ],
+     "found": [],
+     "ms": 1.94
+    },
+    {
+     "id": "R15",
+     "set": "held-out",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N02"
+     ],
+     "found": [
+      "N02"
+     ],
+     "ms": 1.86
+    },
+    {
+     "id": "R16",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N04"
+     ],
+     "found": [],
+     "ms": 1.45
+    },
+    {
+     "id": "R17",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N17"
+     ],
+     "found": [],
+     "ms": 1.68
+    },
+    {
+     "id": "R18",
+     "set": "held-out",
+     "state": "NOT_REQUESTED",
+     "required": [
+      "N18"
+     ],
+     "found": [],
+     "ms": 0.09
+    },
+    {
+     "id": "X01",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 1.56
+    },
+    {
+     "id": "X02",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 1.55
+    },
+    {
+     "id": "X03",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 1.22
+    },
+    {
+     "id": "X04",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 1.19
+    },
+    {
+     "id": "X05",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 1.1
+    },
+    {
+     "id": "X06",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 3.36
+    },
+    {
+     "id": "X07",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 1.97
+    },
+    {
+     "id": "X08",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.11
+    },
+    {
+     "id": "X09",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.3
+    },
+    {
+     "id": "X10",
+     "set": "held-out",
+     "state": "NOT_REQUESTED",
+     "required": [],
+     "found": [],
+     "ms": 0.17
+    }
+   ]
+  }
+ }
+}

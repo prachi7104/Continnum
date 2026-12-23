@@ -16,7 +16,8 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 | 5C | Reverification in chat, and the Then vs Now view | Built and tested offline, with a provisional layout. Not run live. See [milestone](PHASE-5C-MILESTONE.md) |
 | Audit | Independent full-system review of `de1c9ca` | Done: pass with findings. See [review](../reviews/independent-phase-5/INDEPENDENT-REVIEW.md) |
 | 6A | Corrections for ten audit findings | Done offline. Nine resolved, F-11 partially. See [report](PHASE-6A-REMEDIATION.md) |
-| 6B | Live comparison check, remaining audit findings, retrieval quality | Not started. The live check needs authorization |
+| 6B | Remaining audit findings, retrieval quality, local security, live comparison runner | Done offline. See [report](PHASE-6B-QUALITY-AND-HARDENING.md) |
+| 6C | Live comparison check, then a comparison with a simpler agent | Not started. Needs authorization. See [method](PHASE-6C-EVALUATION-METHOD.md) |
 | 7 | Portfolio presentation | Not started |
 
 ## Functional scope today
@@ -25,10 +26,10 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 |---|---|---|
 | Chat | Streaming, cancel, partial save, reload, delete through the API | Delete, rename and search in the interface |
 | Research | Two search rounds, evidence selection, citation checks, withheld-statement count | Measured live reliability. Semantic checking of claims |
-| Memory | Date and topic recall, time zones, clarification, summary from exact stored sentences | Paraphrase matching. Results beyond six episodes |
+| Memory | Date and topic recall, time zones, clarification, summary from exact stored sentences, further matches in a list | Matching by meaning when no words are shared |
 | Time travel | Timeline Lab: start, advance, sample history, reset, keyless recall by date | Final visual design |
 | Reverification | Recheck by chat, six verdicts, coverage, stored results, keyless demonstration | A live run. Final visual design |
-| Operations | Local single user, loopback only | Hosted demo, accounts, multi-user isolation |
+| Operations | Local single user, loopback only, one process per data folder, a backup before each migration | Hosted demo, accounts, multi-user isolation |
 
 ## Tracked limitations
 
@@ -36,16 +37,15 @@ These were known before Phase 4, apart from the last one, and were deliberately 
 
 | Limitation | Evidence | Planned |
 |---|---|---|
-| The pricing and abstention corrections have not run live | [Corrected offline](PHASE-5A-RESEARCH-READINESS.md#9-corrections-after-the-live-run) after live run `5a-01` | Next authorized live run |
-| The evidence gate can accept a reversed relationship in wording it does not recognise | It checks fixed patterns, not meaning. "Beta acquired Acme" is now caught. See [Phase 5B](PHASE-5B-COMPARISON-ENGINE.md#relationships) | Phase 6 |
-| Comparison accuracy on real model output is unmeasured | The engine has run only on authored cases and a few captured pages | Phase 6, [proposed live check](PHASE-6A-REMEDIATION.md#5-proposed-live-comparison-check) |
+| The pricing and abstention corrections have not run live | [Corrected offline](PHASE-5A-RESEARCH-READINESS.md#9-corrections-after-the-live-run) after live run `5a-01` | Phase 6C |
+| The evidence gate can accept a reversed relationship in wording it does not recognise | It checks fixed patterns, not meaning. "Beta acquired Acme" is now caught. See [Phase 5B](PHASE-5B-COMPARISON-ENGINE.md#relationships) | Not planned |
+| Comparison accuracy on real model output is unmeasured | The engine has run only on authored cases and a few captured pages | Phase 6C |
 | Coverage counts only facts whose wording is recognised. Other earlier statements are listed as not checked | [Phase 6A, F-11](PHASE-6A-REMEDIATION.md#f-11-coverage-denominator) | Not planned |
 | Instructions hidden in pages are caught only in recognised wording | [Phase 6A, F-16](PHASE-6A-REMEDIATION.md#f-16-contradictions-and-instructions-inside-one-source) | Not planned |
-| Copies of one article count as separate references | Audit finding F-20 | Phase 6B |
-| There is no usable fallback model | Gemini 3.6 Flash took 16.2 to 25.3 s, against a 12 s limit, so it is now skipped | Phase 6 |
-| Paraphrase misses P05 and P07 | Loosening the match rule fixed neither and added two false memories | Phase 6 |
+| A rewritten copy of an article still counts as a separate source | [Phase 6B](PHASE-6B-QUALITY-AND-HARDENING.md) marks only repeated addresses and nearly identical passages | Not planned |
+| There is no usable fallback model | Gemini 3.6 Flash took 16.2 to 25.3 s, against a 12 s limit, so it is now skipped | Phase 6C |
+| Questions that share few words with the earlier chat are often missed: 8 of 18 new cases found, and 1 of 9 in the held-out half | [Phase 6B measurements](PHASE-6B-QUALITY-AND-HARDENING.md#retrieval-measurements) | Revisit if real use shows it matters |
 | Nine lockfile entries, including `react` and `zod`, have no integrity hash. npm 11.6.1 damages the lockfile on `npm install` | [Stabilization notes](PHASE-3.5-STABILIZATION.md) | Next deliberate dependency update |
-| An undated topic question returns only the best matching conversation | Found with the Phase 4 sample data | Phase 6 |
 
 ## Next phases
 
@@ -61,22 +61,16 @@ Extract the earlier claim, research the present state, and show a validated comp
 
 ### Phase 6: evaluation and quality
 
-Phase 6A corrected the audit findings that would have undermined a live comparison. Phase 6B covers the rest, starting with the [remaining audit backlog](PHASE-6A-REMEDIATION.md#6-remaining-backlog-for-phase-6b):
+Phase 6A corrected the audit findings that would have undermined a live comparison. Phase 6B covered the rest offline. Phase 6C measures the result with real providers, following [its method](PHASE-6C-EVALUATION-METHOD.md):
 
-- Run the minimum live evaluation against the baseline agent.
-- Add a comparison stage to the live runner, then run the [proposed live check](PHASE-6A-REMEDIATION.md#5-proposed-live-comparison-check) once authorized.
-- Improve the comparison engine:
-  - regions that only one side states;
-  - explicit one-time purchase prices;
-  - ambiguous currency symbols, such as "$" outside the United States;
-  - source quality and independence, because two pages can repeat the same mistake;
-  - relationships and meaning beyond fixed wording patterns.
-- Address P05 and P07. Compare a small synonym list with embeddings, and keep the zero false-memory requirement. Add new held-out cases first, because tuning on the frozen cases would inflate the score.
-- Decide how to page through more than six matching episodes.
-- Add an accessibility pass and the wider browser suite.
+- Run the three-stage comparison check once the owner authorizes it.
+- Decide on a budget for the comparison with a simpler agent.
+
+The accessibility pass moves to Phase 7, with the final interface.
 
 ### Phase 7: portfolio presentation
 
+- The final interface, with an accessibility pass: focus after loading, a skip link and page headings (audit finding F-22).
 - Short design write-up whose numbers all trace to committed results.
 - Screenshots or a brief recording.
 - A decision on hosting. The app has no authentication and must not be exposed as it stands.

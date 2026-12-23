@@ -1,6 +1,7 @@
 // Selects bounded evidence across entities and serializes it as untrusted prompt data.
 import { parse } from 'tldts';
 import type { EvidenceSource } from '../../../shared/events.ts';
+import { copies } from '../../../shared/copies.ts';
 import { webUrl } from '../../../shared/url.ts';
 import type { SearchHit } from '../search/provider.ts';
 import { foreignNames } from '../validate/observe.ts';
@@ -264,7 +265,8 @@ function escape(value: string) {
 }
 
 export function sourceContext(sources: readonly StoredSource[]) {
-  return sources.map((source) => '<untrusted_source id="' + source.ref + '">\n' +
+  const repeated = copies(sources);
+  return sources.map((source) => '<untrusted_source id="' + source.ref + '"' + (repeated.has(source.ref) ? ' same_text_as="' + repeated.get(source.ref) + '"' : '') + '>\n' +
     escape(source.title + '\n(site: ' + source.domain + '; published: ' + (source.publishedAt?.slice(0, 10) ?? 'unknown') + ')\n' + source.sentences.map((sentence, i) => source.ref + '.' + (i + 1) + ' ' + sentence).join('\n')) +
     '\n</untrusted_source>').join('\n');
 }

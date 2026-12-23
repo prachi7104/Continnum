@@ -4,8 +4,9 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import Markdown from 'react-markdown';
 import { labDemoQuestion, type ComparisonView } from '../../shared/comparison.ts';
 import type { ChatMessage, EvidenceSource, MemoryView, Selection } from '../../shared/events.ts';
+import { copies } from '../../shared/copies.ts';
 import { webUrl } from '../../shared/url.ts';
-import { changeLab, getConversation, getConversations, getHealth, getLab, newConversation, streamTurn, type LabAction, type LabView, type Workspace } from './api.ts';
+import { changeLab, getConversation, getConversations, getHealth, getLab, newConversation, Refused, streamTurn, type LabAction, type LabView, type Workspace } from './api.ts';
 import { LabPanel } from './LabPanel.tsx';
 import { SourceLink } from './SourceLink.tsx';
 import { ThenVsNow } from './ThenVsNow.tsx';
@@ -45,13 +46,14 @@ function AssistantText({ content }: { content: string }) {
 
 function Sources({ sources }: { sources: EvidenceSource[] }) {
   if (!sources.length) return null;
+  const repeated = copies(sources);
   return <section className="sources" aria-label="Sources">
     <h3>Sources</h3>
     {sources.map((source) => <details key={source.ref}>
-      <summary>{source.ref} · {source.title} <small>{source.domain}</small></summary>
+      <summary>{source.ref} · {source.title} <small>{source.domain}</small>{repeated.has(source.ref) && <small> · repeats {repeated.get(source.ref)}, not a separate source</small>}</summary>
       <p>Retrieved <time dateTime={source.retrievedAt}>{dateFormat.format(new Date(source.retrievedAt))}</time>
         {source.domainMatch === 'exact' && ' · Site name matches'}</p>
-      {source.publishedAt && <p>Published <time dateTime={source.publishedAt}>{dateFormat.format(new Date(source.publishedAt))}</time></p>}
+      <p>{source.publishedAt ? <>Published <time dateTime={source.publishedAt}>{dateFormat.format(new Date(source.publishedAt))}</time></> : 'Publication date unknown'}</p>
       {source.sentences.map((sentence, index) => <p key={index}><strong>{source.ref}.{index + 1}</strong> {sentence}</p>)}
       {source.url && <SourceLink url={source.url}>Open source</SourceLink>}
     </details>)}
@@ -65,17 +67,22 @@ function Withheld({ count, content = '' }: { count?: number; content?: string })
 }
 
 function MemoryReferences({ memory, open, busy }: { memory?: MemoryView; open: (id: string) => void; busy: boolean }) {
-  if (!memory?.episodes.length) return null;
+  // While a choice is open, its own buttons already list the first matches.
+  const shown = memory?.state === 'AMBIGUOUS' ? [] : memory?.episodes ?? [];
+  const more = memory?.more ?? [];
+  if (!memory || !shown.length && !more.length) return null;
   const times = new Intl.DateTimeFormat(undefined, { timeZone: memory.tz, dateStyle: 'medium', timeStyle: 'short' });
+  const entry = (episode: MemoryView['episodes'][number]) => <div key={episode.messageId}>
+    <button type="button" disabled={busy} onClick={() => open(episode.conversationId)}>Open {episode.title}</button>
+    <p><time dateTime={episode.logicalAt}>{times.format(new Date(episode.logicalAt))}</time> · {memory.tz}
+      {episode.origin !== 'real' && ' · ' + episode.origin}</p>
+    <p>{episode.preview}</p>
+    {!!episode.refs.length && <p>{episode.refs.join(', ')}</p>}
+  </div>;
   return <section className="sources" aria-label="Past conversations">
     <h3>Past conversations</h3>
-    {memory.episodes.map((episode) => <div key={episode.messageId}>
-      <button type="button" disabled={busy} onClick={() => open(episode.conversationId)}>Open {episode.title}</button>
-      <p><time dateTime={episode.logicalAt}>{times.format(new Date(episode.logicalAt))}</time> · {memory.tz}
-        {episode.origin !== 'real' && ' · ' + episode.origin}</p>
-      <p>{episode.preview}</p>
-      {!!episode.refs.length && <p>{episode.refs.join(', ')}</p>}
-    </div>)}
+    {shown.map(entry)}
+    {more.length > 0 && <details><summary>More matching conversations ({more.length})</summary>{more.map(entry)}</details>}
   </section>;
 }
 
@@ -92,6 +99,8 @@ export function App() {
   const [transient, setTransient] = useState<Transient | null>(null);
   const [status, setStatus] = useState('');
   const controller = useRef<AbortController | null>(null);
+  // A message whose fate is unknown. Sending it again uses the same ID, so the server cannot store it twice.
+  const unsent = useRef<{ id: string; text: string; clientTurnId: string } | null>(null);
   const composer = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const busy = loading || transient !== null;
@@ -209,13 +218,19 @@ export function App() {
     setStatus('Waiting for a response');
     setTransient({ question, answer: '', sources: [], searches: {} });
     let id = target;
+    let accepted = false;
+    let refused = false;
+    let clientTurnId: string = crypto.randomUUID();
     try {
       if (!id) {
         id = await newConversation(workspace);
         setSelected(id);
         updateUrl(id, workspace);
       }
-      await streamTurn(id, question, abort.signal, (event) => {
+      if (unsent.current?.id === id && unsent.current.text === question) clientTurnId = unsent.current.clientTurnId;
+      unsent.current = null;
+      await streamTurn({ id, text: question, clientTurnId, selection }, abort.signal, (event) => {
+        accepted = true;
         const append = (text: string) => setTransient((turn) => turn ? {
           ...turn, answer: turn.answer + (turn.answer ? '\n\n' : '') + text,
         } : turn);
@@ -254,8 +269,10 @@ export function App() {
           setError(event.code + ' · ' + event.message);
           setStatus('Turn ended');
         } else if (event.type === 'turn.completed') setStatus('Response saved');
-      }, selection);
+      });
     } catch (failure) {
+      // A duplicate means that an earlier try did arrive.
+      if (failure instanceof Refused) { if (failure.code === 'DUPLICATE_TURN') accepted = true; else refused = true; }
       if (abort.signal.aborted) setStatus('Response stopped');
       else setError(errorMessage(failure));
     } finally {
@@ -268,12 +285,20 @@ export function App() {
             detail = await getConversation(id);
           }
           refreshed = detail.messages;
+          // Without a reply, only the stored conversation shows whether the message arrived.
+          const before = new Set(saved.map((message) => message.id));
+          if (!refused) accepted ||= refreshed.some((message) => message.role === 'user' && message.content === question && !before.has(message.id));
           setConversations(await getConversations(workspace));
           if (workspace === 'lab') setLab(await getLab());
         } catch (failure) {
           setError(errorMessage(failure));
         }
-      } else if (!preset) setText(question);
+      }
+      if (!accepted && !preset && !selection) {
+        if (id && !refused) unsent.current = { id, text: question, clientTurnId };
+        // Anything typed in the meantime is kept too.
+        setText((typed) => typed ? question + '\n\n' + typed : question);
+      }
       controller.current = null;
       if (refreshed) setSaved(refreshed);
       setTransient(null);
@@ -334,8 +359,8 @@ export function App() {
                       clarificationId: message.clarification!.clarificationId })}>{option.label}</button>
                     <p><time dateTime={option.logicalAt}>{dateFormat.format(new Date(option.logicalAt))}</time> · {option.preview}</p>
                   </div>)}
-                </div> : !message.comparison && message.stats?.memory?.state !== 'AMBIGUOUS' &&
-                  <MemoryReferences memory={message.stats?.memory} open={(id) => void open(id)} busy={busy} />}
+                </div> : null}
+                {!message.comparison && <MemoryReferences memory={message.stats?.memory} open={(id) => void open(id)} busy={busy} />}
                 {statusLabel(message) && <span className="badge state">{statusLabel(message)}</span>}
               </article>)}
               {transient && <>

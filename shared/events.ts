@@ -10,7 +10,7 @@ export const errorCode = z.enum([
   'CANCELLED', 'DEADLINE', 'PROVIDER_UNAVAILABLE', 'SEARCH_UNAVAILABLE', 'CONFIG_ERROR',
   'NOT_CONFIGURED', 'UNRESOLVED_TOOL_CALL', 'INTERNAL', 'INTERRUPTED',
   'TURN_IN_PROGRESS', 'DUPLICATE_TURN', 'LAB_BUSY', 'INVALID_TZ', 'INVALID_SELECTION',
-  'INVALID_REQUEST', 'BODY_TOO_LARGE', 'NOT_FOUND',
+  'INVALID_REQUEST', 'BODY_TOO_LARGE', 'NOT_FOUND', 'FORBIDDEN',
   'LAB_NOT_EMPTY', 'INVALID_LAB_DATE', 'SAMPLE_READ_ONLY',
 ]);
 export type ErrorCode = z.infer<typeof errorCode>;
@@ -24,6 +24,8 @@ export const memorySchema = z.object({
   state: z.enum(['NOT_REQUESTED', 'EMPTY_RANGE', 'NO_CONFIDENT_MATCH', 'AMBIGUOUS', 'FOUND_NO_BASELINE', 'FOUND_WITH_BASELINE', 'ERROR']),
   intervals: z.array(z.object({ label: z.string(), startUtc: z.iso.datetime(), endUtc: z.iso.datetime() })),
   usedAlternate: z.boolean(), episodes: z.array(memoryEpisode), truncated: z.boolean(), tz: z.string(),
+  // Matches beyond the ones shown, so that they can still be opened. Older messages lack this.
+  more: z.array(memoryEpisode).optional(),
 });
 export type MemoryView = z.infer<typeof memorySchema>;
 export const selectionSchema = z.object({ clarificationId: id, optionIndex: z.number().int().min(0).max(3) }).strict();

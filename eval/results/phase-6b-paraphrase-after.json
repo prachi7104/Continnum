@@ -1,0 +1,593 @@
+{
+ "fixtureSha256": "dbc23307be6566be366cc00ea41ef41e84b342834841aa824d15537284776599",
+ "variants": {
+  "withoutSynonyms": {
+   "development": {
+    "recalled": "2/9",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 5
+   },
+   "heldOut": {
+    "recalled": "1/9",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 5
+   },
+   "all": {
+    "recalled": "3/18",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 10
+   },
+   "medianMs": 3.61,
+   "cases": [
+    {
+     "id": "R01",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N05"
+     ],
+     "found": [],
+     "ms": 4.86
+    },
+    {
+     "id": "R02",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N03"
+     ],
+     "found": [],
+     "ms": 3.42
+    },
+    {
+     "id": "R03",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N07"
+     ],
+     "found": [],
+     "ms": 3.35
+    },
+    {
+     "id": "R04",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N08"
+     ],
+     "found": [
+      "N08"
+     ],
+     "ms": 4.59
+    },
+    {
+     "id": "R05",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N13"
+     ],
+     "found": [],
+     "ms": 3.36
+    },
+    {
+     "id": "R06",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N15"
+     ],
+     "found": [],
+     "ms": 3.44
+    },
+    {
+     "id": "R07",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N11"
+     ],
+     "found": [],
+     "ms": 4.19
+    },
+    {
+     "id": "R08",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N01"
+     ],
+     "found": [
+      "N01"
+     ],
+     "ms": 3.82
+    },
+    {
+     "id": "R09",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N10"
+     ],
+     "found": [],
+     "ms": 7.06
+    },
+    {
+     "id": "R10",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N14"
+     ],
+     "found": [],
+     "ms": 3.59
+    },
+    {
+     "id": "R11",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N12"
+     ],
+     "found": [],
+     "ms": 3.61
+    },
+    {
+     "id": "R12",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N09"
+     ],
+     "found": [],
+     "ms": 2.35
+    },
+    {
+     "id": "R13",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N06"
+     ],
+     "found": [],
+     "ms": 3.93
+    },
+    {
+     "id": "R14",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N16"
+     ],
+     "found": [],
+     "ms": 3.61
+    },
+    {
+     "id": "R15",
+     "set": "held-out",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N02"
+     ],
+     "found": [
+      "N02"
+     ],
+     "ms": 4.46
+    },
+    {
+     "id": "R16",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N04"
+     ],
+     "found": [],
+     "ms": 4.52
+    },
+    {
+     "id": "R17",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N17"
+     ],
+     "found": [],
+     "ms": 3.61
+    },
+    {
+     "id": "R18",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N18"
+     ],
+     "found": [],
+     "ms": 5.84
+    },
+    {
+     "id": "X01",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 4.4
+    },
+    {
+     "id": "X02",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 3.8
+    },
+    {
+     "id": "X03",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.43
+    },
+    {
+     "id": "X04",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.26
+    },
+    {
+     "id": "X05",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.61
+    },
+    {
+     "id": "X06",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 3.41
+    },
+    {
+     "id": "X07",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.33
+    },
+    {
+     "id": "X08",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.09
+    },
+    {
+     "id": "X09",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.14
+    },
+    {
+     "id": "X10",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.97
+    }
+   ]
+  },
+  "generalSynonyms": {
+   "development": {
+    "recalled": "7/9",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 5
+   },
+   "heldOut": {
+    "recalled": "1/9",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 5
+   },
+   "all": {
+    "recalled": "8/18",
+    "precision": 1,
+    "falseMemories": 0,
+    "distractors": 10
+   },
+   "medianMs": 3.68,
+   "cases": [
+    {
+     "id": "R01",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N05"
+     ],
+     "found": [
+      "N05"
+     ],
+     "ms": 4.33
+    },
+    {
+     "id": "R02",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N03"
+     ],
+     "found": [],
+     "ms": 8.33
+    },
+    {
+     "id": "R03",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N07"
+     ],
+     "found": [
+      "N07"
+     ],
+     "ms": 3.68
+    },
+    {
+     "id": "R04",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N08"
+     ],
+     "found": [
+      "N08"
+     ],
+     "ms": 6.12
+    },
+    {
+     "id": "R05",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N13"
+     ],
+     "found": [
+      "N13"
+     ],
+     "ms": 4.66
+    },
+    {
+     "id": "R06",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N15"
+     ],
+     "found": [
+      "N15"
+     ],
+     "ms": 4.35
+    },
+    {
+     "id": "R07",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N11"
+     ],
+     "found": [
+      "N11"
+     ],
+     "ms": 6.02
+    },
+    {
+     "id": "R08",
+     "set": "development",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N01"
+     ],
+     "found": [
+      "N01"
+     ],
+     "ms": 4.54
+    },
+    {
+     "id": "R09",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N10"
+     ],
+     "found": [],
+     "ms": 5.55
+    },
+    {
+     "id": "R10",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N14"
+     ],
+     "found": [],
+     "ms": 3.15
+    },
+    {
+     "id": "R11",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N12"
+     ],
+     "found": [],
+     "ms": 2.99
+    },
+    {
+     "id": "R12",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N09"
+     ],
+     "found": [],
+     "ms": 1.69
+    },
+    {
+     "id": "R13",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N06"
+     ],
+     "found": [],
+     "ms": 1.91
+    },
+    {
+     "id": "R14",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N16"
+     ],
+     "found": [],
+     "ms": 4.36
+    },
+    {
+     "id": "R15",
+     "set": "held-out",
+     "state": "FOUND_NO_BASELINE",
+     "required": [
+      "N02"
+     ],
+     "found": [
+      "N02"
+     ],
+     "ms": 2.98
+    },
+    {
+     "id": "R16",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N04"
+     ],
+     "found": [],
+     "ms": 3.58
+    },
+    {
+     "id": "R17",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N17"
+     ],
+     "found": [],
+     "ms": 3.05
+    },
+    {
+     "id": "R18",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [
+      "N18"
+     ],
+     "found": [],
+     "ms": 4.65
+    },
+    {
+     "id": "X01",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 3.35
+    },
+    {
+     "id": "X02",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 5.12
+    },
+    {
+     "id": "X03",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 4.18
+    },
+    {
+     "id": "X04",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 4.01
+    },
+    {
+     "id": "X05",
+     "set": "development",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.22
+    },
+    {
+     "id": "X06",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 3.12
+    },
+    {
+     "id": "X07",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.06
+    },
+    {
+     "id": "X08",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.86
+    },
+    {
+     "id": "X09",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 2.48
+    },
+    {
+     "id": "X10",
+     "set": "held-out",
+     "state": "NO_CONFIDENT_MATCH",
+     "required": [],
+     "found": [],
+     "ms": 3.02
+    }
+   ]
+  }
+ }
+}

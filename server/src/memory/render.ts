@@ -14,13 +14,14 @@ export function historySources(episodes: Episode[]): HistoricalSource[] {
 
 export function memoryView(memory: Memory, tz: string): MemoryView {
   const byEpisode = new Map(historySources(memory.episodes).map((source) => [source.messageId, source]));
+  const entry = (episode: Episode) => {
+    const source = byEpisode.get(episode.messageId);
+    return { messageId: episode.messageId, conversationId: episode.conversationId, title: episode.title, logicalAt: episode.logicalAt,
+      preview: episode.question.slice(0, 320), origin: episode.origin, eligible: baseline(episode),
+      refs: source?.sentences.map((_, index) => source.ref + '.' + (index + 1)) ?? [] };
+  };
   return { state: memory.state, intervals: memory.intervals, usedAlternate: memory.usedAlternate, truncated: memory.truncated, tz,
-    episodes: memory.episodes.map((episode) => {
-      const source = byEpisode.get(episode.messageId);
-      return { messageId: episode.messageId, conversationId: episode.conversationId, title: episode.title, logicalAt: episode.logicalAt,
-        preview: episode.question.slice(0, 320), origin: episode.origin, eligible: baseline(episode),
-        refs: source?.sentences.map((_, index) => source.ref + '.' + (index + 1)) ?? [] };
-    }) };
+    episodes: [...memory.episodes, ...memory.others ?? []].map(entry), ...(memory.more?.length ? { more: memory.more.map(entry) } : {}) };
 }
 
 export const sampleNotice = 'This summary uses authored sample history, not real earlier answers.';
@@ -49,7 +50,9 @@ export function recallText(memory: Memory, tz: string) {
       ? 'Scripted answer, excluded as a factual baseline.' : 'Stopped before finishing.') : 'No short excerpt available.';
     return format.format(new Date(episode.logicalAt)) + ' (' + tz + ') — You asked: ' + literal(episode.question.slice(0, 600)) +
       '\n\n' + (answer ? (episode.origin === 'sample' ? 'Sample answer (authored demonstration data): ' : 'Earlier answer: ') + literal(answer) : note);
-  }).join('\n\n') + (memory.truncated ? '\n\nOnly six matching episodes are shown.' : '') +
+  }).join('\n\n') + (memory.truncated ? '\n\nOnly six matching episodes are shown here.' + (memory.more?.length ? ' You can open the others from the list below.' : '') : '') +
+    (memory.others?.length ? '\n\nThese conversations match equally well: ' + memory.others.map((episode) =>
+      '“' + literal(episode.title) + '” (' + format.format(new Date(episode.logicalAt)) + ')').join(', ') + '.' : '') +
     (memory.scanLimit ? '\n\nThis scan covers up to ' + memory.scanLimit + ' checkable answers from the past 30 days.' : '') +
     (memory.usedAlternate ? '\n\nI used the alternate date.' : '') +
     (memory.state === 'FOUND_NO_BASELINE' ? '\n\nI found the earlier discussion, but no checkable completed answer to use as a baseline.' : '');

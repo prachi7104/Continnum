@@ -1,8 +1,8 @@
 // Checks whether one passage states a claim's words, values and limits. This is structural, not semantic entailment.
-import { prose } from '../validate/observe.ts';
+import { otherCharge, prose } from '../validate/observe.ts';
 import { relationAgreement, statements } from '../validate/relations.ts';
-import { currencyCode, currencyOf } from '../validate/values.ts';
-import { isEvent, isInstruction, outsidePeriod, yearsIn } from './applicability.ts';
+import { currencyCode, currencyOf, sameTitles } from '../validate/values.ts';
+import { isEvent, isInstruction, outsidePeriod } from './applicability.ts';
 
 // The fetch time is the moment that "current" refers to.
 export type Passage = { text: string; title: string; domain?: string; retrievedAt?: string | null };
@@ -14,7 +14,7 @@ const monthPattern = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|ju
 const monthName = new RegExp('^' + monthPattern + '$');
 const afterMonth = new RegExp('\\b' + monthPattern + '\\.?[ -]$', 'i');
 const beforeMonth = new RegExp('^[ -]' + monthPattern + '\\b', 'i');
-const synonyms = new Map([['cost', 'pric'], ['monthly', 'month'], ['annual', 'year'], ['annually', 'year'], ['yearly', 'year']]);
+const synonyms = new Map([['cost', 'pric'], ['charg', 'pric'], ['annum', 'year'], ['monthly', 'month'], ['annual', 'year'], ['annually', 'year'], ['yearly', 'year']]);
 const code = `(?:${currencyCode})`;
 const mark = `(?:(?<![\\p{L}\\p{N}])(?:US|AU?|CA?|NZ|S|HK)\\$|\\p{Sc}|(?<![\\p{L}\\p{N}])${code}\\s?)`;
 const quantity = new RegExp(`((?<![\\p{L}\\p{N}])[+-])?(${mark})?(\\d+(?:\\.\\d+)*)(\\.x\\b)?(%|[ -]?(?:bn|[kmgtp]b|kwh|wh|mah|[kmg]?hz|[kmc]m|kg|[kmbgwv])\\b)?(?:\\s?(${code}|€|£|₹)(?![\\p{L}\\p{N}]))?`, 'giu');
@@ -36,7 +36,10 @@ const earlierPrice = new RegExp(`\\b(?:was|were)\\s+${mark}\\s?\\d`, 'iu');
 const comparisonTitle = /\b(?:vs|versus|compar\w*|alternatives?|best|top)\b/i;
 const openers = ['all', 'each', 'every', 'our', 'plan', 'you', 'billed', 'includ', 'start'];
 
-const normalize = (value: string) => value.normalize('NFKC').replace(/’/g, "'")
+// "One" is left out, because "one of" and "no one" are not counts.
+const numberWords = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+const spelled = new RegExp(`(?<![\\p{L}\\p{N}-])(?:${numberWords.slice(2).join('|')})(?=\\s\\p{Ll}{3})(?!\\s(?:hundred|thousand|million|billion|dozen|thirds?|quarters?|and|or|out|point)\\b)`, 'giu');
+const normalize = (value: string) => sameTitles(value.normalize('NFKC')).replace(spelled, (word) => String(numberWords.indexOf(word.toLowerCase()))).replace(/’/g, "'")
   .replace(/(?<=\d),(?=\d{3}(?:\D|$))/g, '').replace(/\s*(?:percent\b|%)/gi, '%').replace(/(\p{Sc})\s+/gu, '$1');
 
 function stem(word: string) {
@@ -177,7 +180,7 @@ function keepsConditions(claim: string, values: readonly Quantity[], text: strin
       return [part + (!quantities(next).length && /\b(?:billed|paid|commit\w*|contract|when|with)\b/i.test(next) ? ' ' + next : '')];
     });
     return !stated.length || stated.some((part) => (!yearlyBilling.test(part) || yearlyBilling.test(claim) || /\byear\b/i.test(claim)) &&
-      (!audience.test(part) || audience.test(claim)) && (!earlierPrice.test(part) || earlierPrice.test(claim)));
+      (!audience.test(part) || audience.test(claim)) && (!otherCharge.test(part) || otherCharge.test(claim)) && (!earlierPrice.test(part) || earlierPrice.test(claim)));
   });
 }
 
@@ -207,14 +210,14 @@ function appliesNow(claim: string, value: Quantity, { text, retrievedAt }: Passa
   if (!same.length) return !isInstruction(text);
   const permanent = ['day', 'year'].includes(kind(value)) || isEvent(claim);
   return same.some(({ index, raw }) => !isInstruction(told, index) &&
-    (permanent || !outsidePeriod(told, { index, end: index + raw.length }, retrievedAt, yearsIn(claim))));
+    (permanent || !outsidePeriod(told, { index, end: index + raw.length }, retrievedAt, { claim })));
 }
 
 /** Positions of the claim's values that this passage states, or undefined when it does not support the claim. */
 export function support(statement: string, passage: Passage): Set<number> | undefined {
   const claim = withoutAttribution(statement, passage.domain);
   // "Beta acquired Acme" shares every word with "Acme acquired Beta". Only recognised patterns are caught.
-  if (relationAgreement(statements(claim), passage.text) === 'contradicted') return undefined;
+  if (relationAgreement(statements(normalize(claim)), normalize(passage.text)) === 'contradicted') return undefined;
   const claimTerms = terms(claim);
   const values = quantities(claim);
   if (!coversWords(claimTerms, passage, values) || (!claimTerms.size && !values.length)) return undefined;

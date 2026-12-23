@@ -1,16 +1,17 @@
 // Assigns the six verdicts from checked observations (ARCHITECTURE §8). The model's own verdict is only recorded.
 import { comparisonItemSchema, comparisonReportSchema, type ComparisonItem, type ComparisonReport, type ComparisonRow, type Observation, type Side, type Value, type Verdict } from '../../../shared/comparison.ts';
+import { copies } from '../../../shared/copies.ts';
 import type { EvidenceSource } from '../../../shared/events.ts';
 import { asSide, attributeOf, extractClaims, type BaselineClaim, type HistoricalAnswer } from './claims.ts';
 import { attributeKey, clauseAt, entityKey, namesAttribute, observe, prose, type Passage, type Reading } from './observe.ts';
-import { parseValues, readValue, relate, textTokens } from './values.ts';
+import { parseValues, readValue, relate, sameTitles, textTokens } from './values.ts';
 
 export type ComparisonInput = {
   answers: readonly HistoricalAnswer[];
   // Raw model output. Items that do not match the contract are dropped and counted.
   items: readonly unknown[];
   // Authored sample observations have origin 'sample' and no retrieval time, because nothing was retrieved.
-  evidence: readonly (Pick<EvidenceSource, 'ref' | 'title' | 'entity' | 'sentences' | 'publishedAt'> & { retrievedAt: string | null; origin?: 'sample' })[];
+  evidence: readonly (Pick<EvidenceSource, 'ref' | 'title' | 'entity' | 'sentences' | 'publishedAt'> & { retrievedAt: string | null; origin?: 'sample'; url?: string })[];
   requested?: readonly { entity: string; attribute?: string }[];
   failedEntities?: readonly string[];
   askedForNew?: boolean;
@@ -38,13 +39,18 @@ export function comparability(then: Observation, now: Observation) {
     if (left !== null && right !== null) { if (left.toLowerCase() !== right.toLowerCase()) blocking.push('qualifier_mismatch:' + key); }
     else blocking.push('qualifier_unknown:' + key);
   };
+  // Two different prices are no price change while one of them may be for another region or under other conditions.
+  const differentPrice = a.kind === 'money' && b.kind === 'money' && relate(a, b) === 'different';
   const material = (key: string, left: string | null, right: string | null) => {
     if (left !== null && right !== null) { if (left.toLowerCase() !== right.toLowerCase()) blocking.push('qualifier_mismatch:' + key); }
+    else if (left !== right && differentPrice && key !== 'unit') blocking.push('qualifier_unknown:' + key);
     else if (left !== right) notes.push('qualifier_unconfirmed:' + key);
   };
   if (a.kind === 'money' || b.kind === 'money') {
     const [left, right] = [a.currency, b.currency];
-    if (left === '$' && right === 'USD' || left === 'USD' && right === '$') notes.push('currency_symbol_assumed');
+    // A "$" next to a country that has its own dollar is probably not a US dollar.
+    const local = [then, now].some(({ value, region }) => value.currency === '$' && /Canada|Australia|Singapore/.test(region ?? ''));
+    if ((left === '$' && right === 'USD' || left === 'USD' && right === '$') && !local) notes.push('currency_symbol_assumed');
     // A bare "$" could be any dollar, and "¥" could be yen or yuan.
     else if ([left, right].some((mark) => mark === '$' || mark === '¥') && left !== right) blocking.push(/^(?:\$|[A-Z]*D)$/.test(left ?? '') && /^(?:\$|[A-Z]*D)$/.test(right ?? '') || [left, right].includes('¥') && [left, right].some((mark) => mark === 'JPY' || mark === 'CNY') ? 'qualifier_unknown:currency' : 'qualifier_mismatch:currency');
     else essential('currency', left, right);
@@ -75,9 +81,9 @@ export function comparability(then: Observation, now: Observation) {
 }
 
 function observation(entity: string, attribute: string, reading: Reading, passage: Passage, provenance: Observation['provenance']): Observation {
-  const { value, unit, period, variant, region, offers, conditions, from } = reading;
+  const { value, unit, period, variant, region, offers, conditions, from, freshness } = reading;
   const unknown = value.kind === 'money' ? [...(value.currency ? [] : ['currency']), ...(period ? [] : ['period']), ...(variant ? [] : ['variant']), ...(region ? [] : ['region'])] : variant ? [] : ['variant'];
-  return { entity, attribute, value, unit, period, variant, region, offers, conditions, applicable: { scope: 'current', from }, refs: [passage.ref],
+  return { entity, attribute, value, unit, period, variant, region, offers, conditions, applicable: { scope: 'current', from, freshness }, refs: [passage.ref],
     sourceText: passage.text, retrievedAt: passage.retrievedAt, publishedAt: passage.publishedAt, provenance, unknown };
 }
 
@@ -94,6 +100,20 @@ function namesOtherThing(text: string, { value }: Observation, { entity, attribu
   const known = new Set([entity, attribute, value.raw, ...(amount ? [] : accepted.map((item) => item?.sourceText ?? ''))].flatMap(textTokens));
   // A price is described before the amount. A quantity is often described after it.
   return (text.slice(from, amount ? at : to).match(/(?<![\p{L}\p{N}])\p{Ll}[\p{L}-]{2,}/gu) ?? []).some((word) => !known.has(word.toLowerCase()) && !plain.has(word));
+}
+
+const role = /\b(?:CEO|CTO|CFO|COO)\b/;
+const person = '(\\p{Lu}[\\p{L}\'-]+(?: \\p{Lu}[\\p{L}.\'-]*){1,3})';
+/** The person that a sentence names for a role, in three fixed patterns. Anything else is left alone. */
+function holders(text: string, { entity, attribute }: { entity: string; attribute: string }): Value[] {
+  const title = role.exec(sameTitles(attribute))?.[0];
+  if (!title || new RegExp('\\b(?:co-?|interim |acting |deputy )' + title + '\\b', 'i').test(text)) return [];
+  const company = entity.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // "Acme Bank" is another company than "Acme".
+  const end = '(?![\\p{L}\\p{N}]| \\p{Lu})';
+  const patterns = [`${person} (?:is|serves as|has been|became) (?:the )?(?:current |new )?${title} (?:of|at) ${company}${end}`, `${person}, (?:the )?(?:current )?${title} (?:of|at) ${company}${end}`,
+    `(?<![\\p{L}\\p{N}])${company}(?:'s)? (?:current )?${title}(?: is|,)? ${person}`];
+  return patterns.flatMap((pattern) => Array.from(text.matchAll(new RegExp(pattern, 'gu')), ([, name]) => readValue(name)));
 }
 
 function slotsOf(claims: readonly BaselineClaim[]): Slot[] {
@@ -115,6 +135,7 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
     const ref = source.ref + '.' + (index + 1);
     return [ref, { ref, text, title: source.title, entity: source.entity, retrievedAt: source.retrievedAt, publishedAt: source.publishedAt }];
   })));
+  const repeated = copies(input.evidence);
   const authored = new Set(input.evidence.filter(({ origin }) => origin === 'sample').map(({ ref }) => ref));
   const slots = slotsOf(claims);
   const earlier = new Map(claims.map((claim): [string, Passage] => [claim.id, { ref: claim.id, text: claim.text, title: '', entity: null, retrievedAt: null, publishedAt: null }]));
@@ -172,7 +193,8 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
       if (seen.has(ref)) continue;
       const text = prose(passage.text);
       const read: Observation[] = [];
-      const written = kinds.has('text') ? now.filter(({ value }) => value.kind === 'text').map(({ value }) => value) : [];
+      // A text value is compared only where a sentence names the holder of a role that one person holds.
+      const written = kinds.has('text') ? [...now.filter(({ value }) => value.kind === 'text').map(({ value }) => value), ...holders(text, item)] : [];
       for (const value of [...written, ...parseValues(text, item.attribute).filter(({ kind }) => kinds.has(kind))]) {
         const [next] = observed(item, asSide(value, [ref]), current, []);
         if (next && matches(then ?? now[0], next)) read.push(next);
@@ -180,7 +202,7 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
       const agreeing = read.flatMap((next) => now.find((other) => sameObservation(other, next)) ?? []);
       for (const same of agreeing) same.refs = unique([...same.refs, ref]);
       // A passage that gives the known value and another one is listing two things, such as disk and file storage.
-      const differing = agreeing.length ? [] : read.filter((next) => !namesOtherThing(text, next, item, [then, ...now]));
+      const differing = agreeing.length ? [] : read.filter((next) => next.value.kind === 'text' || !namesOtherThing(text, next, item, [then, ...now]));
       // Two different new values in one passage do not say which of them is meant.
       if (differing.length === 1) now.push(differing[0]);
       found ||= agreeing.length + (differing.length === 1 ? 1 : 0) > 0;
@@ -209,6 +231,8 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
     const claim = then ? byId.get(then.refs[0]) : undefined;
     if (unclear) reasons.push('ambiguous_earlier_value');
     if (now.length && lookFurther({ entity, attribute }, then, now)) reasons.push('more_sources_read');
+    // Every reference stays visible, but copies of one text do not support a value twice.
+    if (now.some(({ refs }) => { const pages = unique(refs.map((ref) => ref.split('.')[0])); return pages.length > unique(pages.map((ref) => repeated.get(ref) ?? ref)).length; })) reasons.push('copied_sources');
     if (claim?.origin === 'sample') reasons.push('sample_baseline');
     let verdict: Verdict;
     let relevant: Observation[] = [];
@@ -294,7 +318,7 @@ function addBasis(row: ComparisonRow, then: Observation, claim: BaselineClaim, r
   if (claim.origin !== 'real') return;
   const sources = claim.evidence.flatMap((passage) => {
     const side: Side = { value: then.value.raw, numericClaim: null, currency: null, unit: null, period: null, variant: null, region: null, conditions: [], cites: [passage.ref] };
-    const result = observe(side, passage, { entity: then.entity, attribute: then.attribute, others, asOf: passage.retrievedAt });
+    const result = observe(side, passage, { entity: then.entity, attribute: then.attribute, others, asOf: passage.retrievedAt, snapshots: true });
     if ('rejected' in result) return [];
     const source = observation(then.entity, then.attribute, result.reading, passage, 'source');
     // The stored source has to describe the same offer that the earlier answer stated.

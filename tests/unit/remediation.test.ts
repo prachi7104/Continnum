@@ -30,7 +30,7 @@ describe('F-01 values that belong to another time', () => {
     expect(compare('Kestrelo Pro costs $20 per month.', [source([text])], [{ now: [['$15 per month', 'E1.1']] }]).rows[0]).toMatchObject({ verdict: 'unverified', now: [] });
   });
   const current = ['Kestrelo Pro has cost $15 per month since 2023.', 'Kestrelo Pro costs $15 per month. © 2023 Kestrelo.', 'Kestrelo Pro, launched in 2023, costs $15 per month.',
-    'As of 1 December 2026, Kestrelo Pro costs $15 per month.', 'Kestrelo Pro cost $12 per month in 2023, but now costs $15 per month.'];
+    'As of December 2026, Kestrelo Pro costs $15 per month.', 'Kestrelo Pro cost $12 per month in 2023, but now costs $15 per month.'];
   test.each(current)('is current: %s', (text) => {
     expect(compare('Kestrelo Pro costs $20 per month.', [source([text])], [{ now: [['$15 per month', 'E1.1']] }]).rows[0].verdict).toBe('changed');
   });

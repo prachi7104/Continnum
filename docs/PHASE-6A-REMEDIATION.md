@@ -128,7 +128,7 @@ Verification on Windows with Node 24:
 | Vitest | 376 of 376 pass, 71 of them new |
 | Chromium, one worker | 11 of 11 pass |
 
-Hosted CI has not run on this commit, because nothing was pushed.
+Hosted CI later passed on this commit on Node 22 and Node 24, in [run 51238416733](https://github.com/prachi7104/Continnum/actions/runs/51238416733).
 
 ## 4. Captured replays
 

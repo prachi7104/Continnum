@@ -2,7 +2,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { localDate } from '../clock.ts';
 import { resolve } from '../temporal/resolve.ts';
-import { checkableBaseline, eligibleEpisodes, groups, lexical, nearestDays, retrieve, singleReferent, terms, type Episode, type Memory, type MemoryInput } from './retrieve.ts';
+import { checkableBaseline, eligibleEpisodes, groups, lexical, moreLimit, nearestDays, retrieve, singleReferent, terms, type Episode, type Memory, type MemoryInput } from './retrieve.ts';
 
 export type Recheck = { explicit: boolean; askedForNew: boolean; advice: boolean };
 const cue = new RegExp([
@@ -34,7 +34,8 @@ export function recheckIntent(text: string): Recheck | undefined {
 // Words that say what kind of fact to recheck, not which conversation it came from.
 const kinds = new Set(('price prices pricing cost costs fee fees plan plans version versions software release releases current latest recommendation recommend recommended advice ' +
   'suggestion suggested gave given fact facts claim claims statement information info details recheck verify validate confirm check update updated updates accurate true hold holds stand stands ' +
-  'apply applies new different outdated date product products limit limits spoke chat chats anything best yet no any').split(' '));
+  'apply applies new different outdated date product products limit limits spoke chat chats anything best yet no any ' +
+  'number numbers figure figures value values stuff thing things data re reverify revalidate reconfirm double verified checked please kindly quick quickly sure').split(' '));
 export const topicWords = (text: string) => terms(text).filter((word) => !kinds.has(word));
 const attribute: [RegExp, RegExp][] = [
   [/\b(?:pric\w*|costs?|fees?)\b/i, /[$€£₹¥]\s?\d|\b(?:USD|EUR|GBP|INR)\b/], [/\bversions?\b|\breleases?\b/i, /\bversions?\b|\bv?\d+\.\d+/i],
@@ -49,6 +50,7 @@ export function recheckMemory(db: DatabaseSync, input: MemoryInput & { recheck: 
   const found = (episodes: Episode[]) => {
     output.truncated = episodes.length > 6;
     output.episodes = episodes.slice(0, 6);
+    output.more = episodes.slice(6, 6 + moreLimit);
     output.state = output.episodes.some(checkableBaseline) ? 'FOUND_WITH_BASELINE' : 'FOUND_NO_BASELINE';
     return output;
   };
@@ -57,6 +59,7 @@ export function recheckMemory(db: DatabaseSync, input: MemoryInput & { recheck: 
     const options = episodes.filter((ep, index) => episodes.findIndex((other) => other.conversationId === ep.conversationId) === index);
     if (options.length < 2) return found(episodes);
     output.episodes = options.slice(0, 4);
+    output.more = options.slice(4, 4 + moreLimit);
     output.state = 'AMBIGUOUS';
     return output;
   };

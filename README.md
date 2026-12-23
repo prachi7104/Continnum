@@ -31,6 +31,10 @@ npm run dev
 
 Open <http://127.0.0.1:5173>. The API listens on port 8787 and creates its database in `data/` on first start.
 
+Only one server can use a data folder at a time. A second one stops with a message.
+
+Before an update changes the database format, Continuum saves a checked copy next to it, such as `data/continuum.db.v1-20261223T100000Z.bak`. To go back, stop Continuum, move `continuum.db`, `continuum.db-wal` and `continuum.db-shm` elsewhere, and copy the `.bak` file to `continuum.db`.
+
 Install with `npm ci`, not `npm install`. npm 11.6.1, bundled with some Node 24 releases, removes required entries from `package-lock.json` during `npm install`. If you need to change a dependency, use a newer npm and run `npm run check-lockfile` afterwards.
 
 ### Quickstart without API keys

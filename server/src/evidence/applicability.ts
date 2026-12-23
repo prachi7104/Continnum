@@ -34,8 +34,27 @@ export const yearsIn = (text: string) => new Set(Array.from(text.matchAll(new Re
 const happened = /\b(?:raised|acquired|bought|sold|released|launched|founded|established|shipped|published|won|paid|invested|announced|introduced|opened|signed|born|died|merged|joined)\b/i;
 export const isEvent = (text: string) => happened.test(text);
 
-/** "past" or "future" when the wording ties the value to another period than the fetch time. `stated` years were repeated, so nothing was hidden. */
-export function outsidePeriod(text: string, at: { index: number; end: number }, asOf: string | null | undefined, stated: ReadonlySet<string> = new Set()): 'past' | 'future' | undefined {
+/** What a sentence says about when its value holds. "undated" means that nobody knows, not that the value is current. */
+export type Freshness = 'stated_now' | 'continuing' | 'event' | 'undated';
+export function freshnessOf(text: string, at: { index: number; end: number }, event: boolean): Freshness {
+  if (event) return 'event';
+  const from = Math.max(0, ...Array.from(text.slice(0, at.index).matchAll(/[.!?;\n]\s/g), (mark) => mark.index + 2));
+  const next = text.slice(at.end).search(/[.!?;\n](?:\s|$)/);
+  const sentence = text.slice(from, next < 0 ? text.length : at.end + next);
+  return /\b(?:since|starting|effective|beginning)\b[^.]{0,20}\d{4}/i.test(sentence) ? 'continuing' : /\b(?:now|today|currently|at present|as of|still)\b/i.test(sentence) ? 'stated_now' : 'undated';
+}
+
+const monthOf = new RegExp('\\b' + month, 'gi');
+/** Whether the claim repeats the period, so that nothing about its age is hidden. */
+const repeats = (claim: string, written: string, { year: y, wholeYear }: Period) => claim.includes(String(y)) &&
+  (wholeYear || (claim.match(monthOf) ?? []).some((name) => new RegExp('\\b' + name.slice(0, 3), 'i').test(written)) || claim.includes(written));
+
+/**
+ * "past" or "future" when the wording ties the value to another period than the fetch time.
+ * A snapshot stops being current when its period ends, however recent it is. `claim` may repeat the period, which hides nothing.
+ * `snapshots` reads an earlier answer or its stored source, where a recent snapshot is a fair record of what was known then.
+ */
+export function outsidePeriod(text: string, at: { index: number; end: number }, asOf: string | null | undefined, { claim = '', snapshots = false } = {}): 'past' | 'future' | undefined {
   if (!asOf) return undefined;
   const fetched = Date.parse(asOf);
   let from = 0; let to = text.length;
@@ -76,13 +95,17 @@ export function outsidePeriod(text: string, at: { index: number; end: number }, 
     } else if (nowWords.test(mine)) continue;
     const written = match[2] ?? match[3] ?? match[4] ?? match[5];
     const period = periodOf(written);
-    if (stated.has(String(period.year))) continue;
+    if (claim && repeats(claim, written, period)) continue;
     if (period.start > fetched) { verdict ??= 'future'; continue; }
     const fetchedYear = new Date(fetched).getUTCFullYear();
-    const over = period.wholeYear ? period.year < fetchedYear
-      // A dated snapshot from this year, or from the last half year, is still a fair description of the present.
-      : period.year < fetchedYear && period.end + 183 * day < fetched ||
-        /^(?:back in|in|during|throughout)$/i.test(match[1] ?? '') && pastVerb.test(mine) && period.end <= fetched;
+    const lead = match[1] ?? '';
+    const within = /^(?:back in|in|during|throughout)$/i.test(lead);
+    // "Last updated" dates the page, not the value, like a publication date.
+    const pageDate = /updated|checked|verified|reviewed/i.test(lead);
+    const over = period.wholeYear ? period.year < fetchedYear || within && pastVerb.test(mine) && !presentVerb.test(mine)
+      : pageDate || snapshots ? period.year < fetchedYear && period.end + 183 * day < fetched || within && pastVerb.test(mine) && period.end <= fetched
+        // One day allows for time zones.
+        : period.end + day <= fetched;
     if (over) return 'past';
   }
   return verdict;

@@ -3,12 +3,14 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   // Same page and client code, but an API whose store holds eligible earlier answers.
-  await page.route('**/api/**', (route) => route.continue({ url: route.request().url().replace(/:5173/, ':18788') }));
+  await page.route('**/api/**', (route) => route.continue({ url: route.request().url().replace('/api/', '/recheck/api/') }));
   await page.goto('/');
 });
 const card = (page: Page) => page.getByRole('region', { name: 'Then vs Now' });
 async function send(page: Page, text: string) {
   await page.getByRole('textbox', { name: 'Message' }).fill(text);
+  // Enter does nothing until the first load has finished.
+  await expect(page.getByRole('button', { name: 'Send' })).toBeEnabled();
   await page.getByRole('textbox', { name: 'Message' }).press('Enter');
 }
 const idle = (page: Page) => expect(page.getByRole('button', { name: 'Send' })).toBeVisible({ timeout: 15_000 });

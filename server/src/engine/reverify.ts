@@ -6,6 +6,7 @@ import { literal } from '../memory/render.ts';
 import { compareWithClaims, type ComparisonInput } from '../validate/compare.ts';
 import { extractClaims, namesIn, type BaselineClaim, type HistoricalAnswer } from '../validate/claims.ts';
 import { entityKey, mentions } from '../validate/observe.ts';
+import { canonical } from '../validate/values.ts';
 
 export type RecheckPlan = {
   answers: HistoricalAnswer[]; claims: BaselineClaim[]; sample: boolean; intent: Recheck;
@@ -47,9 +48,9 @@ export const comparisonPrompt = (plan: RecheckPlan) => 'Extract facts for a comp
   (plan.requested.length ? '- Also return an item for each of these, with any H ID: ' + escape(plan.requested.join(', ')) + '.\n' : '') +
   'Earlier statements:\n' + statementsOf(plan) + '\nCurrent evidence:';
 
-/** Entities that no search covered, with a query written by code. */
-export function uncovered(plan: RecheckPlan, searched: readonly string[]) {
-  return plan.entities.filter((name) => !searched.some((other) => mentions(other, [name]).length || mentions(name, [other]).length)).map((entity) => {
+/** Entities that no search covered, with a query written by code. A subject that the retrieved pages already name costs no further search. */
+export function uncovered(plan: RecheckPlan, searched: readonly string[], sources: readonly { sentences: readonly string[] }[] = []) {
+  return plan.entities.filter((name) => !sources.some(({ sentences }) => sentences.some((text) => mentions(canonical(text), [name]).length > 0))).filter((name) => !searched.some((other) => mentions(other, [name]).length || mentions(name, [other]).length)).map((entity) => {
     const units = plan.claims.flatMap(({ values }) => values.filter((item) => item.entity === entity).map(({ value }) => value.kind === 'money' ? 'price' : value.kind === 'version' ? 'version' : value.unit ?? ''));
     return { entity, query: ['Current', entity, ...new Set(units)].filter(Boolean).join(' ') };
   });

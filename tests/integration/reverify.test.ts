@@ -61,7 +61,8 @@ function fixture(model: ModelProvider | null, search: SearchProvider | null, dea
     headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, selection, tz: 'UTC', clientTurnId: 'k' + ++key }) });
   const detail = async (id: string) => detailSchema.parse(await (await app.request('/api/conversations/' + id)).json());
   return { dir, sql, post, detail, get app() { return app; },
-    reopen() { repo.close(); repo = new Repo(dir, false, wallClock); app = make(); },
+    // A failed reopen leaves the old store closed.
+    reopen() { try { repo.close(); } catch { /* Already closed. */ } repo = new Repo(dir, false, wallClock); app = make(); },
     chat: (workspace: 'live' | 'lab' = 'live') => repo.create(workspace, wallClock.nowIso()),
     /** Stores a finished earlier answer, optionally with the source it cited. */
     seed(question: string, answer: string, { source, at = '2026-12-01T09:00:00.000Z', status = 'complete' }: { source?: string; at?: string; status?: string } = {}) {
@@ -376,5 +377,8 @@ test('an existing version 1 database is upgraded and keeps its conversations', a
   expect(db.sql((sql) => sql.prepare('SELECT version FROM schema_version').get()!.version)).toBe(2);
   expect((await db.detail(id)).messages).toHaveLength(2);
   db.sql((sql) => sql.exec('UPDATE schema_version SET version=99'));
-  expect(() => new Repo(db.dir, false, wallClock)).toThrow('Unsupported database schema version');
+  expect(() => db.reopen()).toThrow('Unsupported database schema version');
+  // Readable again, so the shared cleanup can close it.
+  db.sql((sql) => sql.exec('UPDATE schema_version SET version=2'));
+  db.reopen();
 });

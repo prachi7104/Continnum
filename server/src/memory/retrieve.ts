@@ -2,6 +2,7 @@ import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { type Workspace, localDate } from '../clock.ts';
 import { checkable } from '../evidence/release.ts';
 import { civilDay, resolve, type Interval } from '../temporal/resolve.ts';
+import { general, synonymsOf, type Vocabulary } from './synonyms.ts';
 
 export type MemoryState = 'NOT_REQUESTED' | 'EMPTY_RANGE' | 'NO_CONFIDENT_MATCH' | 'AMBIGUOUS'
   | 'FOUND_NO_BASELINE' | 'FOUND_WITH_BASELINE' | 'ERROR';
@@ -13,10 +14,14 @@ export type Episode = {
 export type MemoryInput = {
   text: string; workspace: Workspace; conversationId: string; turnId: string;
   now: Date; tz: string; fakeMode: boolean; pinnedEpisodeId?: string; noDateFilter?: boolean;
+  // Only the evaluation passes this, to compare vocabularies.
+  vocabulary?: Vocabulary;
 };
 export type Memory = {
   state: MemoryState; episodes: Episode[]; intervals: Interval[]; usedAlternate: boolean;
   nearest: string[]; topics: string[]; searched: number; truncated: boolean; synthesize: boolean; scanLimit?: number;
+  // Conversations that match as well as the one shown, and matches beyond the display limit.
+  others?: Episode[]; more?: Episode[];
 };
 export type Ranked = { episode: Episode; terms: Set<string>; relevance: number };
 
@@ -24,18 +29,29 @@ const stop = new Set(('a an about after again all anything are as at be before c
   'conversation conversations did discuss discussed discussion do does earlier everything for found from has have how i in is it last looked me my no ' +
   'of on options or our previous recall recommendations remind right same say said search since so some still summarize summarise talk ' +
   'tell told than that the them then there these thing this those to up valid vs was we were what when where which who will ' +
-  'with would you your answer answers ask asked asking advice mentioned monday tuesday wednesday thursday friday saturday sunday ' +
+  'with would you your versus make making get getting talked talking speak spoke spoken chat chats chatted answer answers ask asked asking advice mentioned monday tuesday wednesday thursday friday saturday sunday ' +
   'at noon midnight one ago today yesterday very now longer').split(/\s+/));
-export const memoryCue = /\b(?:remind me|recall|you (?:said|told|mentioned|found|looked up|compared)|did (?:i|we|you) (?:ask|discuss|talk|say|tell|conclude)|(?:we|i) (?:shortlisted|discussed|asked)|earlier|previous|discussion|that answer|answer (?:still|about)|still (?:correct|right|valid)|since|those|the .+ (?:thing|comparison))\b/i;
+// Wording that points back to a conversation with the user. A date or a word such as "since" is not enough.
+export const memoryCue = new RegExp([
+  /\bremind me (?:what|which|when|how|of|about)\b|\brecall\b(?= (?:what|our|my|when|the))|\bthat answer\b|\banswer (?:still|about)\b|\bstill (?:correct|right|valid)\b/,
+  /\byou (?:have )?(?:(?:already|previously|just|once) )?(?:said|told|mentioned|found|looked up|compared|gave|quoted|recommended|suggested)\b/,
+  /\bdid (?:i|we|you) (?:\w+ )?(?:ask|discuss|talk|speak|chat|say|tell|conclude|mention|recommend|suggest)\b/,
+  /\bhave (?:i|we|you) (?:\w+ )?(?:asked|discussed|talked|spoken|chatted|said|told|mentioned|covered)\b/,
+  /\b(?:we|i) (?:(?:already|previously|just|last) )?(?:shortlisted|discussed|asked|talked about|compared)\b/,
+  /\bour (?:[\w'-]+ ){0,3}(?:chats?|conversations?|discussions?|comparisons?)\b|\b(?:find|show|open|list)(?: me)? (?:my|the|all) (?:[\w'-]+ ){0,3}(?:chats?|conversations?|discussions?)\b/,
+  /\bearlier\b(?! (?:than|today|this|in|that|versions?|releases?)\b)|\bdiscussion\b|\bprevious (?:answers?|chats?|conversations?|recommendations?|advice|suggestions?|questions?)\b|\bsince (?:our|we|you|the last)\b/,
+  /^\s*(?:those|summari[sz]e (?:everything|what|all))\b|\bthe .+ (?:thing|comparison)\b/,
+].map(({ source }) => source).join('|'), 'i');
+// "When did we last talk about this?" means the subject of the open conversation.
+const pointsHere = /\b(?:ask|discuss|talk|speak|spok|chat|cover|mention)\w*\b[^?.!]*\b(?:this|that|it)\b/i;
 export const singleReferent = /\b(?:still|changed|correct|valid|that answer)\b/i;
-const currentDateQuestion = /\b(?:latest|current|news|released|announced|weather)\b/i;
 const dayMs = 86_400_000;
 export const baseline = (ep: Episode) => ep.status === 'complete' && ep.answerOrigin !== 'fake' && Boolean(ep.answer);
 export const checkableBaseline = (ep: Episode) => baseline(ep) && checkable.test(ep.answer!);
 
 export function terms(text: string) {
   // Query tokens are passed to the same Porter tokenizer as the indexed messages.
-  return [...new Set((text.normalize('NFKC').toLowerCase().replace(/\brent(?:al)? pric(?:e|es|ing)\b/g, 'rent').match(/[\p{L}\p{N}]+/gu) ?? [])
+  return [...new Set((text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])
     .filter((word) => word.length > 1 && !stop.has(word) && !/^\d+$/.test(word)))].slice(0, 16);
 }
 
@@ -60,7 +76,7 @@ export function eligibleEpisodes(db: DatabaseSync, input: MemoryInput, intervals
     ORDER BY u.logical_at DESC, u.rowid DESC`).all(...bounds) as unknown as Episode[];
 }
 
-export function lexical(db: DatabaseSync, episodes: Episode[], words: string[], scoped: boolean): Ranked[] {
+export function lexical(db: DatabaseSync, episodes: Episode[], words: string[], scoped: boolean, vocabulary: Vocabulary = general): Ranked[] {
   if (!episodes.length || !words.length) return [];
   const candidates = episodes.map((episode) => ({ episode, terms: new Set<string>(), relevance: 0 }));
   const byRow = new Map<number, Ranked>();
@@ -72,19 +88,19 @@ export function lexical(db: DatabaseSync, episodes: Episode[], words: string[], 
   const lookup = db.prepare(`SELECT rowid, -bm25(messages_fts) AS rel FROM messages_fts
     WHERE messages_fts MATCH ? AND rowid IN (SELECT CAST(value AS INTEGER) FROM json_each(?))`);
   const ids = JSON.stringify([...byRow.keys()]);
-  const aliases: Record<string, string> = {
-    llm: '"large language model"', bandwidth: '"egress" OR "data transfer"',
-    costs: '"price" OR "fee"', charges: '"fee"', flat: '"apartment"',
-  };
+  // Matches on the user's own words. A synonym is weaker evidence, so three quarters of the words have to match when any of them is one.
+  const exact = new Map<Ranked, number>();
   const rankedTerms = new Set<string>();
   for (const word of words) {
     // Collapse inflection variants when Porter produces the same eligible row matches.
-    const rows = lookup.all('"' + word + '"' + (Object.hasOwn(aliases, word) ? ' OR ' + aliases[word] : ''), ids)
+    const own = new Set(lookup.all('"' + word + '"', ids).map((row) => Number(row.rowid)));
+    const rows = lookup.all([word, ...synonymsOf(word, vocabulary)].map((text) => '"' + text + '"').join(' OR '), ids)
       .sort((a, b) => Number(a.rowid) - Number(b.rowid));
     const signature = rows.map((row) => row.rowid).join(',');
-    if (signature && rankedTerms.has(signature) && rows.every((row) => {
+    if (signature && rankedTerms.has(signature) && own.size === rows.length && rows.every((row) => {
       const content = byRow.get(Number(row.rowid))!.episode;
-      return !new RegExp('\\b' + word + '\\b', 'iu').test(content.question + ' ' + (content.answer ?? ''));
+      // The index splits SQLITE_MAX_COLUMN at its underscores, so they separate words here too.
+      return !new RegExp('(?<![\\p{L}\\p{N}])' + word + '(?![\\p{L}\\p{N}])', 'iu').test(content.question + ' ' + (content.answer ?? ''));
     })) continue;
     if (signature) rankedTerms.add(signature);
     const best = new Map<Ranked, number>();
@@ -95,10 +111,11 @@ export function lexical(db: DatabaseSync, episodes: Episode[], words: string[], 
     for (const [candidate, score] of best) {
       candidate.relevance += score;
       candidate.terms.add(word);
+      if ([candidate.episode.userRow, candidate.episode.answerRow].some((row) => row !== null && own.has(row))) exact.set(candidate, (exact.get(candidate) ?? 0) + 1);
     }
   }
   const need = scoped ? 1 : Math.ceil(words.length / 2) + Number(words.length === 2);
-  return candidates.filter((entry) => entry.terms.size >= need)
+  return candidates.filter((entry) => (exact.get(entry) ?? 0) >= need || entry.terms.size >= Math.max(2, Math.ceil(words.length * 0.75)))
     .sort((a, b) => b.terms.size - a.terms.size || b.relevance - a.relevance ||
       b.episode.logicalAt.localeCompare(a.episode.logicalAt));
 }
@@ -130,17 +147,23 @@ export function nearestDays(db: DatabaseSync, input: MemoryInput, day: string | 
     }).slice(0, 3);
 }
 
+/** How many matches beyond the first ones can still be opened. */
+export const moreLimit = 20;
+
 export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
   const output: Memory = { state: 'NOT_REQUESTED', episodes: [], intervals: [], usedAlternate: false,
     nearest: [], topics: [], searched: 0, truncated: false, synthesize: false };
-  const found = (episodes: Episode[]) => {
+  const found = (episodes: Episode[], others: Episode[] = []) => {
     output.truncated = episodes.length > 6;
     output.episodes = episodes.slice(0, 6);
+    output.others = others.slice(0, 6);
+    output.more = [...episodes.slice(6), ...others.slice(6)].slice(0, moreLimit);
     output.state = output.episodes.some(checkableBaseline) ? 'FOUND_WITH_BASELINE' : 'FOUND_NO_BASELINE';
     return output;
   };
   const ambiguous = (episodes: Episode[]) => {
     output.episodes = episodes.slice(0, 4);
+    output.more = episodes.slice(4, 4 + moreLimit);
     output.state = 'AMBIGUOUS';
     return output;
   };
@@ -152,12 +175,19 @@ export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
     const date = resolve(input.text, input.now, input.tz);
     const hasCue = memoryCue.test(input.text);
     const requested = date.intervals.length || date.flags.length;
-    if (!hasCue && (!requested || currentDateQuestion.test(input.text))) return output;
+    // "Yesterday?" on its own asks for that day. "What happened on 9 November 1989?" is an ordinary question.
+    const onlyDate = date.intervals.length > 0 && !/[\p{L}\p{N}]/u.test(date.rest.replace(/\b(?:on|from|and|the|for)\b/gi, ''));
+    if (!hasCue && !onlyDate) return output;
     output.synthesize = /\b(?:summari[sz]e|synthesi[sz]e|combine)\b/i.test(input.text);
     const scope = input.noDateFilter ? [] : date.intervals;
     output.intervals = scope;
-    const words = terms(date.rest);
+    let words = terms(date.rest.replace(/^\s*(?:find|show|open|list)(?: me)?\b/i, ''));
     let episodes = eligibleEpisodes(db, input, scope);
+    const here = pointsHere.test(input.text) && !words.length && !requested && episodes.find((ep) => ep.conversationId === input.conversationId);
+    if (here) {
+      words = terms(here.question);
+      episodes = episodes.filter((ep) => ep.conversationId !== input.conversationId);
+    }
     if (!episodes.length && !input.noDateFilter && date.alternates.length) {
       output.usedAlternate = true;
       output.intervals = date.alternates;
@@ -182,7 +212,7 @@ export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
     if (date.flags.includes('sinceLast')) {
       const completed = episodes.filter((ep) => ep.status === 'complete');
       const reference = words.length
-        ? lexical(db, completed, words, false).map((hit) => hit.episode).sort((a, b) => b.logicalAt.localeCompare(a.logicalAt))
+        ? lexical(db, completed, words, false, input.vocabulary).map((hit) => hit.episode).sort((a, b) => b.logicalAt.localeCompare(a.logicalAt))
         : completed;
       const same = !words.length && reference.find((ep) => ep.conversationId === input.conversationId);
       const newest = same || reference[0];
@@ -198,7 +228,7 @@ export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
         return found([newest, ...nearby.filter((ep) => civilDay(new Date(ep.logicalAt), input.tz) === newerDay &&
           terms(ep.question).some((word) => topic.has(word)))]);
       }
-    } else if (!words.length && episodes.length) {
+    } else if (!words.length && episodes.length && !(pointsHere.test(input.text) && !requested)) {
       if (!requested && singleReferent.test(input.text)) {
         const candidates: Episode[] = [];
         for (const episode of episodes) {
@@ -210,13 +240,20 @@ export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
       return found(episodes);
     } else {
       const needsSingle = singleReferent.test(input.text);
-      const ranked = lexical(db, episodes, words, output.intervals.length > 0);
+      const ranked = lexical(db, episodes, words, output.intervals.length > 0, input.vocabulary);
       if (ranked.length) {
         if (!requested && anaphora && ranked[0].episode.conversationId === input.conversationId) return output;
         const arranged = groups(ranked, output.intervals.length > 0);
         if (needsSingle && arranged[0][0].terms.size === arranged[1]?.[0].terms.size) {
           return ambiguous(arranged.map((group) => group[0].episode));
         }
+        // Conversations that match equally well are named too. "Last" asks for the newest of them.
+        const equal = arranged.filter((group) => group[0].terms.size === arranged[0][0].terms.size);
+        if (/\blast\b/i.test(input.text) && !requested) {
+          equal.sort((a, b) => b[0].episode.logicalAt.localeCompare(a[0].episode.logicalAt));
+          arranged[0] = equal[0];
+        }
+        const others = equal.slice(1).map((group) => group[0].episode);
         const selected = arranged[0].map(({ episode }) => episode);
         if (selected.length === 1 && !needsSingle) {
           const inConversation = episodes.filter((ep) => ep.conversationId === selected[0].conversationId);
@@ -225,7 +262,7 @@ export function retrieve(db: DatabaseSync, input: MemoryInput): Memory {
             ep && terms(ep.question).some((word) => words.includes(word)));
           if (adjacent) selected.push(adjacent);
         }
-        return found(selected);
+        return found(selected, others);
       }
     }
     output.state = 'NO_CONFIDENT_MATCH';

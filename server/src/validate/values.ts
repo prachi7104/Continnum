@@ -38,7 +38,7 @@ const amount = new RegExp(`(?<![\\p{L}\\p{N}.,])([+-](?=[\\d$€£₹¥]))?(${pr
 
 const monthNames = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const month = '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?';
-const dateForm = new RegExp(`\\b(\\d{4})-(\\d{2})-(\\d{2})\\b|\\b(\\d{1,2})(?:st|nd|rd|th)? (${month})(?:,? (\\d{4}))?\\b|\\b(${month}) (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?\\b(?!\\d)|\\b(${month}) (\\d{4})\\b`, 'g');
+const dateForm = new RegExp(`\\b(\\d{4})-(\\d{2})-(\\d{2})\\b|\\b(\\d{1,2})(?:st|nd|rd|th)? (?:of )?(${month})(?:,? (\\d{4}))?\\b|\\b(${month}) (\\d{1,2})(?:st|nd|rd|th)?(?:,? (\\d{4}))?\\b(?!\\d)|\\b(${month}) (\\d{4})\\b`, 'g');
 const release = /(?<![\p{L}\p{N}.$€£₹¥,-])(v(?=\d))?(\d+(?:\.\d+){0,3})(?:\.x\b)?(-(?:alpha|beta|rc|pre|preview|canary|next|dev|nightly)[\w.-]*\w|-(?:alpha|beta|rc|pre|preview|canary|next|dev|nightly))?(\+[\w.]*\w)?(?![\p{L}\p{N}%])/giu;
 const state = /\b(?:(not|no longer|never|isn't|aren't|wasn't)\s+(?:yet |currently |generally )?)?(available|unavailable|discontinued|supported|unsupported|included|excluded|enabled|disabled)\b|\b(?:(does not|doesn't|do not|don't|no longer)\s+)?(supports?|includes?|offers?)\b/giu;
 const states: Record<string, [string, boolean]> = { available: ['available', true], unavailable: ['available', false], discontinued: ['available', false],
@@ -46,7 +46,15 @@ const states: Record<string, [string, boolean]> = { available: ['available', tru
   included: ['included', true], excluded: ['included', false], include: ['included', true], enabled: ['enabled', true], disabled: ['enabled', false] };
 export const versionHint = /\b(?:versions?|releases?|lts)\b/i;
 export const stateHint = /\b(?:availab\w*|support\w*|inclu\w*|enabled|offer\w*|status|discontinued)\b/i;
-export const dateHint = /\b(?:date|when|day|year|founded|launched|deadline)\b/i;
+export const dateHint = /\b(?:dates?|when|founded|founding|established|launch(?:ed)?|introduced|incorporated|deadline|born|birth(?:day)?)\b/i;
+/** Whether an attribute asks for a version. "Release date" asks for a date. */
+export const asksVersion = (hint: string) => versionHint.test(hint) && !dateHint.test(hint);
+const weekday = '(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,? )?';
+const dateSpan = new RegExp(`${weekday}(?:${dateForm.source})|\\bQ[1-4],? \\d{4}\\b|(?<=\\b(?:[Ii]n|[Ss]ince|[Uu]ntil|[Bb]y|[Ff]rom|[Dd]uring|[Ee]arly|[Mm]id|[Ll]ate|[Ll]ast|[Nn]ext|[Oo]f)[ -])${month}(?![\\p{L}\\p{N}])`, 'gu');
+/** Where a text states dates, so that "March" is not mistaken for a product. */
+export const dateSpans = (text: string) => Array.from(text.matchAll(dateSpan), (match) => ({ index: match.index, end: match.index + match[0].length }));
+/** One spelling for a job title, so that "chief executive" and "CEO" compare as the same words. */
+export const sameTitles = (text: string) => text.replace(/\bchief executive(?: officer)?\b/gi, 'CEO').replace(/\bchief technology officer\b/gi, 'CTO').replace(/\bchief financial officer\b/gi, 'CFO').replace(/\bchief operating officer\b/gi, 'COO');
 
 const maximum = /\b(?:up to|at most|(?:no|not) more than|less than|under|below|maximum of|cannot exceed|can't exceed)\s*$/i;
 const minimum = /\b(?:at least|more than|over|above|as low as|start(?:s|ing)? (?:at|from))\s*$/i;
@@ -84,11 +92,13 @@ export function parseValues(source: string, hint = ''): Found[] {
     if (day && (Number.isNaN(Date.parse(iso)) || new Date(iso).toISOString().slice(0, 10) !== iso)) { blocked.push([match.index, match.index + raw.length]); continue; }
     add(match.index, raw, { kind: 'date', text: iso });
   }
+  // A year alone is a date only where a date is asked for. It never equals a full date.
+  if (dateHint.test(hint)) for (const match of text.matchAll(/(?<![\p{L}\p{N}.,$€£₹-])(?:19|20)\d{2}(?![\p{L}\p{N}-]|[.,]\d)/gu)) add(match.index, match[0], { kind: 'date', text: match[0] });
   for (const match of text.matchAll(/\bQ[1-4],? \d{4}\b/g)) blocked.push([match.index, match.index + match[0].length]);
   for (const match of text.matchAll(release)) {
     const [raw, v, digits, pre = ''] = match;
     const certain = v || pre || digits.split('.').length > 2;
-    if (!certain && !versionHint.test(hint)) continue;
+    if (!certain && !asksVersion(hint)) continue;
     // A number with a currency, unit or percent sign after it is an amount.
     if (!certain && new RegExp(`^(?:${unit}|\\s?${suffix}|\\s?(?:million|billion|percent))`, 'u').test(text.slice(match.index + raw.length))) continue;
     add(match.index, raw, { kind: 'version', text: digits + pre.toLowerCase() });

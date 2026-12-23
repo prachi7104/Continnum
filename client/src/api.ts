@@ -2,10 +2,15 @@
 import { z } from 'zod';
 import { apiErrorSchema, conversationSchema, detailSchema, eventSchema, healthSchema, labSchema, type LabState, type Selection, type TurnEvent } from '../../shared/events.ts';
 
+/** The server answered and refused, so the message was not accepted. */
+export class Refused extends Error {
+  constructor(message: string, readonly code: string | null) { super(message); }
+}
+
 export async function check(response: Response) {
   if (response.ok) return response;
   const body = apiErrorSchema.safeParse(await response.json().catch(() => null));
-  throw new Error(body.success ? body.data.code + ' · ' + body.data.message : 'Request failed (' + response.status + ')');
+  throw new Refused(body.success ? body.data.code + ' · ' + body.data.message : 'Request failed (' + response.status + ')', body.success ? body.data.code : null);
 }
 
 export async function getHealth() {
@@ -46,10 +51,11 @@ export async function changeLab({ action, ...input }: LabAction) {
   }));
 }
 
-export async function streamTurn(id: string, text: string, signal: AbortSignal, onEvent: (event: TurnEvent) => void, selection?: Selection) {
+export async function streamTurn({ id, text, clientTurnId, selection }: { id: string; text: string; clientTurnId: string; selection?: Selection },
+  signal: AbortSignal, onEvent: (event: TurnEvent) => void) {
   const response = await check(await fetch('/api/conversations/' + encodeURIComponent(id) + '/turns', {
     method: 'POST', signal, headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-    body: JSON.stringify({ text, selection, clientTurnId: crypto.randomUUID(), tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+    body: JSON.stringify({ text, selection, clientTurnId, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
   }));
   if (!response.body || !response.headers.get('Content-Type')?.startsWith('text/event-stream')) throw new Error('Expected a response stream.');
   const reader = response.body.getReader();

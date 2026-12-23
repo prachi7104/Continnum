@@ -9,7 +9,7 @@ import { runTurn } from '../engine/turn.ts';
 import { readLabSample, type LabSample } from '../lab/sample.ts';
 import type { ModelProvider } from '../llm/provider.ts';
 import type { SearchProvider } from '../search/provider.ts';
-import { invalidBody, jsonBody, problem, validZone } from './http.ts';
+import { foreignRequest, invalidBody, jsonBody, problem, validZone } from './http.ts';
 import { LabGate, labRoutes } from './lab.ts';
 import { turnStream } from './sse.ts';
 
@@ -29,6 +29,10 @@ export function createApp(options: AppOptions) {
   const app = new Hono();
   const gate = new LabGate(repo);
   const labBusy = 'Timeline Lab is changing. Try again in a moment.';
+  app.use('*', async (c, next) => {
+    const refused = foreignRequest(c);
+    return refused ? problem(c, 403, 'FORBIDDEN', refused) : next();
+  });
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
     await next();

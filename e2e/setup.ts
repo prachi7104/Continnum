@@ -44,7 +44,7 @@ export default async function setup() {
   };
   const commands = [
     ['--no-warnings', '--env-file-if-exists=.env', '--import', 'tsx', '--import', './scripts/sqlite-warnings.ts', 'server/src/index.ts'],
-    ['node_modules/vite/bin/vite.js'],
+    ['node_modules/vite/bin/vite.js', '--config', 'e2e/vite.config.ts'],
     ['--no-warnings', '--import', 'tsx', '--import', './scripts/sqlite-warnings.ts', 'e2e/scripted-server.ts'],
   ];
   const errors: Error[] = [];

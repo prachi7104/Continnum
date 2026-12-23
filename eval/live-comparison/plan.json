@@ -1,0 +1,43 @@
+{
+  "note": "Proposed Phase 6C comparison check. Nothing here has been run. The earlier side of 'sqlite' was captured live in run 5a-01. The other two were written for this check and are not historical evidence.",
+  "stages": {
+    "sqlite": {
+      "question": "Is what you told me about SQLITE_MAX_COLUMN still correct?",
+      "baseline": {
+        "kind": "captured",
+        "from": "eval/results/phase-5a-live.json, stage 'fact', source E1",
+        "question": "What is the default setting for SQLITE_MAX_COLUMN across SQLite versions?",
+        "at": "2026-12-22T16:51:14.734Z",
+        "sentences": [{ "text": "The default setting for SQLITE_MAX_COLUMN is 2000.", "refs": ["E1.1"] }],
+        "sources": [{
+          "ref": "E1", "url": "https://www.sqlite.org/limits.html", "title": "Implementation Limits For SQLite", "domain": "www.sqlite.org", "domainMatch": "exact",
+          "entity": "SQLite", "query": "SQLITE MAX COLUMN default value limit",
+          "sentences": ["The default setting for SQLITE\\_MAX\\_COLUMN is 2000."],
+          "retrievedAt": "2026-12-22T16:51:17.621Z", "publishedAt": "2026-04-02T16:30:34.000Z"
+        }]
+      }
+    },
+    "supabase": {
+      "question": "Have the Supabase facts you gave me changed?",
+      "baseline": {
+        "kind": "authored",
+        "from": "Written for this check. The price is wrong on purpose. The disk size was correct on 22 December 2026.",
+        "question": "What does Supabase Pro cost and how much disk does it include?",
+        "at": "2026-12-22T09:00:00.000Z",
+        "sentences": [{ "text": "Supabase Pro costs $20 per month.", "refs": [] }, { "text": "Supabase Pro includes 8 GB of disk.", "refs": [] }],
+        "sources": []
+      }
+    },
+    "invented": {
+      "question": "Is the Veltrane Ledger price you told me still right?",
+      "baseline": {
+        "kind": "authored",
+        "from": "Written for this check. The product does not exist.",
+        "question": "How much is Veltrane Ledger Pro?",
+        "at": "2026-12-22T09:00:00.000Z",
+        "sentences": [{ "text": "Veltrane Ledger Pro costs $18 per month.", "refs": [] }],
+        "sources": []
+      }
+    }
+  }
+}

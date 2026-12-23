@@ -1,12 +1,12 @@
 // Checks one proposed value against one cited passage and reads its qualifiers from that passage only.
 import type { Side, Value } from '../../../shared/comparison.ts';
-import { boundWords, canonical, changeVerb, parseValues, readValue, relate, singular, stateHint, textTokens, versionHint, withoutPosition, type Found } from './values.ts';
-import { isEvent, isInstruction, outsidePeriod } from '../evidence/applicability.ts';
+import { asksVersion, boundWords, canonical, changeVerb, parseValues, readValue, relate, sameTitles, singular, stateHint, textTokens, withoutPosition, type Found } from './values.ts';
+import { freshnessOf, isEvent, isInstruction, outsidePeriod, type Freshness } from '../evidence/applicability.ts';
 import { relationAgreement, type Statement } from './relations.ts';
 
 export type Passage = { ref: string; text: string; title: string; entity: string | null; retrievedAt: string | null; publishedAt: string | null };
 export type Reading = { value: Value; raw: string; unit: string | null; period: string | null; variant: string | null; region: string | null;
-  offers: string[]; conditions: string[]; from: string | null; notes: string[] };
+  offers: string[]; conditions: string[]; from: string | null; freshness: Freshness; notes: string[] };
 export type Outcome = { reading: Reading } | { rejected: string };
 
 const clauseBreak = /[;\n]|[,:]\s|\.\s|\s[-–—•·|]\s|\s(?:and|but|while|whereas|or)\s|[()]/g;
@@ -42,12 +42,21 @@ const alike: Record<string, string> = { disk: 'storage', space: 'storage', ram: 
 const root = (word: string) => { const base = singular(word); return alike[base] ?? (generic.has(base) ? base : base.replace(/(?<=.{4})(?:ing|ed)$/, '')); };
 const roots = (text: string) => new Set(textTokens(text.replace(/[-_/]/g, ' ')).map(root));
 const priced = /\b(?:pric\w*|costs?|fees?|rates?|charges?|subscription)\b/i;
-const otherCharge = /\b(?:set-?up|overage|additional|extra|shipping|deposit|late|cancellation)\b/i;
+export const otherCharge = /\b(?:set-?up|overage|additional|extra|shipping|deposit|late|cancellation)\b/i;
+// Which wording states the event that a date attribute asks about.
+const happenings: [asked: RegExp, stated: RegExp][] = [
+  [/\b(?:releas|launch|ship|publi|introduc)/i, /\b(?:releas|launch|ship|publish|introduc|came out|generally available)/i],
+  [/\b(?:found|establish|incorporat)/i, /\b(?:found(?:ed|ing)|establish|incorporat|started)/i],
+  [/\b(?:born|birth)/i, /\bborn\b/i], [/\b(?:deadline|due)\b/i, /\b(?:deadline|due|closes?)\b/i], [/\b(?:acqui|purchas)/i, /\b(?:acqui|bought|purchas)/i],
+];
+// A price paid once. "Billed once a year" and anything else that recurs is excluded.
+const paidOnce = /\bone[- ](?:time|off)\b|\b(?:pay|paid|payable) once\b|\blifetime (?:licen[cs]e|access|deal|purchase)\b|\bperpetual licen[cs]e\b|\b(?:buy|purchase)\w*\b[^.;]{0,30}\boutright\b|\boutright (?:purchase|price)\b|\b(?:MSRP|RRP|(?:suggested )?retail price|purchase price)\b|\bretails? (?:for|at)\b/i;
+const recurring = /\b(?:month|year|annual|annum|week|quarter|subscri|recurring|renew)/i;
 const recency = /\b(?:latest|newest|current|most recent)\b/i;
 
 export const attributeKey = (attribute: string) => {
   const own = [...roots(attribute)].filter((word) => !generic.has(word)).sort().join(' ');
-  const family = priced.test(attribute) ? 'price' : versionHint.test(attribute) ? 'version' : stateHint.test(attribute) ? 'state' : '';
+  const family = priced.test(attribute) ? 'price' : asksVersion(attribute) ? 'version' : stateHint.test(attribute) ? 'state' : '';
   return [family, own].filter(Boolean).join(' ') || [...roots(attribute)].sort().join(' ');
 };
 /** "Uptime" at the start of a sentence is the attribute, not a product. */
@@ -57,7 +66,7 @@ export const entityKey = (entity: string) => textTokens(entity).join(' ');
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 type Mention = { label: string; index: number; end: number };
 export function mentions(text: string, names: readonly string[]): Mention[] {
-  const all = names.flatMap((label) => Array.from(text.matchAll(new RegExp('(?<![\\p{L}\\p{N}])' + escaped(canonical(label)).replace(/\s+/g, '\\s+') + '(?![\\p{L}\\p{N}])', 'giu')),
+  const all = names.flatMap((label) => Array.from(text.matchAll(new RegExp('(?<![\\p{L}\\p{N}])' + escaped(canonical(label)).replace(/\s+/g, '\\s+') + '(?![\\p{L}\\p{N}]|\\.\\d)', 'giu')),
     (match) => ({ label, index: match.index, end: match.index + match[0].length })));
   // "Acme Cloud" is not a mention of "Acme" when both are known.
   return all.filter((one) => !all.some((other) => other !== one && other.index <= one.index && other.end >= one.end && other.end - other.index > one.end - one.index))
@@ -83,11 +92,11 @@ export function nearest(text: string, at: { index: number; end: number }, all: r
 
 // Gives each table cell its row label and column heading, so a cell reads like a sentence.
 export function prose(passage: string) {
-  const [header, ...rows] = canonical(passage).split('\n').map((line) => line.trim()).filter(Boolean);
-  if (!header?.includes('|') || rows.length !== 1 || !rows[0].includes('|')) return canonical(passage);
+  const [header, ...rows] = sameTitles(canonical(passage)).split('\n').map((line) => line.trim()).filter(Boolean);
+  if (!header?.includes('|') || rows.length !== 1 || !rows[0].includes('|')) return sameTitles(canonical(passage));
   const split = (line: string) => line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim());
   const [labels, cells] = [split(header), split(rows[0])];
-  if (labels.length !== cells.length) return canonical(passage);
+  if (labels.length !== cells.length) return sameTitles(canonical(passage));
   return cells.slice(1).map((cell, index) => cells[0] + ' ' + labels[index + 1] + ' ' + cell).join('; ');
 }
 
@@ -118,6 +127,7 @@ function periodAndUnit(value: Found, tail: string, clause: string, money: boolea
   if (!period && money) {
     const label = /\b(monthly|yearly|annual|one[- ]time) (?:price|cost|fee|rate|charge|subscription)\b|\b(?:price|cost|fee) per (month|year)\b/i.exec(clause);
     if (label) period = /mo/i.test(label[1] ?? label[2]) ? 'month' : /one/i.test(label[1] ?? '') ? 'one_time' : 'year';
+    else if (paidOnce.test(clause) && !recurring.test(clause)) period = 'one_time';
     else if (parts.length) period = 'usage';
   }
   return { period, unit: money ? parts.sort().join(' + ') || null : value.unit };
@@ -125,7 +135,9 @@ function periodAndUnit(value: Found, tail: string, clause: string, money: boolea
 
 type Context = { entity: string; attribute: string; others: readonly string[]; asOf: string | null;
   // Wording around an earlier answer that may name its subject. Never used for a web source.
-  context?: string };
+  context?: string;
+  // The stored source of an earlier answer. A dated snapshot is a fair record of that time.
+  snapshots?: boolean };
 
 const relationKinds: [RegExp, (entity: string, value: string) => Statement][] = [
   [/\bacquired by\b|\bacquirer\b/i, (entity, value) => statement('acquire', value, entity)],
@@ -163,7 +175,8 @@ export function foreignNames(source: string, known: string): string[] {
     !monthLike.test(word) && !generic.has(root(word)) && (plansNamed || !new RegExp(`^(?:${tier})$`).test(word)));
 }
 
-export function observe(side: Side, passage: Passage, input: Context): Outcome {
+export function observe(side: Side, passage: Passage, context: Context): Outcome {
+  const input = { ...context, attribute: sameTitles(context.attribute) };
   const text = prose(passage.text);
   const hint = input.attribute;
   const claimed = readValue(side.value, hint);
@@ -257,12 +270,15 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
   if (at.value.kind === 'text' && relational) {
     if (relationAgreement([relational[1](entity, claimed.raw)], text) !== 'supported') return 'relation_unconfirmed';
   } else {
-    if (priced.test(attribute) && !money && at.value.kind !== 'percent' && at.value.kind !== 'text' || money && versionHint.test(attribute) ||
-      versionHint.test(attribute) && !['version', 'text'].includes(at.value.kind)) return 'attribute_value_mismatch';
+    if (priced.test(attribute) && !money && at.value.kind !== 'percent' && at.value.kind !== 'text' || money && asksVersion(attribute) ||
+      asksVersion(attribute) && !['version', 'text'].includes(at.value.kind)) return 'attribute_value_mismatch';
     const own = [...roots(attribute)].filter((word) => !generic.has(word) && !textTokens(entity).includes(word));
     const near = roots(clause);
     if (money && priced.test(attribute) && !own.length && otherCharge.test(before) && !otherCharge.test(attribute)) return 'attribute_value_mismatch';
-    if (own.length && !own.some((word) => near.has(word))) {
+    const happening = at.value.kind === 'date' ? happenings.find(([asked]) => asked.test(attribute)) : undefined;
+    if (happening) {
+      if (!happening[1].test(values.filter(({ kind }) => kind === 'date').length > 1 ? clause : text)) return 'attribute_not_in_source';
+    } else if (own.length && !own.some((word) => near.has(word)) && !(at.value.kind === 'text' && linked(text, at, own, entity))) {
       const all = roots(text);
       return own.some((word) => all.has(word)) ? 'attribute_value_mismatch' : 'attribute_not_in_source';
     }
@@ -279,13 +295,13 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
   if (at.value.kind === 'text' && denial.test(clause)) return 'negated';
   if (at.value.kind !== 'boolean' && denial.test(before.replace(boundWords, '').replace(/\b(?:no|not) (?:more|less) than\b|\bcannot exceed\b/gi, ''))) return 'negated';
   // "In 2023, Pro cost $15" was read today but describes 2023. A date is its own time, and a completed event stays true.
-  if (at.value.kind !== 'date' && !relational && (priced.test(attribute) || !isEvent(clause)) && outsidePeriod(text, at, input.asOf)) return 'not_current';
+  if (at.value.kind !== 'date' && !relational && (priced.test(attribute) || !isEvent(clause)) && outsidePeriod(text, at, input.asOf, { snapshots: input.snapshots || input.context !== undefined })) return 'not_current';
   if (passage.publishedAt && passage.retrievedAt && Date.parse(passage.retrievedAt) - Date.parse(passage.publishedAt) > 366 * 86_400_000) notes.push('published_long_ago');
   const single = values.filter(({ kind }) => kind === at.value.kind).length <= 1;
   const lead = single ? text : clause;
   let effective: string | null = null;
   for (const date of parseValues(lead).filter(({ kind }) => kind === 'date')) {
-    if (!dated.test(lead.slice(0, date.index))) continue;
+    if (at.value.kind === 'date' && date.index < at.end && date.end > at.index || !dated.test(lead.slice(0, date.index))) continue;
     if (input.asOf && date.text! > input.asOf.slice(0, date.text!.length)) return 'not_current';
     effective = date.text;
   }
@@ -316,5 +332,5 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
   const places = regions.flatMap(([pattern, name]) => { const match = pattern.exec(own); return match ? [name || match[0]] : []; });
   if (places.length > 1) notes.push('several_regions');
   return { value: at.value, raw: text.slice(at.index, at.end), ...qualified, variant, region: places.length ? [...new Set(places)].sort().join(', ') : null,
-    offers: applied, conditions: [], from: effective, notes };
+    offers: applied, conditions: [], from: effective, freshness: freshnessOf(text, at, at.value.kind === 'date' || Boolean(relational) || isEvent(clause) && !priced.test(attribute)), notes };
 }

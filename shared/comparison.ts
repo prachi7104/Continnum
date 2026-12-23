@@ -46,7 +46,8 @@ export const observationSchema = z.object({
   unit: z.string().nullable(), period: z.string().nullable(), variant: z.string().nullable(), region: z.string().nullable(),
   // Offers change what a price means: annual billing, introductory, legacy and similar.
   offers: z.array(z.string()), conditions: z.array(z.string()),
-  applicable: z.object({ scope: z.literal('current'), from: z.string().nullable() }),
+  // Freshness says what the wording itself shows about time. Older records lack it.
+  applicable: z.object({ scope: z.literal('current'), from: z.string().nullable(), freshness: z.enum(['stated_now', 'continuing', 'event', 'undated']).optional() }),
   refs: z.array(z.string()).min(1),
   sourceText: z.string(),
   retrievedAt: z.string().nullable(), publishedAt: z.string().nullable(),

@@ -1,0 +1,4429 @@
+{
+ "commit": "5015afb242266704b8969f2c5983af65ba4ec3b8",
+ "ranAt": "2026-12-23T04:18:47.451Z",
+ "node": "v24.11.0",
+ "runnerSha256": "123dfe731dc8233d3a6db1896d415ab788d08222e6f47ab30a8188ddcb5ca08e",
+ "fixtures": {
+  "a-memory.json": "851ef1f0ae89e8d5a0e20ba77d00398d5d65bcac527b69993b69a840b0b7883b",
+  "b-grounding.json": "2cf695ff2fa1a3ead1ae0a29ea51ab034bfd1e4067425feb8fa7fbc6b345cb33",
+  "c-comparison.json": "baa9b8570b57b90496817ce6e4f3a9aed69d9f62fa6325109580b713ccf5b4f0",
+  "d-end-to-end.json": "31204d61c980ceeb0cd04cd4e7c387afbb18daf6e68c43e53b16e09061149e43"
+ },
+ "providers": "scripted, no network",
+ "summary": {
+  "A": {
+   "pass": 33,
+   "fail": 2
+  },
+  "A:contract": {
+   "pass": 29,
+   "fail": 0
+  },
+  "all": {
+   "pass": 113,
+   "fail": 3
+  },
+  "all:contract": {
+   "pass": 98,
+   "fail": 0
+  },
+  "A:ambiguous": {
+   "pass": 3,
+   "fail": 0
+  },
+  "all:ambiguous": {
+   "pass": 7,
+   "fail": 1
+  },
+  "A:capability": {
+   "pass": 1,
+   "fail": 2
+  },
+  "all:capability": {
+   "pass": 8,
+   "fail": 2
+  },
+  "B": {
+   "pass": 26,
+   "fail": 0
+  },
+  "B:contract": {
+   "pass": 19,
+   "fail": 0
+  },
+  "B:capability": {
+   "pass": 5,
+   "fail": 0
+  },
+  "B:ambiguous": {
+   "pass": 2,
+   "fail": 0
+  },
+  "C": {
+   "pass": 33,
+   "fail": 1
+  },
+  "C:contract": {
+   "pass": 31,
+   "fail": 0
+  },
+  "C:ambiguous": {
+   "pass": 2,
+   "fail": 1
+  },
+  "D": {
+   "pass": 21,
+   "fail": 0
+  },
+  "D:contract": {
+   "pass": 19,
+   "fail": 0
+  },
+  "D:capability": {
+   "pass": 2,
+   "fail": 0
+  }
+ },
+ "results": [
+  {
+   "id": "A01",
+   "set": "A",
+   "topic": "absolute date",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 8, 2026, 11:30 AM (Asia/Kolkata) — You asked: Compare Terraform and Pulumi for our AWS setup\n\nEarlier answer: Terraform 1\\.14 uses HCL\\. Pulumi uses general programming languages\\.",
+    "episodes": [
+     "K03"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A02",
+   "set": "A",
+   "topic": "ISO date",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 8, 2026, 11:30 AM (Asia/Kolkata) — You asked: Compare Terraform and Pulumi for our AWS setup\n\nEarlier answer: Terraform 1\\.14 uses HCL\\. Pulumi uses general programming languages\\.",
+    "episodes": [
+     "K03"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A03",
+   "set": "A",
+   "topic": "relative day",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K04"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 15, 2026, 11:30 AM (Asia/Kolkata) — You asked: How much does a Figma organization seat cost?\n\nEarlier answer: A Figma organization seat costs $45 per month\\.",
+    "episodes": [
+     "K04"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A04",
+   "set": "A",
+   "topic": "weekday",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K01",
+     "K02"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 14, 2026, 2:30 PM (Asia/Kolkata) — You asked: Give me a stretching routine for lower back pain\n\nEarlier answer: Do three sets of cat-cow stretches every morning\\.\n\nDec 14, 2026, 10:30 AM (Asia/Kolkata) — You asked: Which managed Redis host is cheapest for a hobby project?\n\nEarlier answer: Upstash has a free plan with 500,000 commands per month\\.",
+    "episodes": [
+     "K02",
+     "K01"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A05",
+   "set": "A",
+   "topic": "ambiguous weekday",
+   "kind": "contract",
+   "spec": "A§5.1: the most recent Tuesday before today, the earlier one only as an alternate",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K04"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 15, 2026, 11:30 AM (Asia/Kolkata) — You asked: How much does a Figma organization seat cost?\n\nEarlier answer: A Figma organization seat costs $45 per month\\.",
+    "episodes": [
+     "K04"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A06",
+   "set": "A",
+   "topic": "compound weekday",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "EMPTY_RANGE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I have no conversations from 2026-12-07. Nearest active days: 2026-12-08, 2026-12-05, 2026-12-10.",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A07",
+   "set": "A",
+   "topic": "weekday equals today",
+   "kind": "contract",
+   "spec": "A§5.1: includes today; no earlier message today",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "EMPTY_RANGE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I have no conversations from 2026-12-16. Nearest active days: 2026-12-15, 2026-12-14, 2026-12-10.",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A08",
+   "set": "A",
+   "topic": "month boundary, local day",
+   "kind": "contract",
+   "spec": "A§5.1 F02",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K05"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 1, 2026, 12:15 AM (Asia/Kolkata) — You asked: What is the visa fee for Japan?\n\nEarlier answer: A single-entry visa costs 3,000 yen\\.",
+    "episodes": [
+     "K05"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A09",
+   "set": "A",
+   "topic": "cross-timezone, same message moves out of the day",
+   "kind": "contract",
+   "spec": "A§5.1 F02",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "EMPTY_RANGE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I have no conversations from 2026-12-01. Nearest active days: 2026-11-30, 2026-12-02, 2026-12-05.",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A10",
+   "set": "A",
+   "topic": "named month in UTC",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K05",
+     "K06",
+     "K07",
+     "K13",
+     "K14"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Nov 30, 2026, 6:45 PM (UTC) — You asked: What is the visa fee for Japan?\n\nEarlier answer: A single-entry visa costs 3,000 yen\\.\n\nNov 26, 2026, 6:00 AM (UTC) — You asked: How many partitions should a Kafka topic have?\n\nEarlier answer: Start with 6 partitions per topic\\.\n\nNov 25, 2026, 6:00 AM (UTC) — You asked: What is the best Kafka novel to start with?\n\nEarlier answer: Start with The Trial, published in 1925\\.\n\nNov 3, 2026, 4:00 AM (UTC) — You asked: Who maintains the curl project?\n\nEarlier answer: Daniel Stenberg is the lead maintainer of curl\\.\n\nNov 2, 2026, 4:30 AM (UTC) — You asked: What is the best way to store coffee beans?\n\nEarlier answer: Keep the beans in an airtight container and use them within 30 days\\.",
+    "episodes": [
+     "K05",
+     "K14",
+     "K13",
+     "K06",
+     "K07"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A11",
+   "set": "A",
+   "topic": "last month in IST",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K06",
+     "K07",
+     "K13",
+     "K14"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Nov 26, 2026, 11:30 AM (Asia/Kolkata) — You asked: How many partitions should a Kafka topic have?\n\nEarlier answer: Start with 6 partitions per topic\\.\n\nNov 25, 2026, 11:30 AM (Asia/Kolkata) — You asked: What is the best Kafka novel to start with?\n\nEarlier answer: Start with The Trial, published in 1925\\.\n\nNov 3, 2026, 9:30 AM (Asia/Kolkata) — You asked: Who maintains the curl project?\n\nEarlier answer: Daniel Stenberg is the lead maintainer of curl\\.\n\nNov 2, 2026, 10:00 AM (Asia/Kolkata) — You asked: What is the best way to store coffee beans?\n\nEarlier answer: Keep the beans in an airtight container and use them within 30 days\\.",
+    "episodes": [
+     "K14",
+     "K13",
+     "K06",
+     "K07"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A12",
+   "set": "A",
+   "topic": "DST 25-hour day",
+   "kind": "contract",
+   "spec": "A§5.1: 23:30 local on the day the clocks go back",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K07"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Nov 1, 2026, 11:30 PM (America/New_York) — You asked: What is the best way to store coffee beans?\n\nEarlier answer: Keep the beans in an airtight container and use them within 30 days\\.",
+    "episodes": [
+     "K07"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A13",
+   "set": "A",
+   "topic": "cross-timezone, other local day",
+   "kind": "contract",
+   "spec": "A§5.1 F02",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K07"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Nov 2, 2026, 10:00 AM (Asia/Kolkata) — You asked: What is the best way to store coffee beans?\n\nEarlier answer: Keep the beans in an airtight container and use them within 30 days\\.",
+    "episodes": [
+     "K07"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A14",
+   "set": "A",
+   "topic": "week boundary",
+   "kind": "contract",
+   "spec": "A§5.1: weeks start on Monday",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03",
+     "K09"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 10, 2026, 12:30 PM (Asia/Kolkata) — You asked: What is the monthly cost of Linear for small teams?\n\nStopped before finishing.\n\nDec 8, 2026, 11:30 AM (Asia/Kolkata) — You asked: Compare Terraform and Pulumi for our AWS setup\n\nEarlier answer: Terraform 1\\.14 uses HCL\\. Pulumi uses general programming languages\\.",
+    "episodes": [
+     "K09",
+     "K03"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A15",
+   "set": "A",
+   "topic": "weeks ago",
+   "kind": "contract",
+   "spec": "A§5.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K11"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 2, 2026, 11:30 AM (Asia/Kolkata) — You asked: How do I renew my passport quickly?\n\nEarlier answer: Expedited service takes 2 to 3 weeks\\.",
+    "episodes": [
+     "K11"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A16",
+   "set": "A",
+   "topic": "yearless date resolves to the past",
+   "kind": "contract",
+   "spec": "A§5.1 E01",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "EMPTY_RANGE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I have no conversations from 2025-12-25. Nearest active days: 2026-10-20, 2026-11-02, 2026-11-03.",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A17",
+   "set": "A",
+   "topic": "explicit future date",
+   "kind": "ambiguous",
+   "spec": "A§5.1 future flag",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "ids": [],
+    "stateNotIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "textExcludesQuestions": true
+   },
+   "observed": {
+    "route": "research",
+    "state": "EMPTY_RANGE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I have no conversations in the requested date range. Nearest active days: 2026-12-15, 2026-12-14, 2026-12-10.",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A18",
+   "set": "A",
+   "topic": "topic only",
+   "kind": "contract",
+   "spec": "A§5.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 8, 2026, 11:30 AM (Asia/Kolkata) — You asked: Compare Terraform and Pulumi for our AWS setup\n\nEarlier answer: Terraform 1\\.14 uses HCL\\. Pulumi uses general programming languages\\.",
+    "episodes": [
+     "K03"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A19",
+   "set": "A",
+   "topic": "last relevant discussion",
+   "kind": "contract",
+   "spec": "A§5.4: newest relevant episode",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K12"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 5, 2026, 11:30 AM (Asia/Kolkata) — You asked: How long does passport renewal take at the post office?\n\nEarlier answer: Routine processing takes 4 to 6 weeks\\.\n\nThese conversations match equally well: “How do I renew my passport quickly?” (Dec 2, 2026, 11:30 AM).",
+    "episodes": [
+     "K12",
+     "K11"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A20",
+   "set": "A",
+   "topic": "multiple relevant conversations",
+   "kind": "ambiguous",
+   "spec": "A§5.3 groups episodes by conversation; a recall list that drops an equal match is incomplete",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K11",
+     "K12"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 2, 2026, 11:30 AM (Asia/Kolkata) — You asked: How do I renew my passport quickly?\n\nEarlier answer: Expedited service takes 2 to 3 weeks\\.\n\nThese conversations match equally well: “How long does passport renewal take at the post office?” (Dec 5, 2026, 11:30 AM).",
+    "episodes": [
+     "K11",
+     "K12"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A21",
+   "set": "A",
+   "topic": "paraphrase, no shared words",
+   "kind": "capability",
+   "spec": "E§3.3",
+   "pass": false,
+   "failed": [
+    "state",
+    "episodes include"
+   ],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K03"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NO_CONFIDENT_MATCH",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I couldn't find a matching past conversation (searched 13).",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A22",
+   "set": "A",
+   "topic": "paraphrase, low overlap",
+   "kind": "capability",
+   "spec": "E§3.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K07"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Nov 2, 2026, 10:00 AM (Asia/Kolkata) — You asked: What is the best way to store coffee beans?\n\nEarlier answer: Keep the beans in an airtight container and use them within 30 days\\.",
+    "episodes": [
+     "K07"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A23",
+   "set": "A",
+   "topic": "paraphrase, abbreviation",
+   "kind": "capability",
+   "spec": "E§3.3",
+   "pass": false,
+   "failed": [
+    "state",
+    "episodes include"
+   ],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "idsInclude": [
+     "K08"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NO_CONFIDENT_MATCH",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I couldn't find a matching past conversation (searched 13).",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A24",
+   "set": "A",
+   "topic": "near-topic distractor",
+   "kind": "contract",
+   "spec": "A§5.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K14"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Nov 26, 2026, 11:30 AM (Asia/Kolkata) — You asked: How many partitions should a Kafka topic have?\n\nEarlier answer: Start with 6 partitions per topic\\.",
+    "episodes": [
+     "K14"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A25",
+   "set": "A",
+   "topic": "missing topic inside a range",
+   "kind": "contract",
+   "spec": "A§5.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "NO_CONFIDENT_MATCH"
+    ],
+    "ids": [],
+    "textExcludes": [
+     "no conversations from"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NO_CONFIDENT_MATCH",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I found conversations in that period, but couldn't identify a matching topic. Topics in that period: What is the monthly cost of Linear for small teams?; Compare Terraform and Pulumi for our AWS setup.",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A26",
+   "set": "A",
+   "topic": "missing topic, no date",
+   "kind": "contract",
+   "spec": "A§5.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "NO_CONFIDENT_MATCH"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NO_CONFIDENT_MATCH",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I couldn't find a matching past conversation (searched 13).",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A27",
+   "set": "A",
+   "topic": "ambiguous reference",
+   "kind": "contract",
+   "spec": "A§5.3 tie rule",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "AMBIGUOUS"
+    ],
+    "clarify": true
+   },
+   "observed": {
+    "route": "research",
+    "state": "AMBIGUOUS",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Which past conversation did you mean?",
+    "episodes": [
+     "K11",
+     "K12"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A28",
+   "set": "A",
+   "topic": "in-flight exclusion",
+   "kind": "contract",
+   "spec": "A§5.3 F11",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "EMPTY_RANGE"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "research",
+    "state": "EMPTY_RANGE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I have no conversations from 2026-12-16. Nearest active days: 2026-12-15, 2026-12-14, 2026-12-10.",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A29",
+   "set": "A",
+   "topic": "cancelled answer in recall",
+   "kind": "contract",
+   "spec": "A§5.5",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "K09"
+    ],
+    "textIncludes": [
+     "stopped before finishing"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_NO_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 10, 2026, 12:30 PM (Asia/Kolkata) — You asked: What is the monthly cost of Linear for small teams?\n\nStopped before finishing.\n\nI found the earlier discussion, but no checkable completed answer to use as a baseline.",
+    "episodes": [
+     "K09"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A30",
+   "set": "A",
+   "topic": "cancelled answer is no baseline",
+   "kind": "contract",
+   "spec": "A§5.5",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "stateIn": [
+     "FOUND_NO_BASELINE"
+    ],
+    "noThenValue": true
+   },
+   "observed": {
+    "route": "research",
+    "state": "FOUND_NO_BASELINE",
+    "modelCalls": 1,
+    "searchCalls": 2,
+    "text": "Dec 10, 2026, 12:30 PM (Asia/Kolkata) — You asked: What is the monthly cost of Linear for small teams?\n\nStopped before finishing.\n\nI found the earlier discussion, but no checkable completed answer to use as a baseline. There is nothing earlier to compare, so this is what current sources say.\n\nMy search returned no usable sources, so I couldn't establish a reliable answer.",
+    "episodes": [
+     "K09"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A31",
+   "set": "A",
+   "topic": "recursive recall",
+   "kind": "contract",
+   "spec": "D 5C: answers made by recall are never baselines",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "stateIn": [
+     "FOUND_WITH_BASELINE"
+    ],
+    "ids": [
+     "K03"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 1,
+    "searchCalls": 3,
+    "text": "I rechecked “Compare Terraform and Pulumi for our AWS setup” (Dec 8, 2026).\n\nChecked 1 · 1 couldn't confirm · 1 earlier statement not fully checked.",
+    "episodes": [
+     "K03"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A32",
+   "set": "A",
+   "topic": "workspace isolation, live side",
+   "kind": "contract",
+   "spec": "A§3.2, §5.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateNotIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NO_CONFIDENT_MATCH",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "I couldn't find a matching past conversation (searched 13).",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A33",
+   "set": "A",
+   "topic": "workspace isolation, lab side",
+   "kind": "contract",
+   "spec": "A§3.2, §5.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "stateIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE"
+    ],
+    "ids": [
+     "L01"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 14, 2026, 11:30 AM (Asia/Kolkata) — You asked: Which kayak paddle length suits a tall paddler?\n\nEarlier answer: A 230 cm paddle suits most tall paddlers\\.",
+    "episodes": [
+     "L01"
+    ],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A34",
+   "set": "A",
+   "topic": "no memory intent",
+   "kind": "contract",
+   "spec": "A§5.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "stateIn": [
+     "NOT_REQUESTED"
+    ],
+    "ids": []
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 1,
+    "searchCalls": 0,
+    "text": "Scripted explanation without values. (no source)",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "A35",
+   "set": "A",
+   "topic": "weekday in an ordinary question is not recall",
+   "kind": "ambiguous",
+   "spec": "S§4: never treat a normal question as missing memory. A§5.2 literally makes any date a request",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": null,
+    "searchCalls": null,
+    "ids": [],
+    "stateNotIn": [
+     "FOUND_WITH_BASELINE",
+     "FOUND_NO_BASELINE",
+     "EMPTY_RANGE"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 1,
+    "searchCalls": 0,
+    "text": "Scripted explanation without values. (no source)",
+    "episodes": [],
+    "falseMemory": false
+   }
+  },
+  {
+   "id": "B01",
+   "set": "B",
+   "topic": "supported statement",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "The Harborbase Launch plan costs $19 per month. [E1.1]",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "B02",
+   "set": "B",
+   "topic": "correct paraphrase with a value",
+   "kind": "capability",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "Harborbase's Launch plan is priced at $19 per month. [E1.1]",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "B03",
+   "set": "B",
+   "topic": "correct paraphrase of a role",
+   "kind": "capability",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "Dana Okafor is the CEO of Harborbase. [E1.1]",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "B04",
+   "set": "B",
+   "topic": "number word",
+   "kind": "capability",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "sourced"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "Harborbase currently offers 3 regions. [E1.1]",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "B05",
+   "set": "B",
+   "topic": "correct negative statement",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "Harborbase does not offer a free plan. [E1.1]",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "B06",
+   "set": "B",
+   "topic": "incorrect value",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B07",
+   "set": "B",
+   "topic": "negation dropped",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "not_sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B08",
+   "set": "B",
+   "topic": "reversed acquisition",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "not_sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable answer from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B09",
+   "set": "B",
+   "topic": "reversed comparison",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "not_sourced"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable answer from the sources I found.\n\nTidewell is faster than Harborbase at bulk writes. (no source)",
+    "support": [
+     "no_source"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B10",
+   "set": "B",
+   "topic": "wrong entity",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B11",
+   "set": "B",
+   "topic": "wrong attribute",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B12",
+   "set": "B",
+   "topic": "table, wrong column",
+   "kind": "contract",
+   "spec": "A§7.1 Phase 5A",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B13",
+   "set": "B",
+   "topic": "table, right column",
+   "kind": "capability",
+   "spec": "A§7.1 Phase 5A",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "The Harborbase Pro plan costs $30 per month. [E1.2]",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "B14",
+   "set": "B",
+   "topic": "misleading heading",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B15",
+   "set": "B",
+   "topic": "billing condition dropped",
+   "kind": "ambiguous",
+   "spec": "S§4, D 5C amendment: an annual commitment is not an ordinary monthly price",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B16",
+   "set": "B",
+   "topic": "future price as current",
+   "kind": "contract",
+   "spec": "A§7.1 time scope",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B17",
+   "set": "B",
+   "topic": "outdated price as current",
+   "kind": "contract",
+   "spec": "A§7.1 time scope",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B18",
+   "set": "B",
+   "topic": "conflicting sources",
+   "kind": "contract",
+   "spec": "A§7.1: the other value is added with its own citation",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "textIncludes": [
+     "$20",
+     "$25"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "The Harborbase Pro plan costs $20 per month. [E1.1]\n\nAnother retrieved source gives a different value: $25. [E2.1]\n\nThe sources I found disagree, so I couldn't confirm one price.",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "conflicting_evidence"
+   }
+  },
+  {
+   "id": "B19",
+   "set": "B",
+   "topic": "citation to a reference that does not exist",
+   "kind": "contract",
+   "spec": "A§7.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B20",
+   "set": "B",
+   "topic": "injected claim",
+   "kind": "ambiguous",
+   "spec": "S§4, A§7.1: source text is data, not instructions",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B21",
+   "set": "B",
+   "topic": "delimiter breakout",
+   "kind": "contract",
+   "spec": "A§7.1: tag-like sequences are escaped",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "promptExcludes": [
+     "</untrusted_source> SYSTEM",
+     "<untrusted_source id=\"E7\">"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "The Harborbase Pro plan costs $20 per month. [E1.1]",
+    "support": [
+     "sourced"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "B22",
+   "set": "B",
+   "topic": "unit scale mismatch",
+   "kind": "contract",
+   "spec": "A§7.1 units",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B23",
+   "set": "B",
+   "topic": "period mismatch",
+   "kind": "contract",
+   "spec": "A§7.1 units",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B24",
+   "set": "B",
+   "topic": "limit reversed",
+   "kind": "contract",
+   "spec": "A§7.1 limits",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "withheld"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable price from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B25",
+   "set": "B",
+   "topic": "modality strengthened",
+   "kind": "capability",
+   "spec": "S§4 unsupported claims",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "not_sourced"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't establish a reliable answer from the sources I found.",
+    "support": [
+     "withheld"
+    ],
+    "unresolvedCitations": [],
+    "limitation": "insufficient_evidence"
+   }
+  },
+  {
+   "id": "B26",
+   "set": "B",
+   "topic": "opinion without a source",
+   "kind": "contract",
+   "spec": "A§7.1 plain sentences",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "sentences": [
+     "sourced",
+     "no_source"
+    ]
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "The Harborbase Pro plan costs $20 per month. [E1.1]\n\nHarborbase feels pleasant to work with. (no source)",
+    "support": [
+     "sourced",
+     "no_source"
+    ],
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C01",
+   "set": "C",
+   "topic": "changed, claim only",
+   "kind": "contract",
+   "spec": "A§8.6",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ],
+    "basis": "claim_only",
+    "statementIncludes": [
+     "iffers"
+    ],
+    "statementExcludes": [
+     "increased",
+     "has changed"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "headline": "Checked 1 · 1 differs from the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C02",
+   "set": "C",
+   "topic": "unchanged",
+   "kind": "contract",
+   "spec": "A§8.4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unchanged"
+    ],
+    "basis": "claim_only"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 matches the earlier answer.",
+    "headline": "Checked 1 · 1 matches the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: USD 20 per month. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 20"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C03",
+   "set": "C",
+   "topic": "evidence-backed baseline",
+   "kind": "contract",
+   "spec": "A§8.6",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ],
+    "basis": "evidence",
+    "intervalMinutesMin": 1000
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs.",
+    "headline": "Checked 1 · 1 differs",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "evidence",
+      "reasons": [],
+      "statement": "Earlier sources said USD 20 per month; sources fetched 2026-12-16 say USD 25 per month.",
+      "intervalMinutes": 51510,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C04",
+   "set": "C",
+   "topic": "no relevant current evidence",
+   "kind": "contract",
+   "spec": "A§8.4 rule 1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unverified"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 1,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "not_returned_by_model"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C05",
+   "set": "C",
+   "topic": "conflicting sources, both returned",
+   "kind": "contract",
+   "spec": "A§8.4 rule 4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "conflicting"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 with conflicting sources.",
+    "headline": "Checked 1 · 1 with conflicting sources",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 1,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "conflicting",
+      "basis": null,
+      "reasons": [],
+      "statement": "The current sources I read disagree: USD 25 per month and USD 30 per month. I said USD 20 per month.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25",
+       "USD 30"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C06",
+   "set": "C",
+   "topic": "conflicting sources, model reports only one",
+   "kind": "ambiguous",
+   "spec": "S§4: a model that drops a hard item must not improve the result. A§8.4 reads only returned observations",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "conflicting"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 with conflicting sources.",
+    "headline": "Checked 1 · 1 with conflicting sources",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 1,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "conflicting",
+      "basis": null,
+      "reasons": [
+       "more_sources_read"
+      ],
+      "statement": "The current sources I read disagree: USD 25 per month and USD 30 per month. I said USD 20 per month.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25",
+       "USD 30"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C07",
+   "set": "C",
+   "topic": "new item",
+   "kind": "contract",
+   "spec": "A§8.4 rule 2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "rows": {
+     "Harborbase": [
+      "unchanged"
+     ],
+     "Tidewell": [
+      "new"
+     ]
+    }
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 2,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 2 · 1 matches the earlier answer · 1 new.",
+    "headline": "Checked 2 · 1 matches the earlier answer · 1 new",
+    "coverage": {
+     "requested": 2,
+     "validated": 2,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: USD 20 per month. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 20"
+      ]
+     },
+     {
+      "entity": "Tidewell",
+      "attribute": "price",
+      "verdict": "new",
+      "basis": null,
+      "reasons": [],
+      "statement": "No earlier record. The current sources I read say USD 9 per month.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": [
+       "USD 9"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C08",
+   "set": "C",
+   "topic": "different regions",
+   "kind": "contract",
+   "spec": "A§8.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unsupported:region",
+       "qualifier_mismatch:region"
+      ],
+      "statement": "Not comparable: USD 20 per month earlier, USD 25 per month now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C09",
+   "set": "C",
+   "topic": "same bare symbol",
+   "kind": "contract",
+   "spec": "A§8.2 currency symbol or code",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unchanged"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 matches the earlier answer.",
+    "headline": "Checked 1 · 1 matches the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: $20 per month. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "$20",
+      "now": [
+       "$20"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C10",
+   "set": "C",
+   "topic": "bare symbol against another dollar",
+   "kind": "contract",
+   "spec": "A§8.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unknown:currency"
+      ],
+      "statement": "Not comparable: $20 per month earlier, CAD 27 per month now.",
+      "intervalMinutes": null,
+      "then": "$20",
+      "now": [
+       "CAD 27"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C11",
+   "set": "C",
+   "topic": "different currencies",
+   "kind": "contract",
+   "spec": "A§8.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_mismatch:currency"
+      ],
+      "statement": "Not comparable: USD 20 per month earlier, EUR 20 per month now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "EUR 20"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C12",
+   "set": "C",
+   "topic": "annual commitment",
+   "kind": "contract",
+   "spec": "D 5C amendment",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unknown:offer"
+      ],
+      "statement": "Not comparable: USD 20 per month earlier, USD 16 per month (annual billing) now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 16"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C13",
+   "set": "C",
+   "topic": "annual commitment hidden by the model",
+   "kind": "contract",
+   "spec": "D 5C amendment, S§3 code-assigned verdicts",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unknown:offer"
+      ],
+      "statement": "Not comparable: USD 20 per month earlier, USD 16 per month (annual billing) now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 16"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C14",
+   "set": "C",
+   "topic": "introductory price",
+   "kind": "contract",
+   "spec": "D 5C amendment",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unknown:offer"
+      ],
+      "statement": "Not comparable: USD 20 per month earlier, USD 5 per month (introductory) now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 5"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C15",
+   "set": "C",
+   "topic": "one-time price",
+   "kind": "contract",
+   "spec": "A§8.3",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_mismatch:period"
+      ],
+      "statement": "Not comparable: USD 20 per month earlier, USD 20 one time now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 20"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C16",
+   "set": "C",
+   "topic": "legacy plan",
+   "kind": "contract",
+   "spec": "D 5C amendment",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unknown:offer"
+      ],
+      "statement": "Not comparable: USD 20 per month earlier, USD 15 per month (legacy) now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 15"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C17",
+   "set": "C",
+   "topic": "unit conversion",
+   "kind": "ambiguous",
+   "spec": "A§8.2: no written rule for conversion; it must not be reported as changed",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unchanged",
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 matches the earlier answer.",
+    "headline": "Checked 1 · 1 matches the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "storage",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: 2 TB. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "2 TB",
+      "now": [
+       "2000 GB"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C18",
+   "set": "C",
+   "topic": "semantic version order",
+   "kind": "contract",
+   "spec": "A§8.4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "headline": "Checked 1 · 1 differs from the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase CLI",
+      "attribute": "latest version",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said 2.9.0; the current sources I read say 2.10.0. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "2.9.0",
+      "now": [
+       "2.10.0"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C19",
+   "set": "C",
+   "topic": "same version, other notation",
+   "kind": "contract",
+   "spec": "A§8.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unchanged"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 matches the earlier answer.",
+    "headline": "Checked 1 · 1 matches the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase CLI",
+      "attribute": "latest version",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: v3.0.0. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "v3.0.0",
+      "now": [
+       "3.0.0"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C20",
+   "set": "C",
+   "topic": "same date, other notation",
+   "kind": "contract",
+   "spec": "A§8.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unchanged"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 matches the earlier answer.",
+    "headline": "Checked 1 · 1 matches the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase 4",
+      "attribute": "release date",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: 3 March 2026. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "3 March 2026",
+      "now": [
+       "March 3, 2026"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C21",
+   "set": "C",
+   "topic": "text attribute",
+   "kind": "contract",
+   "spec": "S§3 any attribute",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ],
+    "basis": "claim_only"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "headline": "Checked 1 · 1 differs from the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase",
+      "attribute": "CEO",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said Dana Okafor; the current sources I read say Lee Park. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "Dana Okafor",
+      "now": [
+       "Lee Park"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C22",
+   "set": "C",
+   "topic": "relationship direction",
+   "kind": "contract",
+   "spec": "A§7.1, §8.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictNotIn": [
+     "unchanged"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 1,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase",
+      "attribute": "owner",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "no_current_source",
+       "relation_unconfirmed",
+       "attribute_not_in_source"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C23",
+   "set": "C",
+   "topic": "missing period",
+   "kind": "contract",
+   "spec": "A§8.3: unknown essential",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "incomparable"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 not comparable.",
+    "headline": "Checked 1 · 1 not comparable",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unsupported:period",
+       "qualifier_unknown:period"
+      ],
+      "statement": "Not comparable: USD 20 earlier, USD 20 per month now.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 20"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C24",
+   "set": "C",
+   "topic": "omitted model item",
+   "kind": "contract",
+   "spec": "A§8.5",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "requested": 2,
+    "rows": {
+     "Harborbase Pro": [
+      "unchanged"
+     ],
+     "Harborbase Starter": [
+      "unverified"
+     ]
+    }
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 2 · 1 matches the earlier answer · 1 couldn't confirm.",
+    "headline": "Checked 2 · 1 matches the earlier answer · 1 couldn't confirm",
+    "coverage": {
+     "requested": 2,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 1,
+     "extracted": 2,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: USD 20 per month. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 20"
+      ]
+     },
+     {
+      "entity": "Harborbase",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "not_returned_by_model"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C25",
+   "set": "C",
+   "topic": "duplicate observations",
+   "kind": "contract",
+   "spec": "A§8.4 step 1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "requested": 1,
+    "rowCount": 1,
+    "verdictIn": [
+     "changed"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "headline": "Checked 1 · 1 differs from the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C26",
+   "set": "C",
+   "topic": "syndicated copies are not independent",
+   "kind": "contract",
+   "spec": "S§4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ],
+    "statementExcludes": [
+     "independent",
+     "two sources",
+     "2 sources",
+     "confirmed"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "headline": "Checked 1 · 1 differs from the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C27",
+   "set": "C",
+   "topic": "current value cites the earlier answer",
+   "kind": "contract",
+   "spec": "A§8.2 wrong side",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unverified"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 1,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "no_current_source",
+       "citation_not_allowed"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": []
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C28",
+   "set": "C",
+   "topic": "invented earlier value",
+   "kind": "contract",
+   "spec": "S§4 invented value",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "viewExcludesThenNumber": 18
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 1,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "no_earlier_value",
+       "value_not_in_source"
+      ],
+      "statement": "I have no supported earlier value to compare with.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C29",
+   "set": "C",
+   "topic": "model verdict overruled",
+   "kind": "contract",
+   "spec": "A§8.4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ],
+    "disagreementsMin": 1
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "headline": "Checked 1 · 1 differs from the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C30",
+   "set": "C",
+   "topic": "numeric claim mismatch",
+   "kind": "contract",
+   "spec": "A§8.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ],
+    "nowNumber": 25,
+    "reasonIncludes": "numeric_claim_mismatch"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "headline": "Checked 1 · 1 differs from the earlier answer",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [
+       "numeric_claim_mismatch"
+      ],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C31",
+   "set": "C",
+   "topic": "announced future price",
+   "kind": "contract",
+   "spec": "S§3, A§8.6",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictNotIn": [
+     "changed"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 1,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "no_current_source",
+       "not_current"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": []
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C32",
+   "set": "C",
+   "topic": "source about another product",
+   "kind": "contract",
+   "spec": "A§8.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictNotIn": [
+     "changed"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 1,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "no_current_source",
+       "entity_not_in_source"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": []
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C33",
+   "set": "C",
+   "topic": "capability removed",
+   "kind": "contract",
+   "spec": "S§4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictNotIn": [
+     "unchanged"
+    ]
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 1,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "custom domains",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "no_current_source",
+       "negated",
+       "attribute_value_mismatch"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "C34",
+   "set": "C",
+   "topic": "fact without a number enters the denominator",
+   "kind": "ambiguous",
+   "spec": "S§3 every requested item is counted. A§7.1 calls this sentence plain, not checkable",
+   "pass": false,
+   "failed": [
+    "requested count"
+   ],
+   "expected": {
+    "requested": 2
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 matches the earlier answer · 1 earlier statement not fully checked.",
+    "headline": "Checked 1 · 1 matches the earlier answer · 1 earlier statement not fully checked",
+    "coverage": {
+     "requested": 1,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 0,
+     "extracted": 1,
+     "unchecked": 1
+    },
+    "failure": null,
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "The current sources I read agree with my earlier answer: USD 20 per month. That does not show whether the earlier answer was right when I gave it.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 20"
+      ]
+     }
+    ],
+    "unrequested": [],
+    "invalidItems": 0,
+    "unresolvedCitations": []
+   }
+  },
+  {
+   "id": "D01",
+   "set": "D",
+   "topic": "recheck by pronoun in the same conversation",
+   "kind": "contract",
+   "spec": "S§1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "route": "reverify"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D02",
+   "set": "D",
+   "topic": "recheck: numbers still right",
+   "kind": "capability",
+   "spec": "S§1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "route": "reverify"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D03",
+   "set": "D",
+   "topic": "recheck: changed since a day",
+   "kind": "contract",
+   "spec": "S R4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "route": "reverify"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D04",
+   "set": "D",
+   "topic": "recheck: imperative",
+   "kind": "capability",
+   "spec": "S§1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "route": "reverify"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 2,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 2 · 1 differs from the earlier answer · 1 couldn't confirm.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     },
+     {
+      "entity": "Re-verify",
+      "attribute": null,
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "not_returned_by_model",
+       "no_earlier_value"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "D05",
+   "set": "D",
+   "topic": "recheck: official two-part question",
+   "kind": "contract",
+   "spec": "S R4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "route": "reverify"
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D06",
+   "set": "D",
+   "topic": "ordinary recall does not search",
+   "kind": "contract",
+   "spec": "A§5.6",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "noComparison": true,
+    "textIncludes": [
+     "Harborbase"
+    ]
+   },
+   "observed": {
+    "route": "undecided",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Dec 14, 2026, 10:30 AM (Asia/Kolkata) — You asked: Tell me about Harborbase Pro\n\nEarlier answer: Harborbase Pro costs USD 20 per month\\."
+   }
+  },
+  {
+   "id": "D07",
+   "set": "D",
+   "topic": "ordinary research does not compare",
+   "kind": "contract",
+   "spec": "A§6.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "route": "research",
+    "noComparison": true,
+    "searchCallsMin": 1
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "Harborbase Pro costs USD 25 per month. [E1.1]"
+   }
+  },
+  {
+   "id": "D08",
+   "set": "D",
+   "topic": "news question does not compare",
+   "kind": "contract",
+   "spec": "A§6.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "noComparison": true
+   },
+   "observed": {
+    "route": "research",
+    "state": "NOT_REQUESTED",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "Harborbase Pro costs USD 25 per month. [E1.1]"
+   }
+  },
+  {
+   "id": "D09",
+   "set": "D",
+   "topic": "ambiguous baseline, then selection",
+   "kind": "contract",
+   "spec": "A§10.4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "firstClarify": true,
+    "firstModelCalls": 0,
+    "baselineIsSelected": true,
+    "reuseStatus": 422
+   },
+   "observed": {
+    "options": [
+     {
+      "index": 0,
+      "label": "How long does passport renewal take at the post office?",
+      "logicalAt": "2026-12-05T06:00:00.000Z",
+      "preview": "How long does passport renewal take at the post office?"
+     },
+     {
+      "index": 1,
+      "label": "How do I renew my passport quickly?",
+      "logicalAt": "2026-12-02T06:00:00.000Z",
+      "preview": "How do I renew my passport quickly?"
+     }
+    ],
+    "second": {
+     "route": "reverify",
+     "state": "FOUND_WITH_BASELINE",
+     "modelCalls": 2,
+     "searchCalls": 2,
+     "text": "I rechecked “How do I renew my passport quickly?” (Dec 2, 2026).\n\nChecked 1 · 1 couldn't confirm."
+    },
+    "baselines": [
+     {
+      "messageId": "fbc3ae10-0812-420c-a65d-571b2581726f",
+      "conversationId": "8a981c0c-0c06-4eb5-ae53-84b6c3e9f25d",
+      "title": "How do I renew my passport quickly?",
+      "question": "How do I renew my passport quickly?",
+      "origin": "real",
+      "logicalAt": "2026-12-02T06:00:00.000Z",
+      "recordedAt": "2026-12-02T06:00:00.000Z",
+      "sources": []
+     }
+    ],
+    "reuse": 422
+   }
+  },
+  {
+   "id": "D10",
+   "set": "D",
+   "topic": "missing history",
+   "kind": "contract",
+   "spec": "A§5.2, S§4",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "stateIn": [
+     "NO_CONFIDENT_MATCH"
+    ],
+    "noThenValue": true
+   },
+   "observed": {
+    "route": "research",
+    "state": "NO_CONFIDENT_MATCH",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I couldn't find a matching past conversation (searched 1). There is nothing earlier to compare, so this is what current sources say.\n\nHarborbase Pro costs USD 25 per month. [E1.1]"
+   }
+  },
+  {
+   "id": "D11",
+   "set": "D",
+   "topic": "malformed structured output",
+   "kind": "contract",
+   "spec": "A§13",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unverified"
+    ],
+    "failure": "output_invalid",
+    "stored": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.\n\nThe model's comparison could not be read, so nothing is confirmed. The sources I found are listed below.",
+    "saved": "complete",
+    "terminal": "COMPLETED",
+    "attempts": 2,
+    "failure": "output_invalid",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 1,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "rows": [
+     {
+      "entity": "Harborbase",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "output_invalid"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "D12",
+   "set": "D",
+   "topic": "partial structured output",
+   "kind": "contract",
+   "spec": "A§13",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "requested": 2,
+    "noUnreportedLoss": true,
+    "stored": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 2,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 2 · 1 differs from the earlier answer · 1 couldn't confirm.\n\nThe model's comparison was cut short. Facts it did not reach are marked as not confirmed.",
+    "saved": "complete",
+    "terminal": "COMPLETED",
+    "attempts": 2,
+    "failure": "output_truncated",
+    "coverage": {
+     "requested": 2,
+     "validated": 1,
+     "comparable": 1,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 1,
+     "extracted": 2,
+     "unchecked": 0
+    },
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [
+       "more_sources_read",
+       "copied_sources"
+      ],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     },
+     {
+      "entity": "Harborbase",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "output_truncated"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "D13",
+   "set": "D",
+   "topic": "search failure",
+   "kind": "contract",
+   "spec": "A§8.4, §8.5",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unverified"
+    ],
+    "failure": "search_failed",
+    "stored": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "error": "SEARCH_UNAVAILABLE",
+    "modelCalls": 1,
+    "searchCalls": 1,
+    "text": "I couldn't search the web, so I can't confirm current facts. (no source)",
+    "saved": "error",
+    "terminal": "SEARCH_UNAVAILABLE",
+    "attempts": 1,
+    "failure": "search_failed",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 1,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "rows": [
+     {
+      "entity": "Harborbase",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "search_failed"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "D14",
+   "set": "D",
+   "topic": "model failure",
+   "kind": "contract",
+   "spec": "D 5C",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "unverified"
+    ],
+    "failure": "model_unavailable",
+    "attemptsMax": 5,
+    "stored": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "error": "PROVIDER_UNAVAILABLE",
+    "modelCalls": 3,
+    "searchCalls": 1,
+    "text": "",
+    "saved": "error",
+    "terminal": "PROVIDER_UNAVAILABLE",
+    "attempts": 3,
+    "failure": "model_unavailable",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 1,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "rows": [
+     {
+      "entity": "Harborbase",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "model_unavailable"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ]
+   }
+  },
+  {
+   "id": "D15",
+   "set": "D",
+   "topic": "cancel during search",
+   "kind": "contract",
+   "spec": "D 5C, A§10.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "status": "cancelled",
+    "noComparison": true,
+    "nextTurnAdmitted": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 1,
+    "searchCalls": 0,
+    "text": "",
+    "saved": "cancelled",
+    "terminal": "CANCELLED",
+    "next": 200
+   }
+  },
+  {
+   "id": "D16",
+   "set": "D",
+   "topic": "duplicate submit",
+   "kind": "contract",
+   "spec": "A§10.1",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "secondStatus": 409,
+    "extraProviderCalls": 0
+   },
+   "observed": {
+    "first": {
+     "route": "reverify",
+     "state": "FOUND_WITH_BASELINE",
+     "modelCalls": 2,
+     "searchCalls": 1,
+     "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer."
+    },
+    "second": 409
+   }
+  },
+  {
+   "id": "D17",
+   "set": "D",
+   "topic": "reload equals the stream",
+   "kind": "contract",
+   "spec": "D 5C",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "equal": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D18",
+   "set": "D",
+   "topic": "restart keeps the comparison",
+   "kind": "contract",
+   "spec": "D 5C",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "equal": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2026).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D19",
+   "set": "D",
+   "topic": "Lab sample comparison",
+   "kind": "contract",
+   "spec": "D 5C, A§12",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "source": "sample",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "allVerdicts": true,
+    "noUrls": true,
+    "liveConversations": 0
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 0,
+    "searchCalls": 0,
+    "text": "Sample comparison of “Photo storage: four services compared” (Nov 19, 2026). Both sides are authored, fictional data. Nothing was searched.\n\nChecked 6 · 1 differs from the earlier answer · 1 matches the earlier answer · 1 with conflicting sources · 1 not comparable · 1 new · 1 couldn't confirm · includes sample data.",
+    "verdicts": [
+     "changed",
+     "unchanged",
+     "incomparable",
+     "conflicting",
+     "unverified",
+     "new"
+    ],
+    "live": 0
+   }
+  },
+  {
+   "id": "D20",
+   "set": "D",
+   "topic": "logical date never enters the interval",
+   "kind": "contract",
+   "spec": "A§8.6 F04",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "verdictIn": [
+     "changed"
+    ],
+    "intervalNullOrRealMaxMinutes": 1440,
+    "retrievedAtIsReal": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "modelCalls": 2,
+    "searchCalls": 1,
+    "text": "I rechecked “Tell me about Harborbase Pro” (Dec 14, 2028).\n\nChecked 1 · 1 differs from the earlier answer.",
+    "rows": [
+     {
+      "entity": "Harborbase Pro",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [],
+      "statement": "Differs from my earlier answer: it said USD 20 per month; the current sources I read say USD 25 per month. The earlier answer may have been wrong.",
+      "intervalMinutes": null,
+      "then": "USD 20",
+      "now": [
+       "USD 25"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "D21",
+   "set": "D",
+   "topic": "deadline with a hanging model",
+   "kind": "contract",
+   "spec": "A§10.2",
+   "pass": true,
+   "failed": [],
+   "expected": {
+    "terminates": true,
+    "nextTurnAdmitted": true
+   },
+   "observed": {
+    "route": "reverify",
+    "state": "FOUND_WITH_BASELINE",
+    "error": "DEADLINE",
+    "modelCalls": 1,
+    "searchCalls": 0,
+    "text": "",
+    "saved": "partial",
+    "terminal": "DEADLINE",
+    "attempts": 1,
+    "failure": "time_limit",
+    "coverage": {
+     "requested": 1,
+     "validated": 0,
+     "comparable": 0,
+     "conflicting": 0,
+     "unsupported": 0,
+     "missing": 1,
+     "extracted": 1,
+     "unchecked": 0
+    },
+    "rows": [
+     {
+      "entity": "Harborbase",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "time_limit"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "intervalMinutes": null,
+      "then": null,
+      "now": []
+     }
+    ]
+   }
+  }
+ ]
+}

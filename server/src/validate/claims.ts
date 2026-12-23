@@ -5,7 +5,8 @@ import { checkable, isDisagreement } from '../evidence/release.ts';
 import { sentenceSegmenter } from '../evidence/sources.ts';
 import { mentions, nearest, observe, type Passage } from './observe.ts';
 import { statements } from './relations.ts';
-import { canonical, parseValues, stateHint, versionHint, withoutPosition } from './values.ts';
+import { isEvent } from '../evidence/applicability.ts';
+import { canonical, dateSpans, parseValues, stateHint, versionHint, withoutPosition } from './values.ts';
 
 export type HistoricalEvidence = { ref: string; title: string; url?: string; domain?: string; entity: string; sentences: string[]; retrievedAt: string; publishedAt: string | null; origin: string };
 export type HistoricalAnswer = {
@@ -34,13 +35,14 @@ export function ineligible(answer: HistoricalAnswer): string | undefined {
 
 function names(text: string, known: readonly string[]) {
   const stated = mentions(text, known);
+  const dates = dateSpans(text);
   const guessed = Array.from(text.matchAll(/(?<![\p{L}\p{N}])\p{Lu}[\p{L}\p{N}]*(?:[.-][\p{L}\p{N}]+)*(?:\s(?:\p{Lu}[\p{L}\p{N}]*|\d+(?=\s\p{Ll})))*/gu), (match) => {
     let label = match[0];
     let index = match.index;
     while (notName.has(label.split(' ')[0])) { const first = label.split(' ')[0].length + 1; label = label.slice(first); index += first; if (!label) break; }
     while (tiers.test(label)) label = label.replace(tiers, '');
     return { label, index, end: index + label.length };
-  }).filter(({ label, index, end }) => label.length > 1 && !stated.some((item) => index < item.end && end > item.index));
+  }).filter(({ label, index, end }) => label.length > 1 && !stated.some((item) => index < item.end && end > item.index) && !dates.some((item) => index < item.end && end > item.index));
   return [...stated, ...guessed].sort((a, b) => a.index - b.index);
 }
 
@@ -48,8 +50,10 @@ function valuesIn(text: string, known: readonly string[]) {
   const hint = [versionHint, stateHint].flatMap((pattern) => pattern.exec(text)?.[0] ?? []).join(' ');
   const all = parseValues(text, hint);
   const strong = all.filter(({ kind }) => ['money', 'percent', 'quantity', 'version'].includes(kind));
+  // "Acme 4 was released on 3 March 2026" and "Acme was founded in 2011" are about the date, not about the number.
+  const happened = strong.length || !isEvent(text) ? [] : parseValues(text, 'date').filter(({ kind }) => kind === 'date');
   // A year or a bare count is only the point of a sentence that states nothing more specific.
-  const chosen = strong.length ? strong : all.some(({ kind }) => kind === 'number') ? all.filter(({ kind }) => kind === 'number') : all;
+  const chosen = strong.length ? strong : happened.length ? happened : all.some(({ kind }) => kind === 'number') ? all.filter(({ kind }) => kind === 'number') : all;
   const found = names(text, known);
   // "SSO is available on Hostly" is about the product being checked, not only the feature.
   const products = mentions(text, known);
@@ -60,6 +64,8 @@ export const asSide = (value: Value, cites: string[]): Side => ({ value: value.r
   variant: null, region: null, conditions: [], cites });
 const attributeOf = (value: Value | undefined) => value?.kind === 'money' ? 'price' : value?.kind === 'version' ? 'version' : null;
 export { attributeOf };
+/** What happened on a date, as an attribute that the checks understand. */
+const eventOf = (text: string) => /\b(?:founded|established|incorporated)\b/i.test(text) ? 'founding date' : /\bborn\b/i.test(text) ? 'birth date' : 'release date';
 
 /** Names that a text states or appears to state, in reading order. */
 export const namesIn = (text: string, known: readonly string[] = []) => names(canonical(text), known).map(({ label }) => label);
@@ -120,10 +126,10 @@ export function extractClaims(answers: readonly HistoricalAnswer[], known: reado
       // Standing describes the best-supported value, so a citation about something else does not raise it.
       const standings = values.map(({ entity, value }): Claim['standing'] => {
         if (!entity) return 'incomplete';
-        const input = { entity, attribute: attributeOf(value) ?? value.unit ?? '', others, asOf: null, context: before };
+        const input = { entity, attribute: attributeOf(value) ?? value.unit ?? (value.kind === 'date' ? eventOf(text) : ''), others, asOf: null, context: before };
         const said = observe(asSide(value, [id]), passage, input);
         if ('rejected' in said) return 'incomplete';
-        const source = evidence.map((item) => observe(asSide(value, [item.ref]), item, { ...input, asOf: item.retrievedAt, context: undefined })).find((item) => 'reading' in item);
+        const source = evidence.map((item) => observe(asSide(value, [item.ref]), item, { ...input, asOf: item.retrievedAt, context: undefined, snapshots: true })).find((item) => 'reading' in item);
         if (!source) return 'statement';
         return value.kind === 'money' && (!said.reading.period || !said.reading.value.currency) ? 'evidence_backed' : 'comparable_observation';
       });

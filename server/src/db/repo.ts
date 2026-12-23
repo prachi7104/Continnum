@@ -4,7 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LabRuleError, localDate, zonedInstant, type LabAnchor, type LabStore, type WallClock, type Workspace } from '../clock.ts';
-import { migrate } from './migrate.ts';
+import { backUp, ownFolder } from './files.ts';
+import { migrate, outdated } from './migrate.ts';
 import { comparisonViewSchema, type ComparisonView } from '../../../shared/comparison.ts';
 import { clarificationSchema, type Clarification, type EvidenceSource, type Selection } from '../../../shared/events.ts';
 import { webUrl } from '../../../shared/url.ts';
@@ -36,16 +37,22 @@ export class Repo implements LabStore {
   private readonly db: DatabaseSync;
   private readonly origin: Origin;
   private readonly wall: WallClock;
+  private readonly release: () => void;
   constructor(dir: string, fakeMode: boolean, wall: WallClock) {
     mkdirSync(dir, { recursive: true });
     this.origin = fakeMode ? 'fake' : 'real';
     this.wall = wall;
-    this.db = new DatabaseSync(join(dir, fakeMode ? 'continuum-fake.db' : 'continuum.db'));
+    // Startup marks unfinished turns as interrupted, so it must never run while another process is answering.
+    this.release = ownFolder(dir);
+    const path = join(dir, fakeMode ? 'continuum-fake.db' : 'continuum.db');
+    try { this.db = new DatabaseSync(path); } catch (error) { this.release(); throw error; }
     try {
       this.db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
       if (this.db.prepare('PRAGMA foreign_keys').get()?.foreign_keys !== 1) {
         throw new Error('SQLite foreign keys unavailable');
       }
+      const old = outdated(this.db);
+      if (old) console.log('Backed up the database to ' + backUp(this.db, path, old, wall.nowIso()));
       this.write(() => {
         migrate(this.db);
         if (!fakeMode) {
@@ -62,7 +69,7 @@ export class Repo implements LabStore {
         this.db.exec("UPDATE attempts SET outcome='INTERRUPTED' WHERE outcome IS NULL;");
       });
     } catch (error) {
-      this.db.close();
+      this.close();
       throw error;
     }
   }
@@ -79,7 +86,7 @@ export class Repo implements LabStore {
     }
   }
 
-  close() { this.db.close(); }
+  close() { try { this.db.close(); } finally { this.release(); } }
 
   create(workspace: Workspace, now: string): string {
     const id = randomUUID();

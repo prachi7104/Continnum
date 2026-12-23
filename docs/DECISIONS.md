@@ -72,3 +72,15 @@ The Phase 5B evaluation already used this rule, so no earlier result changes.
 - `shared/url.ts` is the only rule for web addresses. It refuses private and single-label hosts. Old stored addresses that fail it are shown without a link.
 - Earlier statements without a recognised value are listed as not checked. They are not rows, because no result for them would be possible.
 - Post-correction results are stored in `reviews/phase-6a/`. The audit directory is never changed.
+
+## Phase 6B
+
+- A date alone no longer searches memory. The question has to refer to an earlier conversation, or be only a date.
+- The aliases written for the frozen cases are gone. A short list of everyday synonyms replaces them. With a synonym, three quarters of the words have to match. Embeddings are deferred, because the measurements do not justify a second model yet.
+- A dated statement is current only during the period it names, plus one day for time zones. This replaces the Phase 6A rule, which accepted anything from the same year or the last six months. "Last updated" dates describe the page, so they keep the old rule.
+- A different price is not called a change when only one side states its region or conditions.
+- A page that repeats another one keeps its reference and is marked. Observations are never merged because their pages look alike.
+- One process owns a data folder. It holds an exclusive SQLite lock on `continuum.lock`, which the operating system releases when the process ends. No process IDs or timestamps are used, so there is nothing stale to clean up.
+- An older database is copied and checked before a migration. Copies are never overwritten or deleted automatically.
+- The API answers only to local host names. Changes need an `Origin` that equals `Host`, so the Vite proxy passes `Host` on unchanged. Tools that send no `Origin` still work.
+- After an unclear failure, a message is sent again with the same turn ID. The server then stores it once.

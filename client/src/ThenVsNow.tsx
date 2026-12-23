@@ -12,6 +12,7 @@ const reasons: Record<string, string> = {
   citation_not_allowed: 'A citation pointed to the wrong place and was ignored.', value_not_in_source: 'The cited source does not state the proposed value.', entity_not_in_source: 'The cited source does not name this subject.',
   entity_value_mismatch: 'The cited value belongs to another subject.', attribute_value_mismatch: 'The cited value describes something else.', attribute_not_in_source: 'The cited source does not mention this attribute.',
   instruction_in_source: 'The cited text tells the reader what to say, so it was not used as a fact.', ambiguous_earlier_value: 'It is unclear which earlier value this belongs to.',
+  copied_sources: 'Some of these pages repeat the same text, so they count as one source.',
   more_sources_read: 'Includes other pages that I retrieved and the model did not cite.', published_long_ago: 'A cited page was published more than a year before it was fetched.',
   negated: 'The cited source denies it.', not_current: 'The cited source describes a past or future value.', recency_not_stated: 'The source does not say this is the latest.',
   relation_unconfirmed: 'The relationship could not be confirmed from the wording.', ambiguous_list: 'The source lists values without making clear which is which.',
@@ -42,7 +43,8 @@ function Current({ item, evidence, view, formats }: { item: Observation; evidenc
       const sample = view.sampleSources.find((entry) => entry.ref === name);
       return <span className="then-now-source" key={ref}>{ref} · {source ? <SourceLink url={source.url}>{source.title}</SourceLink> : sample ? sample.title + ' (not a web page)' : 'source'}</span>;
     })}
-    <span className="detail">“{item.sourceText}” {item.retrievedAt ? 'Fetched ' + formats.real(item.retrievedAt) : 'Authored sample, never retrieved'}{item.publishedAt && ' · published ' + formats.real(item.publishedAt)}</span>
+    <span className="detail">“{item.sourceText}” {item.retrievedAt ? 'Fetched ' + formats.real(item.retrievedAt) : 'Authored sample, never retrieved'}{item.publishedAt ? ' · published ' + formats.real(item.publishedAt) : item.retrievedAt && ' · publication date unknown'}
+      {item.retrievedAt && item.applicable.freshness === 'undated' && '. The page does not say when this was true.'}</span>
   </li>;
 }
 
