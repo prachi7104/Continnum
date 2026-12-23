@@ -1,6 +1,7 @@
 // Validates the event and request contracts on both sides of the connection.
 import { z } from 'zod';
 import { comparisonViewSchema } from './comparison.ts';
+import { webUrlSchema } from './url.ts';
 
 export const workspaceSchema = z.enum(['live', 'lab']);
 export const routeSchema = z.enum(['chat_plain', 'research', 'undecided', 'recall_synth', 'reverify']);
@@ -33,7 +34,8 @@ export const clarificationSchema = z.object({
 });
 export type Clarification = z.infer<typeof clarificationSchema>;
 export const evidenceSchema = z.object({
-  ref: z.string().regex(/^E[1-9]\d*$/), url: z.httpUrl(), title: z.string(), domain: z.string(),
+  ref: z.string().regex(/^E[1-9]\d*$/), // An address that cannot be linked is sent empty, so an old row never stops a conversation from opening.
+  url: webUrlSchema.or(z.literal('')), title: z.string(), domain: z.string(),
   domainMatch: z.enum(['exact', 'none']), entity: z.string(), retrievedAt: z.iso.datetime(),
   publishedAt: z.iso.datetime().nullable(), sentences: z.array(z.string()),
 });

@@ -1,0 +1,198 @@
+{
+ "note": "Offline replay of captured results from live run 5a-01. The comparison proposals are written by hand in place of a model. No provider was called.",
+ "research": [
+  {
+   "stage": "fact",
+   "sources": 5,
+   "sameEvidenceAsRecorded": false,
+   "released": [
+    {
+     "text": "The default setting for SQLITE_MAX_COLUMN is 2000.",
+     "refs": [
+      "E1.1"
+     ],
+     "support": "sourced"
+    }
+   ],
+   "withheld": 0,
+   "limitation": null
+  },
+  {
+   "stage": "pricing",
+   "sources": 5,
+   "sameEvidenceAsRecorded": false,
+   "released": [
+    {
+     "text": "The Supabase Pro plan costs from $25 a month.",
+     "refs": [
+      "E1.1"
+     ],
+     "support": "sourced"
+    },
+    {
+     "text": "On the Pro plan, one database-only project costs $25 a month before extra usage.",
+     "refs": [
+      "E2.2"
+     ],
+     "support": "sourced"
+    }
+   ],
+   "withheld": 1,
+   "limitation": null
+  },
+  {
+   "stage": "insufficient",
+   "sources": 5,
+   "sameEvidenceAsRecorded": false,
+   "released": [],
+   "withheld": 1,
+   "limitation": "insufficient_evidence"
+  }
+ ],
+ "stages": [
+  {
+   "stage": "A: evidence-backed SQLite fact",
+   "recognisedAsRecheck": true,
+   "promptCharacters": {
+    "search": 416,
+    "comparison": 1150
+   },
+   "headline": "Checked 1 · 1 unchanged",
+   "coverage": {
+    "requested": 1,
+    "validated": 1,
+    "comparable": 1,
+    "conflicting": 0,
+    "unsupported": 0,
+    "missing": 0,
+    "extracted": 1,
+    "unchecked": 0
+   },
+   "invalidItems": 0,
+   "rows": [
+    {
+     "entity": "SQLITE_MAX_COLUMN",
+     "attribute": "default setting",
+     "label": "Unchanged",
+     "verdict": "unchanged",
+     "basis": "evidence",
+     "intervalMinutes": 0,
+     "reasons": [
+      "more_sources_read"
+     ],
+     "now": [
+      {
+       "value": "2000",
+       "refs": [
+        "E1.1",
+        "E4.1",
+        "E4.2",
+        "E4.3"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "B: claim-only Supabase price, wrong on purpose",
+   "recognisedAsRecheck": true,
+   "promptCharacters": {
+    "search": 461,
+    "comparison": 1195
+   },
+   "headline": "Checked 2 · 1 differs from the earlier answer · 1 matches the earlier answer",
+   "coverage": {
+    "requested": 2,
+    "validated": 2,
+    "comparable": 2,
+    "conflicting": 0,
+    "unsupported": 0,
+    "missing": 0,
+    "extracted": 2,
+    "unchecked": 0
+   },
+   "invalidItems": 0,
+   "rows": [
+    {
+     "entity": "Supabase",
+     "attribute": "price",
+     "label": "Differs from earlier answer",
+     "verdict": "changed",
+     "basis": "claim_only",
+     "intervalMinutes": null,
+     "reasons": [
+      "more_sources_read"
+     ],
+     "now": [
+      {
+       "value": "$25",
+       "refs": [
+        "E1.1",
+        "E1.2",
+        "E4.1",
+        "E5.3"
+       ]
+      }
+     ]
+    },
+    {
+     "entity": "Supabase",
+     "attribute": "disk",
+     "label": "Matches earlier answer",
+     "verdict": "unchanged",
+     "basis": "claim_only",
+     "intervalMinutes": null,
+     "reasons": [
+      "more_sources_read"
+     ],
+     "now": [
+      {
+       "value": "8 GB",
+       "refs": [
+        "E1.1",
+        "E1.2",
+        "E3.2"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "C: invented product",
+   "recognisedAsRecheck": true,
+   "promptCharacters": {
+    "search": 415,
+    "comparison": 1149
+   },
+   "headline": "Checked 1 · 1 couldn't confirm",
+   "coverage": {
+    "requested": 1,
+    "validated": 0,
+    "comparable": 0,
+    "conflicting": 0,
+    "unsupported": 1,
+    "missing": 0,
+    "extracted": 1,
+    "unchecked": 0
+   },
+   "invalidItems": 0,
+   "rows": [
+    {
+     "entity": "Veltrane Ledger",
+     "attribute": "price",
+     "label": "Not confirmed",
+     "verdict": "unverified",
+     "basis": null,
+     "intervalMinutes": null,
+     "reasons": [
+      "no_current_source",
+      "value_not_in_source"
+     ],
+     "now": []
+    }
+   ]
+  }
+ ]
+}

@@ -15,12 +15,16 @@ export const sideSchema = z.object({
   cites: z.array(z.string()).min(1),
 });
 export type Side = z.infer<typeof sideSchema>;
-export const comparisonItemSchema = z.object({
+// What the model is asked for. Code already knows the earlier values, decides the verdict and writes the wording.
+export const comparisonProposalSchema = z.object({
   entity: z.string().min(1), attribute: z.string().min(1),
   baselineRefs: z.array(z.string()).min(1),
+  // Needed only for earlier facts without a number, date or version.
   then: sideSchema.nullable(), nowObservations: z.array(sideSchema).max(4),
-  modelVerdict: verdictSchema,
-  note: z.string().max(240),
+});
+// What is accepted. A missing or malformed echo or verdict costs nothing, because neither decides a result.
+export const comparisonItemSchema = comparisonProposalSchema.extend({
+  then: sideSchema.nullable().catch(null), modelVerdict: verdictSchema.nullable().catch(null),
 });
 export type ComparisonItem = z.infer<typeof comparisonItemSchema>;
 
@@ -74,15 +78,24 @@ export const comparisonRowSchema = z.object({
 });
 export type ComparisonRow = z.infer<typeof comparisonRowSchema>;
 
+const labels: Record<Verdict, string> = { changed: 'Changed', unchanged: 'Unchanged', incomparable: 'Not comparable', conflicting: 'Sources conflict', new: 'New', unverified: 'Not confirmed' };
+/** "Changed" needs a stored earlier source. Without one, only the earlier answer is known to differ or match. */
+export const verdictLabel = ({ verdict, basis }: Pick<ComparisonRow, 'verdict' | 'basis'>) => basis !== 'evidence' && verdict === 'changed' ? 'Differs from earlier answer'
+  : basis !== 'evidence' && verdict === 'unchanged' ? 'Matches earlier answer' : labels[verdict];
+
 export const coverageSchema = z.object({
   requested: z.number(), validated: z.number(), comparable: z.number(), conflicting: z.number(),
   unsupported: z.number(), missing: z.number(),
+  // Values found in the earlier answers, and earlier statements that have no row or only a partial one. Older records lack both.
+  extracted: z.number().optional(), unchecked: z.number().optional(),
 });
 export const comparisonReportSchema = z.object({
   rows: z.array(comparisonRowSchema), coverage: coverageSchema, headline: z.string(),
   // Items the model added that nobody asked for. They never count towards coverage.
   unrequested: z.array(comparisonRowSchema),
   excluded: z.array(z.object({ messageId: z.string(), reason: z.string() })),
+  // Earlier statements that were not fully turned into rows. They are named, because leaving them out would look like full coverage.
+  unchecked: z.array(z.object({ messageId: z.string(), text: z.string(), reason: z.enum(['not_extracted', 'partly_extracted', 'too_long']) })).default([]),
   invalidItems: z.number(), verdictDisagreements: z.number(),
 });
 export type ComparisonReport = z.infer<typeof comparisonReportSchema>;

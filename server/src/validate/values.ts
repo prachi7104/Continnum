@@ -54,9 +54,10 @@ const approximate = /(?:\b(?:about|around|approximately|roughly|nearly|almost)\s
 export const boundWords = new RegExp(`${maximum.source}|${minimum.source}|${approximate.source}`, 'i');
 export const changeVerb = /\b(?:rais\w+|increas\w+|cut|reduc\w+|dropp?\w*|chang\w+|went|go(?:es)?|mov\w+|ros?e|ris\w+|fell|fall\w*|lower\w+|updat\w+|upgrad\w+)\b/i;
 
-function currencyOf(mark: string | undefined): string | null {
+/** ISO code for a written currency. "$" and "¥" stay as they are, because several countries use them. */
+export function currencyOf(mark: string | undefined): string | null {
   if (!mark) return null;
-  return symbols[mark] ?? words[mark.toLowerCase()] ?? (/^[A-Z]{3}$/.test(mark) ? mark : mark);
+  return symbols[mark] ?? words[mark.toLowerCase()] ?? mark;
 }
 const read = (digits: string, by?: string) => Number((Number(digits.replace(/,/g, '')) * (by ? scales[by.trim().toLowerCase()] : 1)).toPrecision(15));
 export const singular = (word: string) => word.toLowerCase().replace(/^people$/, 'person').replace(/^inches$/, 'inch').replace(/^repositories$/, 'repo')

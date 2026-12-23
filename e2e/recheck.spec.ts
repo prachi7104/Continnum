@@ -23,7 +23,7 @@ test('an ambiguous recheck asks, shows real progress, then a sourced comparison 
   await expect(card(page)).toContainText('Stored earlier sources and current sources');
   await expect(card(page).getByRole('link', { name: 'Hostly price page 1' })).toHaveAttribute('href', 'https://hostly1.example/');
   await expect(card(page).getByRole('link', { name: 'Old price page' })).toBeVisible();
-  await expect(card(page)).toContainText('Coverage: 2 facts');
+  await expect(card(page)).toContainText('2 facts to check');
   const before = await card(page).innerText();
   await page.reload();
   await expect(card(page).locator('[data-verdict]')).toHaveCount(2);

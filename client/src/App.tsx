@@ -4,8 +4,10 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import Markdown from 'react-markdown';
 import { labDemoQuestion, type ComparisonView } from '../../shared/comparison.ts';
 import type { ChatMessage, EvidenceSource, MemoryView, Selection } from '../../shared/events.ts';
+import { webUrl } from '../../shared/url.ts';
 import { changeLab, getConversation, getConversations, getHealth, getLab, newConversation, streamTurn, type LabAction, type LabView, type Workspace } from './api.ts';
 import { LabPanel } from './LabPanel.tsx';
+import { SourceLink } from './SourceLink.tsx';
 import { ThenVsNow } from './ThenVsNow.tsx';
 
 type Conversation = Awaited<ReturnType<typeof getConversations>>[number];
@@ -35,7 +37,7 @@ function statusLabel(message: ChatMessage) {
 
 function AssistantText({ content }: { content: string }) {
   return <div className="markdown"><Markdown skipHtml disallowedElements={['img']}
-    urlTransform={(value) => /^https?:\/\//i.test(value) ? value : ''}
+    urlTransform={(value) => webUrl(value) ? value : ''}
     components={{ a: ({ href, children }) => href ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <span>{children}</span> }}>
     {content}
   </Markdown></div>;
@@ -51,7 +53,7 @@ function Sources({ sources }: { sources: EvidenceSource[] }) {
         {source.domainMatch === 'exact' && ' · Site name matches'}</p>
       {source.publishedAt && <p>Published <time dateTime={source.publishedAt}>{dateFormat.format(new Date(source.publishedAt))}</time></p>}
       {source.sentences.map((sentence, index) => <p key={index}><strong>{source.ref}.{index + 1}</strong> {sentence}</p>)}
-      <a href={source.url} target="_blank" rel="noopener noreferrer">Open source</a>
+      {source.url && <SourceLink url={source.url}>Open source</SourceLink>}
     </details>)}
   </section>;
 }

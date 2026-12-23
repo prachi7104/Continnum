@@ -1,19 +1,20 @@
 // Selects bounded evidence across entities and serializes it as untrusted prompt data.
 import { parse } from 'tldts';
 import type { EvidenceSource } from '../../../shared/events.ts';
+import { webUrl } from '../../../shared/url.ts';
 import type { SearchHit } from '../search/provider.ts';
+import { foreignNames } from '../validate/observe.ts';
+import { currencyCode, parseValues, stateHint, versionHint } from '../validate/values.ts';
+import { isInstruction } from './applicability.ts';
 
 export type FoundSource = SearchHit & { query: string; entity: string };
 export type StoredSource = EvidenceSource & { query: string };
 export const sentenceSegmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
 
 export function normalizeUrl(raw: string): URL | undefined {
-  try {
-    const url = new URL(raw);
-    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return undefined;
-    url.hash = '';
-    return url;
-  } catch { return undefined; }
+  const url = webUrl(raw);
+  if (url) url.hash = '';
+  return url;
 }
 
 export function domainMatch(hostname: string, entity: string): EvidenceSource['domainMatch'] {
@@ -34,7 +35,7 @@ const separator = /^[\s|:—–-]+$/u;
 // The search provider joins distant parts of a page with this marker.
 const snippetBreak = /\s*\[(?:\.\.\.|…)\]\s*/g;
 // "25 USD" and "USD 25" are prices too.
-const codes = '(?:USD|EUR|GBP|INR|JPY|CNY|AUD|CAD|CHF|SGD|NZD|SEK|NOK|DKK|HKD|BRL|KRW)';
+const codes = `(?:${currencyCode})`;
 const amount = `(?:\\p{Sc}\\s?\\d[\\d.,]*\\+?(?:\\s?${codes}\\b)?|${codes}\\s?\\d[\\d.,]*|\\d[\\d.,]*\\s?${codes}\\b)`;
 const priceLine = new RegExp(`^(?:(?:from|starting (?:at|from)|starts (?:at|from)|up to)\\s+)?${amount}` + /(?:\s*(?:\/|per\b)[^.!?(]{1,40})?(?:\s*\([^)]{1,60}\))?$/.source, 'iu');
 const hasPrice = new RegExp(amount, 'iu');
@@ -61,6 +62,8 @@ function keywords(text: string) {
 }
 
 type Passage = { text: string; heading?: number };
+type Ranked = { index: number; score: number };
+const byScore = (left: Ranked, right: Ranked) => right.score - left.score || left.index - right.index;
 
 function candidates(content: string): Passage[] {
   return content.slice(0, 7000).split(snippetBreak).reduce<Passage[]>((passages, part) => {
@@ -149,7 +152,26 @@ function impliedWords(text: string): string[] {
     ...(/\b(?:year|annual)|\/\s?yr\b/i.test(text) ? ['year', 'yearly', 'annual', 'annually'] : [])];
 }
 
-function selectPassages(passages: Passage[], query: string, question: string, cap: number): string[] {
+type ValueKind = 'money' | 'version' | 'date' | 'quantity';
+/** The kinds of value that would answer the question. A recheck passes the earlier statements, whose own values count. */
+export function wantedKinds(question: string, query: string): Set<ValueKind> {
+  const text = question + ' ' + query;
+  const kinds = new Set<ValueKind>();
+  if (/\b(?:pric\w*|costs?|fees?|how much|subscription)\b/i.test(text) || hasPrice.test(question)) kinds.add('money');
+  if (versionHint.test(text)) kinds.add('version');
+  if (/\b(?:when|what (?:date|day|year)|dates?|deadline|founded)\b/i.test(text)) kinds.add('date');
+  if (/\b(?:how (?:many|much|big|large|long|fast)|limits?|max\w*|min\w*|size|storage|memory|ram|disk|capacity|bandwidth|quota|weight|battery|default)\b/i.test(text) ||
+    parseValues(question).some(({ kind }) => kind === 'quantity' || kind === 'percent')) kinds.add('quantity');
+  return kinds;
+}
+function statesKind(text: string, kinds: ReadonlySet<ValueKind>) {
+  if (!kinds.size) return false;
+  // A year in a heading or a version-like number does not answer a question about something else.
+  return parseValues(text, versionHint.exec(text)?.[0] ?? stateHint.exec(text)?.[0]).some(({ kind }) => kinds.has(kind === 'percent' || kind === 'number' ? 'quantity' : kind as ValueKind));
+}
+const refersBack = /^(?:It|This|That|The (?:plan|tier|product|service|price|limit))\b/;
+
+function selectPassages(passages: Passage[], query: string, question: string, cap: number, entity: string, title: string): string[] {
   const wanted = keywords(question);
   const search = keywords(query);
   const ranked = passages.map(({ text }, index) => {
@@ -160,7 +182,7 @@ function selectPassages(passages: Passage[], query: string, question: string, ca
       if (search.has(word)) score++;
     }
     return { index, score };
-  }).sort((left, right) => right.score - left.score || left.index - right.index);
+  }).sort(byScore);
   const best = ranked[0];
   if (!best) return [];
   // Avoid filling the citation budget with weakly related phrases when a stronger match exists.
@@ -171,7 +193,41 @@ function selectPassages(passages: Passage[], query: string, question: string, ca
     if (selected.size >= cap || item.score < best.score * 0.75) break;
     selected.add(item.index);
   }
-  return [...selected].sort((left, right) => left - right).map((index) => passages[index].text.slice(0, 900));
+  // A heading or introduction repeats the most words of a question without answering it. Passages that state the
+  // requested kind of value take the free places, and one of them may replace the weakest passage without a value.
+  const kinds = wantedKinds(question, query);
+  const heads = (index: number) => /^#{1,6}\s/.test(passages[index].text);
+  const valued = (index: number) => !heads(index) && statesKind(passages[index].text, kinds) && !isInstruction(passages[index].text);
+  const known = [entity, title, question, query].join(' ');
+  // Sharing only the product name is not enough: its shipping weight says nothing about its memory.
+  const name = keywords([entity, ...(question.slice(1).match(/(?<![\p{L}\p{N}])\p{Lu}\p{Ll}[\p{L}\p{N}]*/gu) ?? [])].join(' '));
+  const asked = [...wanted].filter((word) => !name.has(word));
+  const answers = (text: string) => {
+    const words = new Set([...keywords(text), ...impliedWords(text), ...(kinds.has('version') && statesKind(text, new Set(['version'])) ? ['version', 'release'] : [])]);
+    return asked.some((word) => words.has(word));
+  };
+  const useful = ranked.filter(({ index, score }) => score > 0 && valued(index) && answers(passages[index].text) && !foreignNames(passages[index].text, known).length);
+  // When the question names a plan, a passage about it is closer than a price for another plan.
+  const floor = (useful[0]?.score ?? 0) * 0.75;
+  for (const { index, score } of useful) {
+    if (selected.has(index)) continue;
+    if (score < floor) break;
+    if (selected.size >= cap) {
+      if ([...selected].some((chosen) => useful.some((item) => item.index === chosen))) break;
+      const weakest = ranked.findLast((item) => selected.has(item.index));
+      if (!weakest) break;
+      selected.delete(weakest.index);
+    }
+    selected.add(index);
+  }
+  return [...selected].sort((left, right) => left - right).map((index) => {
+    const { text, heading: above } = passages[index];
+    // "It costs $25" keeps the sentence that says what "it" is.
+    const before = passages[index - 1];
+    const joined = valued(index) && refersBack.test(text) && before && before.heading === above && !heads(index - 1) &&
+      !before.text.includes('|') && !statesKind(before.text, kinds) && !isInstruction(before.text) && before.text.length + text.length < 600;
+    return (joined ? before.text + ' ' + text : text).slice(0, 900);
+  });
 }
 
 export function selectSources(hits: readonly FoundSource[], entities: readonly string[], question = ''): StoredSource[] {
@@ -198,7 +254,7 @@ export function selectSources(hits: readonly FoundSource[], entities: readonly s
   return selected.map(({ hit, url, passages }, index) => ({
     ref: 'E' + (index + 1), url: url.href, domain: url.hostname,
     title: hit.title.trim().slice(0, 250) || url.hostname, entity: hit.entity,
-    domainMatch: domainMatch(url.hostname, hit.entity), sentences: selectPassages(passages, hit.query, question, selected.length > 8 ? 2 : 3),
+    domainMatch: domainMatch(url.hostname, hit.entity), sentences: selectPassages(passages, hit.query, question, selected.length > 8 ? 2 : 3, hit.entity, hit.title),
     retrievedAt: hit.retrievedAt, publishedAt: hit.publishedAt, query: hit.query,
   }));
 }

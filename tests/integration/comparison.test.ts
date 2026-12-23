@@ -28,7 +28,7 @@ function answer(workspace: Workspace, status = 'complete', logical = real) {
 }
 const side = (value: string, cite: string): Side => ({ value, numericClaim: null, currency: null, unit: null, period: null, variant: null, region: null, conditions: [], cites: [cite] });
 const compare = (id: string, workspace: Workspace) => {
-  const item: ComparisonItem = { entity: 'Hostly', attribute: 'price', baselineRefs: ['H' + id + '.1'], then: side('$25 per month', 'H' + id + '.1'), nowObservations: [side('$30 per month', 'E1.1')], modelVerdict: 'unchanged', note: '' };
+  const item: ComparisonItem = { entity: 'Hostly', attribute: 'price', baselineRefs: ['H' + id + '.1'], then: side('$25 per month', 'H' + id + '.1'), nowObservations: [side('$30 per month', 'E1.1')], modelVerdict: 'unchanged' };
   return compareClaims({ answers: repo.historicalAnswers(workspace, [id]), items: [item], realNow: '2026-12-22T12:00:00.000Z', requested: [{ entity: 'Hostly', attribute: 'price' }],
     evidence: [{ ref: 'E1', title: 'Hostly pricing', entity: 'Hostly', sentences: ['Hostly Pro costs $30 per month.'], retrievedAt: '2026-12-22T12:00:00.000Z', publishedAt: null }] });
 };

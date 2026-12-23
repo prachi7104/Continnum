@@ -40,11 +40,11 @@ export const searchPrompt = (plan: RecheckPlan) => 'The user wants earlier state
 export const comparisonPrompt = (plan: RecheckPlan) => 'Extract facts for a comparison. Code checks every value and decides the result, so report only what the text says. ' +
   'Return one item for every fact in the earlier statements, even when no current source covers it. Two values in one statement are two items.\n' +
   '- entity: only the name of the product, company or person. attribute: what the value measures, such as price, storage or version.\n' +
-  '- baselineRefs: the H IDs that state the fact. then: the earlier value, copied exactly, citing H IDs only.\n' +
+  '- baselineRefs: the H IDs that state the fact. then: null when the fact has a number, date or version, because code already has it. Otherwise the earlier wording, copied exactly, citing H IDs only.\n' +
   '- nowObservations: the current values, each copied exactly from an evidence sentence and citing E IDs only. Add one entry per different value, plan, offer or region. ' +
   'Use an empty list when the evidence does not state it. Never copy the earlier value here.\n' +
   '- Fill numericClaim, currency, unit, period, variant, region and conditions only when the cited sentence states them. Otherwise use null or an empty list.\n' +
-  (plan.requested.length ? '- Also return an item for each of these, with then set to null and any H ID: ' + escape(plan.requested.join(', ')) + '.\n' : '') +
+  (plan.requested.length ? '- Also return an item for each of these, with any H ID: ' + escape(plan.requested.join(', ')) + '.\n' : '') +
   'Earlier statements:\n' + statementsOf(plan) + '\nCurrent evidence:';
 
 /** Entities that no search covered, with a query written by code. */

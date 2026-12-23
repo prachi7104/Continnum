@@ -1,7 +1,7 @@
 // Derives checkable claims from stored answers. An earlier answer is a statement, never proof.
-import type { Claim, Side, Value } from '../../../shared/comparison.ts';
+import type { Claim, ComparisonReport, Side, Value } from '../../../shared/comparison.ts';
 import type { Workspace } from '../clock.ts';
-import { checkable, disagreementLead } from '../evidence/release.ts';
+import { checkable, isDisagreement } from '../evidence/release.ts';
 import { sentenceSegmenter } from '../evidence/sources.ts';
 import { mentions, nearest, observe, type Passage } from './observe.ts';
 import { statements } from './relations.ts';
@@ -64,14 +64,34 @@ export { attributeOf };
 /** Names that a text states or appears to state, in reading order. */
 export const namesIn = (text: string, known: readonly string[] = []) => names(canonical(text), known).map(({ label }) => label);
 
+// Greetings, headings and offers of help state nothing that could be checked.
+const notStatement = /^(?:#|here(?:'s| is| are)\b|let me\b|hope\b|sure\b|of course\b|thanks?\b|thank you\b|in (?:short|summary)[:.]?$|I(?:'d| would| can| will|'ll| found| checked| rechecked| recommend| suggest)\b|you (?:can|may|could|should)\b|please\b)|:$/i;
+const stating = /\b(?:is|are|was|were|has|have|had|costs?|includes?|supports?|offers?|provides?|allows?|runs?|uses?|stores?|lacks?|requires?|needs?|comes?|lets?|works?|holds?|keeps?|ships?|charges?|limits?)\b|\b\p{Ll}{3,}(?:es|s|ed)\b/iu;
+const statesSomething = (text: string) => !notStatement.test(text) && (text.match(/[\p{L}\p{N}]+/gu) ?? []).length > 2 && stating.test(text);
+/** Whether a sentence says more than the values taken from it, such as "costs $20 and includes SSO". This is a rough check, not a full count. */
+function saysMore(text: string, taken: readonly Value[]) {
+  if (!taken.length) return false;
+  return text.split(/;|\s(?:and|but|while|whereas)\s|,\s(?:and|but|which|with)\s/).some((clause) => {
+    const values = parseValues(clause, stateHint.exec(clause)?.[0] ?? versionHint.exec(clause)?.[0]);
+    if (/\d/.test(clause) || values.some(({ raw }) => taken.some((value) => value.raw === raw))) return false;
+    return values.length > 0 || statesSomething(clause);
+  });
+}
+
+export type Unchecked = ComparisonReport['unchecked'][number];
 export function extractClaims(answers: readonly HistoricalAnswer[], known: readonly string[] = []) {
   const claims: BaselineClaim[] = [];
   const excluded: { messageId: string; reason: string }[] = [];
+  const unchecked: Unchecked[] = [];
   for (const answer of answers) {
     const reason = ineligible(answer);
     if (reason) { excluded.push({ messageId: answer.messageId, reason }); continue; }
     // Numbered exactly like the H references that recall already shows, but without its two-sentence limit.
-    const segments = [...sentenceSegmenter.segment(answer.content)].map(({ segment }) => segment.trim()).filter((line) => line && Buffer.byteLength(line) <= 800);
+    const short = (line: string) => Buffer.byteLength(line) <= 800;
+    const lines = [...sentenceSegmenter.segment(answer.content)].map(({ segment }) => segment.trim()).filter(Boolean);
+    const segments = lines.filter(short);
+    const skip = (text: string, reason: Unchecked['reason']) => unchecked.push({ messageId: answer.messageId, text: text.slice(0, 300), reason });
+    for (const line of lines) if (!short(line)) skip(line, 'too_long');
     const context: string[] = [canonical(answer.question)];
     segments.forEach((segment, index) => {
       // A stored citation follows the full stop, so it opens the next segment.
@@ -82,8 +102,11 @@ export function extractClaims(answers: readonly HistoricalAnswer[], known: reado
       if (!/[\p{L}\p{N}]/u.test(text)) return;
       const before = context.join(' ');
       context.push(text);
-      if (text.startsWith(disagreementLead) || limitation.test(text) || text.endsWith('?')) return;
-      if (!checkable.test(text) && !statements(text).length && !parseValues(text, stateHint.exec(text)?.[0]).length) return;
+      if (isDisagreement(text) || limitation.test(text) || text.endsWith('?')) return;
+      if (!checkable.test(text) && !statements(text).length && !parseValues(text, stateHint.exec(text)?.[0]).length) {
+        if (statesSomething(text)) skip(text, 'not_extracted');
+        return;
+      }
       const evidence = answer.evidence.filter(({ origin }) => origin === 'real').flatMap((source) => source.sentences.flatMap((sentence, i): Passage[] => {
         const ref = source.ref + '.' + (i + 1);
         return refs.includes(ref) || refs.includes(source.ref)
@@ -91,6 +114,7 @@ export function extractClaims(answers: readonly HistoricalAnswer[], known: reado
       }));
       const id = 'H' + answer.messageId + '.' + (index + 1);
       const values = valuesIn(text, known);
+      if (saysMore(text, values.map(({ value }) => value))) skip(text, 'partly_extracted');
       const others = [...new Set(values.flatMap(({ entity }) => entity ?? []))];
       const passage: Passage = { ref: id, text, title: '', entity: null, retrievedAt: null, publishedAt: null };
       // Standing describes the best-supported value, so a citation about something else does not raise it.
@@ -111,5 +135,5 @@ export function extractClaims(answers: readonly HistoricalAnswer[], known: reado
         values, context: before, evidence });
     });
   }
-  return { claims, excluded };
+  return { claims, excluded, unchecked };
 }

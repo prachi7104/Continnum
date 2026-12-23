@@ -87,7 +87,7 @@ test('the keyless sample comparison shows six labelled verdicts, survives reload
   await button(page, 'Load sample data').click();
   await button(page, 'Run sample comparison').click();
   const card = page.getByRole('region', { name: 'Then vs Now' });
-  const labels = ['Changed', 'Unchanged', 'Not comparable', 'Sources conflict', 'Not confirmed', 'New'];
+  const labels = ['Differs from earlier answer', 'Matches earlier answer', 'Not comparable', 'Sources conflict', 'Not confirmed', 'New'];
   await expect(page.getByRole('button', { name: 'Send' })).toBeVisible();
   await expect(card.locator('[data-verdict]')).toHaveText(labels);
   await expect(card).toContainText('nothing was searched');

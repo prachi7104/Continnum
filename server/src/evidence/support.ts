@@ -1,7 +1,11 @@
 // Checks whether one passage states a claim's words, values and limits. This is structural, not semantic entailment.
+import { prose } from '../validate/observe.ts';
 import { relationAgreement, statements } from '../validate/relations.ts';
+import { currencyCode, currencyOf } from '../validate/values.ts';
+import { isEvent, isInstruction, outsidePeriod, yearsIn } from './applicability.ts';
 
-export type Passage = { text: string; title: string; domain?: string };
+// The fetch time is the moment that "current" refers to.
+export type Passage = { text: string; title: string; domain?: string; retrievedAt?: string | null };
 type Quantity = { raw: string; sign: string; currency: string; number: string; series: boolean; unit: string; bound: string; day: boolean; index: number };
 
 const ignored = new Set(['the', 'and', 'was', 'are', 'that', 'this', 'with', 'from', 'has', 'had', 'for', 'per', 'its', 'also', 'have', 'been', 'were']);
@@ -11,7 +15,12 @@ const monthName = new RegExp('^' + monthPattern + '$');
 const afterMonth = new RegExp('\\b' + monthPattern + '\\.?[ -]$', 'i');
 const beforeMonth = new RegExp('^[ -]' + monthPattern + '\\b', 'i');
 const synonyms = new Map([['cost', 'pric'], ['monthly', 'month'], ['annual', 'year'], ['annually', 'year'], ['yearly', 'year']]);
-const quantity = /((?<![\p{L}\p{N}])[+-])?(\p{Sc})?(\d+(?:\.\d+)*)(\.x\b)?(%|[ -]?(?:bn|[kmgtp]b|kwh|wh|mah|[kmg]?hz|[kmc]m|kg|[kmbgwv])\b)?/giu;
+const code = `(?:${currencyCode})`;
+const mark = `(?:(?<![\\p{L}\\p{N}])(?:US|AU?|CA?|NZ|S|HK)\\$|\\p{Sc}|(?<![\\p{L}\\p{N}])${code}\\s?)`;
+const quantity = new RegExp(`((?<![\\p{L}\\p{N}])[+-])?(${mark})?(\\d+(?:\\.\\d+)*)(\\.x\\b)?(%|[ -]?(?:bn|[kmgtp]b|kwh|wh|mah|[kmg]?hz|[kmc]m|kg|[kmbgwv])\\b)?(?:\\s?(${code}|€|£|₹)(?![\\p{L}\\p{N}]))?`, 'giu');
+// The code in "EUR 20" is part of the amount, not a word that the page has to repeat.
+const amountCode = new RegExp(`(?<![\\p{L}\\p{N}])${code}(?=\\s?\\d)|(?<=\\d\\s?)${code}(?![\\p{L}\\p{N}])`, 'giu');
+const dollars = new Set(['$', 'USD']);
 // Time words can sit in a neighbouring clause, so they are checked across the whole passage.
 const timeScope = /\b(?:previously|former(?:ly)?|until|effective|beginning|upcoming|planned|expected|proposed|rumou?red|deprecated|discontinued|unless|except|starting(?! (?:at|from)\b))\b/i;
 const clauseScopes = [/\b(?:not|no|never|without|cannot|neither|nor)\b|n't\b/i, /\b(?:[Ww]ill|[Ww]ould|[Cc]ould|[Mm]ight|may)\b/,
@@ -23,7 +32,7 @@ const statusWords = ['latest', 'newest', 'current', 'recent', 'stable', 'officia
 // Conditions that change what a price means. A claim has to repeat them.
 const yearlyBilling = /\b(?:annual(?:ly)?|yearly)\b/i;
 const audience = /\b(?:legacy|students?|education|academic|nonprofits?|introductory|promotional|existing customers|first (?:\w+ )?(?:weeks?|months?|years?))\b/i;
-const earlierPrice = /\b(?:was|were)\s+\p{Sc}\s?\d/iu;
+const earlierPrice = new RegExp(`\\b(?:was|were)\\s+${mark}\\s?\\d`, 'iu');
 const comparisonTitle = /\b(?:vs|versus|compar\w*|alternatives?|best|top)\b/i;
 const openers = ['all', 'each', 'every', 'our', 'plan', 'you', 'billed', 'includ', 'start'];
 
@@ -38,7 +47,7 @@ function stem(word: string) {
 const status = new Set(statusWords.map(stem));
 
 export function terms(value: string): Set<string> {
-  return new Set((normalize(value).toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((word) => !ignored.has(word)).map(stem));
+  return new Set((normalize(value).replace(amountCode, ' ').toLowerCase().match(/\p{L}{3,}/gu) ?? []).filter((word) => !ignored.has(word)).map(stem));
 }
 
 function boundBefore(text: string, currency: string) {
@@ -51,7 +60,10 @@ function boundBefore(text: string, currency: string) {
 export function quantities(value: string): Quantity[] {
   const text = normalize(value);
   return Array.from(text.matchAll(quantity), (match) => {
-    const [raw, sign = '', currency = '', number, series, unit = ''] = match;
+    const [raw, sign = '', prefix = '', number, series, unit = '', after = ''] = match;
+    // "$20 USD" says which dollar it means.
+    const written = (after && (!prefix || prefix === '$') ? after : prefix).trim().toUpperCase();
+    const currency = currencyOf(written) ?? '';
     const before = text.slice(Math.max(0, match.index - 24), match.index);
     return { raw: raw.trim(), sign, currency, number: (currency ? number.replace(/\.00$/, '') : number).replace(/^0+(?=\d)/, ''), series: Boolean(series),
       unit: unit.replace(/[ -]/, '').toLowerCase(), bound: boundBefore(before, currency),
@@ -59,8 +71,11 @@ export function quantities(value: string): Quantity[] {
   });
 }
 
+// A page that says "USD 20" supports "$20". A page that only says "$20" does not say which dollar it means.
+const sameCurrency = (claim: string, found: string) => claim === found || claim === '$' && found === 'USD';
+
 function sameQuantity(claim: Quantity, found: Quantity, passage: string) {
-  if (claim.sign !== found.sign || claim.currency !== found.currency || claim.bound !== found.bound) return false;
+  if (claim.sign !== found.sign || !sameCurrency(claim.currency, found.currency) || claim.bound !== found.bound) return false;
   // "12.x" is stated by "12.x" or by any release inside that series.
   if (claim.series) return found.number.startsWith(claim.number + '.') || (found.series && found.number === claim.number);
   if (claim.number !== found.number) return false;
@@ -70,7 +85,7 @@ function sameQuantity(claim: Quantity, found: Quantity, passage: string) {
 
 function kind(value: Quantity) {
   if (value.series) return '';
-  if (value.currency || value.unit) return value.currency || value.unit;
+  if (value.currency || value.unit) return dollars.has(value.currency) ? '$' : value.currency || value.unit;
   if (value.number.includes('.')) return 'version';
   return value.day && value.number.length < 3 ? 'day' : /^(?:19|20)\d{2}$/.test(value.number) ? 'year' : '';
 }
@@ -167,7 +182,7 @@ function keepsConditions(claim: string, values: readonly Quantity[], text: strin
 }
 
 function coversWords(claimTerms: Set<string>, { text, title }: Passage, values: readonly Quantity[]) {
-  const absent = missing(claimTerms, terms(text)).filter((word) => !(['plan', 'tier', 'start'].includes(word) && /\p{Sc}\d/u.test(text)));
+  const absent = missing(claimTerms, terms(text)).filter((word) => !(['plan', 'tier', 'start'].includes(word) && quantities(text).some(({ currency }) => currency)));
   if (!absent.length) return true;
   const titleTerms = terms(title);
   if (comparisonTitle.test(title) || absent.some((word) => !titleTerms.has(word) || status.has(word))) return false;
@@ -184,6 +199,17 @@ function withoutAttribution(claim: string, domain = '') {
     site.toLowerCase().replace(/^www\./, '') === domain.replace(/^www\./, '') ? ' '.repeat(phrase.length) : phrase);
 }
 
+/** Whether the page gives this value as true at the time it was fetched, in its own voice. A claim that repeats the year hides nothing. */
+function appliesNow(claim: string, value: Quantity, { text, retrievedAt }: Passage) {
+  // Table cells are read with their row and column labels.
+  const told = normalize(prose(text));
+  const same = quantities(told).filter((found) => sameQuantity({ ...value, bound: found.bound }, found, told));
+  if (!same.length) return !isInstruction(text);
+  const permanent = ['day', 'year'].includes(kind(value)) || isEvent(claim);
+  return same.some(({ index, raw }) => !isInstruction(told, index) &&
+    (permanent || !outsidePeriod(told, { index, end: index + raw.length }, retrievedAt, yearsIn(claim))));
+}
+
 /** Positions of the claim's values that this passage states, or undefined when it does not support the claim. */
 export function support(statement: string, passage: Passage): Set<number> | undefined {
   const claim = withoutAttribution(statement, passage.domain);
@@ -194,7 +220,8 @@ export function support(statement: string, passage: Passage): Set<number> | unde
   if (!coversWords(claimTerms, passage, values) || (!claimTerms.size && !values.length)) return undefined;
   const found = quantities(passage.text);
   const stated = values.filter((value) => found.some((other) => sameQuantity(value, other, passage.text)) &&
-    boundToSubject(claim, value, passage.text));
+    boundToSubject(claim, value, passage.text) && appliesNow(claim, value, passage));
+  if (!values.length && isInstruction(passage.text)) return undefined;
   if ((values.length && !stated.length) || !scopesAgree(claim, claimTerms, stated, passage.text)) return undefined;
   const text = normalize(passage.text);
   if (!labelAgrees(claimTerms, stated, text) || !keepsConditions(claim, stated, text)) return undefined;
@@ -213,5 +240,7 @@ export function conflictingValue(claim: string, passage: Passage): string | unde
   if (others.length !== 1 || others[0].number === value.number || others[0].bound !== value.bound) return undefined;
   // A price with its own billing condition or audience is a different offer, not a disagreement.
   if (!coversWords(claimTerms, passage, others) || !keepsConditions(claim, others, normalize(passage.text))) return undefined;
+  // An old price or an instruction to the reader does not contradict a current observation.
+  if (!appliesNow(claim, others[0], passage)) return undefined;
   return scopesAgree(claim, claimTerms, others, passage.text) ? others[0].raw : undefined;
 }

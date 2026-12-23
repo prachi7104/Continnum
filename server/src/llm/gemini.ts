@@ -2,7 +2,7 @@
 import { createGoogle } from '@ai-sdk/google';
 import { APICallError, defaultSettingsMiddleware, isStepCount, Output, streamText, tool, wrapLanguageModel } from 'ai';
 import { z } from 'zod';
-import { comparisonItemSchema } from '../../../shared/comparison.ts';
+import { comparisonProposalSchema } from '../../../shared/comparison.ts';
 import { fastestFirstOutputMs, isQualifiedGeminiModel, qualifiedGeminiModels } from './gemini-models.ts';
 import { ModelFailure, type ModelProvider } from './provider.ts';
 
@@ -22,7 +22,7 @@ export const researchTools = {
   web_search: tool({ description: 'Search the current web for a query about a named entity or topic.', inputSchema: searchInput }),
 };
 
-const comparisonOutput = Output.array({ element: comparisonItemSchema });
+const comparisonOutput = Output.array({ element: comparisonProposalSchema });
 
 export function oneGoogleRequest(apiKey: string, model: string, request: typeof fetch = fetch) {
   let dispatched = false;

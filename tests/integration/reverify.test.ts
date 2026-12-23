@@ -294,7 +294,7 @@ test('a follow-up question gives the model the stored rows', async () => {
   db.seed('Compare Hostly plans', hostly);
   const { id } = await db.ask('Has the Hostly price changed?');
   await db.ask('Thanks', id);
-  expect(JSON.stringify(seen)).toContain('current sources say Pro $24 per month');
+  expect(JSON.stringify(seen)).toContain('the current sources I read say Pro $24 per month');
 });
 
 test('the time limit gives a partial turn with unconfirmed facts', async () => {

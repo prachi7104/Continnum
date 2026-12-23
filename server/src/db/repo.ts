@@ -7,6 +7,7 @@ import { LabRuleError, localDate, zonedInstant, type LabAnchor, type LabStore, t
 import { migrate } from './migrate.ts';
 import { comparisonViewSchema, type ComparisonView } from '../../../shared/comparison.ts';
 import { clarificationSchema, type Clarification, type EvidenceSource, type Selection } from '../../../shared/events.ts';
+import { webUrl } from '../../../shared/url.ts';
 import type { LabSample } from '../lab/sample.ts';
 import type { StoredSource } from '../evidence/sources.ts';
 import { derivedAnswer, recheckMemory, type Recheck } from '../memory/recheck.ts';
@@ -110,7 +111,7 @@ export class Repo implements LabStore {
       const messageId = String(row.message_id);
       const items = byMessage.get(messageId) ?? [];
       items.push({
-        ref: 'E' + row.ordinal, url: String(row.url), title: String(row.title ?? ''), domain: String(row.domain),
+        ref: 'E' + row.ordinal, url: webUrl(String(row.url)) ? String(row.url) : '', title: String(row.title ?? ''), domain: String(row.domain),
         domainMatch: row.domain_match === 'exact' ? 'exact' : 'none', entity: String(row.entity ?? ''),
         retrievedAt: String(row.retrieved_at), publishedAt: row.published_at === null ? null : String(row.published_at),
         sentences: JSON.parse(String(row.sentences_json)) as string[],
@@ -257,7 +258,7 @@ export class Repo implements LabStore {
       const insert = this.db.prepare(`INSERT INTO evidence (id,message_id,ordinal,entity,query,url,title,domain,
         domain_match,sentences_json,published_at,retrieved_at,provider,origin) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
       for (const source of sources) insert.run(randomUUID(), turn.assistantMessageId, Number(source.ref.slice(1)),
-        source.entity, source.query, source.url, source.title, source.domain, source.domainMatch,
+        source.entity, source.query, webUrl(source.url) ? source.url : '', source.title, source.domain, source.domainMatch,
         JSON.stringify(source.sentences), source.publishedAt, source.retrievedAt, provider, this.origin);
     });
   }

@@ -467,6 +467,8 @@ const ComparisonItem = z.object({
   note: z.string().max(240) })
 ```
 
+Phase 6A reduced this output. The model no longer returns `modelVerdict` or `note`, and `then` is needed only for facts without a number, date or version. See [DECISIONS.md](DECISIONS.md#phase-6a).
+
 ### 8.2 Normalisation by code (`validate/values.ts`)
 
 - **Numbers are derived from `value` and from the cited sentence text**: currency symbol or code, scale (k, M, B, "thousand"), decimals, and ranges are kept as ranges. The model's `numericClaim` is only cross-checked. On a mismatch, code uses the derived number and adds reason `numeric_claim_mismatch`. If nothing can be derived, the value is treated as non-numeric.

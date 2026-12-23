@@ -1,6 +1,7 @@
 // Checks one proposed value against one cited passage and reads its qualifiers from that passage only.
 import type { Side, Value } from '../../../shared/comparison.ts';
 import { boundWords, canonical, changeVerb, parseValues, readValue, relate, singular, stateHint, textTokens, versionHint, withoutPosition, type Found } from './values.ts';
+import { isEvent, isInstruction, outsidePeriod } from '../evidence/applicability.ts';
 import { relationAgreement, type Statement } from './relations.ts';
 
 export type Passage = { ref: string; text: string; title: string; entity: string | null; retrievedAt: string | null; publishedAt: string | null };
@@ -151,6 +152,17 @@ const properName = /(?<![\p{L}\p{N}])\p{Lu}\p{Ll}[\p{L}\p{N}]*/gu;
 const opener = /^(?:The|This|Our|Each|Every|All|For|From|In|On|At|With|When|Now|New|Get|Start|Starting|Everything|Per|Billed|Up|And|Your|You|A|An|Monthly|Yearly|Annual|Legacy|Existing|Since|As|Only|Just|Most|Popular|Recommended)$/;
 const pronouns = new Set(['It', 'This', 'That', 'These', 'They', 'There', 'He', 'She', 'Price', 'Pricing', 'Prices', 'Plan', 'Cost', 'Which', 'What', 'Latest', 'Version']);
 
+/** Names in a text that belong neither to the known subject nor to ordinary wording. A plan name counts when the known text names other plans. */
+export function foreignNames(source: string, known: string): string[] {
+  const own = new Set(textTokens(known));
+  const text = canonical(source);
+  const plansNamed = new RegExp(`\\b(?:${tier})\\b`).test(known);
+  // A table row is named by its first cell and its column labels, so it is matched on shared words alone.
+  if (text.includes('|')) return [];
+  return Array.from(text.matchAll(properName), ([word]) => word).filter((word) => !own.has(word.toLowerCase()) && !pronouns.has(word) && !opener.test(word) &&
+    !monthLike.test(word) && !generic.has(root(word)) && (plansNamed || !new RegExp(`^(?:${tier})$`).test(word)));
+}
+
 export function observe(side: Side, passage: Passage, input: Context): Outcome {
   const text = prose(passage.text);
   const hint = input.attribute;
@@ -208,6 +220,9 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
   const money = at.value.kind === 'money';
   const notes: string[] = [];
 
+  // Text that tells the reader what to say is not an observation.
+  if (input.context === undefined && isInstruction(text, at.index)) return 'instruction_in_source';
+
   // Whose value is it?
   const named = mentions(text, [...new Set([entity, ...others])]);
   const owner = nearest(text, at, named);
@@ -263,6 +278,9 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
   if (at.value.kind === 'text' && formerly.test(text)) return 'not_current';
   if (at.value.kind === 'text' && denial.test(clause)) return 'negated';
   if (at.value.kind !== 'boolean' && denial.test(before.replace(boundWords, '').replace(/\b(?:no|not) (?:more|less) than\b|\bcannot exceed\b/gi, ''))) return 'negated';
+  // "In 2023, Pro cost $15" was read today but describes 2023. A date is its own time, and a completed event stays true.
+  if (at.value.kind !== 'date' && !relational && (priced.test(attribute) || !isEvent(clause)) && outsidePeriod(text, at, input.asOf)) return 'not_current';
+  if (passage.publishedAt && passage.retrievedAt && Date.parse(passage.retrievedAt) - Date.parse(passage.publishedAt) > 366 * 86_400_000) notes.push('published_long_ago');
   const single = values.filter(({ kind }) => kind === at.value.kind).length <= 1;
   const lead = single ? text : clause;
   let effective: string | null = null;

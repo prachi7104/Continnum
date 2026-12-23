@@ -25,7 +25,7 @@ export async function sampleComparison(answers: readonly HistoricalAnswer[]) {
     sampleSources: chosen.flatMap(({ topic }) => topic.sources.map(({ ref, title, sentences }) => ({ ref, title, sentences }))),
     items: chosen.flatMap(({ topic, answer }) => topic.items.map(({ entity, attribute, statement, then, now }) => {
       const ref = 'H' + answer.messageId + '.' + statement;
-      return comparisonItemSchema.parse({ entity, attribute, baselineRefs: [ref], then: then === null ? null : side({ value: then, cites: [ref] }), nowObservations: now.map(side), modelVerdict: 'unverified', note: '' });
+      return comparisonItemSchema.parse({ entity, attribute, baselineRefs: [ref], then: then === null ? null : side({ value: then, cites: [ref] }), nowObservations: now.map(side), modelVerdict: 'unverified' });
     })),
   };
 }

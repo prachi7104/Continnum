@@ -61,3 +61,14 @@ The Phase 5B evaluation already used this rule, so no earlier result changes.
 - Answers made by recall or comparison are never baselines, because they repeat earlier facts and do not observe new ones.
 - Sample baselines are compared only with authored observations in `fixtures/lab-comparison.json`. These have `S` references and no URL or retrieval time. Real and sample answers are never mixed.
 - Schema version 2 adds `comparisons.details_json`. `schema.sql` stays at version 1, so new and existing databases follow the same upgrade path.
+
+## Phase 6A
+
+- Whether a value is current is decided from its wording and the time its page was fetched, in `server/src/evidence/applicability.ts`. The research gate and the comparison share that rule.
+- After a current value is validated, code reads the other retrieved passages for the same fact. The model's citations no longer limit which disagreements are reported.
+- The model returns the subject, attribute, references and current values. The earlier value comes from code. `then` and `modelVerdict` are still accepted, and `note` is ignored. This replaces the model output frozen in ARCHITECTURE §8.1.
+- An earlier value that the model states differently from the stored answer still leaves the row unverified.
+- "Changed" is shown only when both sides have stored sources. The stored verdict values are the same as before.
+- `shared/url.ts` is the only rule for web addresses. It refuses private and single-label hosts. Old stored addresses that fail it are shown without a link.
+- Earlier statements without a recognised value are listed as not checked. They are not rows, because no result for them would be possible.
+- Post-correction results are stored in `reviews/phase-6a/`. The audit directory is never changed.

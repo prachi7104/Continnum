@@ -61,12 +61,13 @@ export class SearchExecutor {
         const hits = await this.provider.search(query, AbortSignal.any([this.signal, timeout]));
         this.signal.throwIfAborted();
         timeout.throwIfAborted();
-        finish('ok');
+        // An empty list and a list without one usable result are different findings.
+        finish(!hits.length && hits.unusable ? 'unusable_results' : 'ok');
         outcome = { hits, queried: true };
         break;
       } catch (error) {
         const failure = error instanceof SearchFailure ? error : undefined;
-        finish(this.signal.aborted ? 'aborted' : timeout.aborted ? 'timeout' : 'search_error', failure?.status);
+        finish(this.signal.aborted ? 'aborted' : timeout.aborted ? 'timeout' : failure?.invalid ? 'invalid_response' : 'search_error', failure?.status);
         this.signal.throwIfAborted();
         const delay = failure?.retryAfterMs;
         if (index + 1 >= maxAttempts || failure?.status !== 429 || delay === undefined || delay > 3000 || delay >= this.budget.remaining()) break;

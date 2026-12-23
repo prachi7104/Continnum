@@ -1,9 +1,9 @@
 // Assigns the six verdicts from checked observations (ARCHITECTURE §8). The model's own verdict is only recorded.
 import { comparisonItemSchema, comparisonReportSchema, type ComparisonItem, type ComparisonReport, type ComparisonRow, type Observation, type Side, type Value, type Verdict } from '../../../shared/comparison.ts';
 import type { EvidenceSource } from '../../../shared/events.ts';
-import { attributeOf, extractClaims, type BaselineClaim, type HistoricalAnswer } from './claims.ts';
-import { attributeKey, entityKey, namesAttribute, observe, type Passage, type Reading } from './observe.ts';
-import { readValue, relate } from './values.ts';
+import { asSide, attributeOf, extractClaims, type BaselineClaim, type HistoricalAnswer } from './claims.ts';
+import { attributeKey, clauseAt, entityKey, namesAttribute, observe, prose, type Passage, type Reading } from './observe.ts';
+import { parseValues, readValue, relate, textTokens } from './values.ts';
 
 export type ComparisonInput = {
   answers: readonly HistoricalAnswer[];
@@ -21,7 +21,9 @@ export type ComparisonInput = {
 };
 
 type Slot = { claim: BaselineClaim; entity: string | null; value: Value | null; used: boolean };
-type Draft = { entity: string; attribute: string; items: ComparisonItem[]; slot: Slot | null };
+type Draft = { entity: string; attribute: string; items: ComparisonItem[]; slot: Slot | null;
+  // The item could belong to more than one earlier value, and nothing says which.
+  unclear?: boolean };
 const sameEntity = (a: string, b: string) => entityKey(a) === entityKey(b);
 const sameAttribute = (a: string | null | undefined, b: string | null | undefined) => !a || !b || attributeKey(a) === attributeKey(b);
 const unique = <T>(values: readonly T[]) => [...new Set(values)];
@@ -79,6 +81,21 @@ function observation(entity: string, attribute: string, reading: Reading, passag
     sourceText: passage.text, retrievedAt: passage.retrievedAt, publishedAt: passage.publishedAt, provenance, unknown };
 }
 
+const sameObservation = (a: Observation, b: Observation) => relate(a.value, b.value) === 'equal' && a.value.kind === b.value.kind && !comparability(a, b).blocking.length &&
+  a.period === b.period && a.variant === b.variant && a.region === b.region;
+
+// "Acme add-ons cost $5" and "Support for Acme costs $5" price something other than Acme. "100 GB of file storage" is not the disk size.
+const plain = new Set('the a an is are was at for from of to in on by with now today currently new our its this just only starts start starting priced pricing price costs cost charges charge plan tier edition subscription monthly yearly annual per month year up and includes include offers provides gives has have comes each every you get can latest version release'.split(' '));
+function namesOtherThing(text: string, { value }: Observation, { entity, attribute }: { entity: string; attribute: string }, accepted: readonly (Observation | null)[]) {
+  const at = text.indexOf(value.raw);
+  const { from, to } = clauseAt(text, at, at + value.raw.length);
+  const amount = value.kind === 'money';
+  // The words of accepted observations describe the same fact, so they are not a difference.
+  const known = new Set([entity, attribute, value.raw, ...(amount ? [] : accepted.map((item) => item?.sourceText ?? ''))].flatMap(textTokens));
+  // A price is described before the amount. A quantity is often described after it.
+  return (text.slice(from, amount ? at : to).match(/(?<![\p{L}\p{N}])\p{Ll}[\p{L}-]{2,}/gu) ?? []).some((word) => !known.has(word.toLowerCase()) && !plain.has(word));
+}
+
 function slotsOf(claims: readonly BaselineClaim[]): Slot[] {
   return claims.flatMap((claim): Slot[] => claim.values.length ? claim.values.map(({ entity, value }) => ({ claim, entity, value, used: false }))
     : [{ claim, entity: null, value: null, used: false }]);
@@ -91,7 +108,7 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
   const items = parsed.flatMap((result) => result.success ? [result.data] : []);
   const requested = input.requested ?? [];
   const known = unique([...requested.map(({ entity }) => entity), ...items.map(({ entity }) => entity)]);
-  const { claims, excluded } = extractClaims(input.answers, known);
+  const { claims, excluded, unchecked } = extractClaims(input.answers, known);
   const byId = new Map(claims.map((claim) => [claim.id, claim]));
   const others = unique([...known, ...claims.flatMap(({ values }) => values.flatMap(({ entity }) => entity ?? []))]);
   const current = new Map(input.evidence.flatMap((source) => source.sentences.map((text, index): [string, Passage] => {
@@ -100,6 +117,20 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
   })));
   const authored = new Set(input.evidence.filter(({ origin }) => origin === 'sample').map(({ ref }) => ref));
   const slots = slotsOf(claims);
+  const earlier = new Map(claims.map((claim): [string, Passage] => [claim.id, { ref: claim.id, text: claim.text, title: '', entity: null, retrievedAt: null, publishedAt: null }]));
+
+  // An earlier statement is read as of the time it was recorded, and a source as of the time it was fetched.
+  const check = (item: { entity: string; attribute: string }, side: Side, passages: ReadonlyMap<string, Passage>, reasons: string[]) => side.cites.flatMap((ref) => {
+    const passage = passages.get(ref);
+    if (!passage) { reasons.push('citation_not_allowed'); return []; }
+    const claim = byId.get(ref);
+    const result = observe(side, passage, { ...item, others, asOf: passage.retrievedAt ?? claim?.recordedAt ?? input.realNow, context: claim?.context });
+    if ('rejected' in result) { reasons.push(result.rejected); return []; }
+    reasons.push(...result.reading.notes);
+    return [{ reading: result.reading, passage }];
+  });
+  const observed = (item: { entity: string; attribute: string }, side: Side, passages: ReadonlyMap<string, Passage>, reasons: string[]) => check(item, side, passages, reasons).map(({ reading, passage }) =>
+    observation(item.entity, item.attribute, reading, passage, byId.has(passage.ref) ? byId.get(passage.ref)!.origin === 'sample' ? 'sample' : 'earlier_answer' : authored.has(passage.ref.split('.')[0]) ? 'sample' : 'source'));
 
   // Match items to what the earlier answer said. Several items for one earlier value are one row.
   const drafts: Draft[] = [];
@@ -108,13 +139,17 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
     const refs = unique([...item.baselineRefs, ...(item.then?.cites ?? [])]).filter((ref) => byId.has(ref));
     const value = item.then ? readValue(item.then.value, item.attribute) : null;
     const mine = slots.filter((slot) => refs.includes(slot.claim.id) && (!slot.entity || sameEntity(slot.entity, item.entity) || namesAttribute(slot.entity, item.attribute)));
+    const open = exact ? [] : mine.filter((candidate) => !candidate.used && (!candidate.value || sameAttribute(attributeOf(candidate.value), item.attribute)));
+    // Without a usable echo, the current value shows which earlier value the item is about: same plan, period and unit.
+    const fitting = open.length > 1 ? open.filter(({ claim, value: said }) => said && observed(item, asSide(said, [claim.id]), earlier, []).some((then) =>
+      item.nowObservations.some((side) => observed(item, side, current, []).some((now) => !comparability(then, now).blocking.length)))) : open;
     const slot = exact ? mine.find((candidate) => value && candidate.value && relate(value, candidate.value) === 'equal' && value.currency === candidate.value.currency)
-      : mine.find((candidate) => !candidate.used && (!candidate.value || sameAttribute(attributeOf(candidate.value), item.attribute))) ??
-        mine.find((candidate) => candidate.used && sameAttribute(drafts.find((draft) => draft.slot === candidate)?.attribute, item.attribute));
+      : fitting[0] ?? open[0] ?? mine.find((candidate) => candidate.used && sameAttribute(drafts.find((draft) => draft.slot === candidate)?.attribute, item.attribute));
     if (!slot) return false;
+    const unclear = open.length > 1 && fitting.length !== 1;
     const existing = drafts.find((draft) => draft.slot === slot);
     if (existing) existing.items.push(item);
-    else drafts.push({ entity: item.entity, attribute: item.attribute, items: [item], slot });
+    else drafts.push({ entity: item.entity, attribute: item.attribute, items: [item], slot, unclear });
     slot.used = true;
     // An answer often repeats a value. An item that cites both sentences covers both.
     if (exact) for (const repeat of mine) {
@@ -126,37 +161,54 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
   const second = items.filter((item) => !place(item, true));
   for (const item of second) if (!place(item, false)) loose.push(item);
 
-  const check = (item: { entity: string; attribute: string }, side: Side, passages: ReadonlyMap<string, Passage>, reasons: string[]) => side.cites.flatMap((ref) => {
-    const passage = passages.get(ref);
-    if (!passage) { reasons.push('citation_not_allowed'); return []; }
-    const result = observe(side, passage, { ...item, others, asOf: passage.retrievedAt ?? input.realNow, context: byId.get(ref)?.context });
-    if ('rejected' in result) { reasons.push(result.rejected); return []; }
-    reasons.push(...result.reading.notes);
-    return [{ reading: result.reading, passage }];
-  });
-  const earlier = new Map(claims.map((claim): [string, Passage] => [claim.id, { ref: claim.id, text: claim.text, title: '', entity: null, retrievedAt: null, publishedAt: null }]));
-
-  const evaluate = ({ entity, attribute, items: own, slot }: Draft): ComparisonRow => {
-    const reasons: string[] = [];
-    let then: Observation | null = null;
-    let claim: BaselineClaim | undefined;
-    const now: Observation[] = [];
-    for (const item of own) {
-      // An earlier value is read as of the answer's real recording time, so a Lab date cannot make it current.
-      if (item.then && !then) {
-        for (const { reading, passage } of check(item, item.then, earlier, reasons).slice(0, 1)) {
-          claim = byId.get(passage.ref)!;
-          then = { ...observation(entity, attribute, reading, passage, claim.origin === 'sample' ? 'sample' : 'earlier_answer') };
-        }
+  /** Reads every other retrieved passage for the same fact, so a disagreement cannot disappear because the model did not cite it. */
+  const lookFurther = (item: { entity: string; attribute: string }, then: Observation | null, now: Observation[]) => {
+    const seen = new Set(now.flatMap(({ refs }) => refs));
+    const kinds = new Set(now.map(({ value }) => value.kind));
+    // Wording that states a different plan, region, offer or thing is not about the same fact, however similar it looks.
+    const matches = (left: Observation, right: Observation) => { const { blocking, notes } = comparability(left, right); return !blocking.length && !notes.some((note) => note.startsWith('qualifier_unconfirmed')); };
+    let found = false;
+    for (const [ref, passage] of current) {
+      if (seen.has(ref)) continue;
+      const text = prose(passage.text);
+      const read: Observation[] = [];
+      const written = kinds.has('text') ? now.filter(({ value }) => value.kind === 'text').map(({ value }) => value) : [];
+      for (const value of [...written, ...parseValues(text, item.attribute).filter(({ kind }) => kinds.has(kind))]) {
+        const [next] = observed(item, asSide(value, [ref]), current, []);
+        if (next && matches(then ?? now[0], next)) read.push(next);
       }
-      for (const side of item.nowObservations) for (const { reading, passage } of check(item, side, current, reasons)) {
-        const next = observation(entity, attribute, reading, passage, authored.has(passage.ref.split('.')[0]) ? 'sample' : 'source');
-        const same = now.find((other) => relate(other.value, next.value) === 'equal' && other.value.kind === next.value.kind && !comparability(other, next).blocking.length &&
-          other.period === next.period && other.variant === next.variant && other.region === next.region);
-        if (same) same.refs = unique([...same.refs, ...next.refs]);
-        else now.push(next);
-      }
+      const agreeing = read.flatMap((next) => now.find((other) => sameObservation(other, next)) ?? []);
+      for (const same of agreeing) same.refs = unique([...same.refs, ref]);
+      // A passage that gives the known value and another one is listing two things, such as disk and file storage.
+      const differing = agreeing.length ? [] : read.filter((next) => !namesOtherThing(text, next, item, [then, ...now]));
+      // Two different new values in one passage do not say which of them is meant.
+      if (differing.length === 1) now.push(differing[0]);
+      found ||= agreeing.length + (differing.length === 1 ? 1 : 0) > 0;
     }
+    return found;
+  };
+
+  const evaluate = ({ entity, attribute, items: own, slot, unclear }: Draft): ComparisonRow => {
+    const reasons: string[] = [];
+    const now: Observation[] = [];
+    for (const item of own) for (const side of item.nowObservations) for (const next of observed({ entity, attribute }, side, current, reasons)) {
+      const same = now.find((other) => sameObservation(other, next));
+      if (same) same.refs = unique([...same.refs, ...next.refs]);
+      else now.push(next);
+    }
+    // Code read the earlier value itself, so the model does not have to repeat it. Only a fact without a parsed value needs
+    // the model's wording, or failing that the current wording, and either has to stand in the earlier sentence.
+    const said = own.flatMap((item) => item.then ?? []);
+    // A missing echo costs nothing. One that states another value means that the model had some other fact in mind.
+    const misquoted = Boolean(slot?.value) && said.some((side) => relate(readValue(side.value, attribute), slot!.value!) === 'different');
+    if (slot?.value) for (const side of said) observed({ entity, attribute }, side, earlier, reasons);
+    const earlierSides = !own.length || unclear || misquoted ? [] : slot?.value ? [asSide(slot.value, [slot.claim.id])]
+      : [...said, ...(slot && !said.length ? now.map(({ value }) => asSide(value, [slot.claim.id])) : [])];
+    let then: Observation | null = null;
+    for (const side of earlierSides) then ??= observed({ entity, attribute }, side, earlier, said.length || slot?.value ? reasons : [])[0] ?? null;
+    const claim = then ? byId.get(then.refs[0]) : undefined;
+    if (unclear) reasons.push('ambiguous_earlier_value');
+    if (now.length && lookFurther({ entity, attribute }, then, now)) reasons.push('more_sources_read');
     if (claim?.origin === 'sample') reasons.push('sample_baseline');
     let verdict: Verdict;
     let relevant: Observation[] = [];
@@ -165,7 +217,7 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
       reasons.unshift(!own.length ? missingReason(entity) : input.failedEntities?.some((name) => sameEntity(name, entity)) ? 'search_failed' : 'no_current_source');
     } else if (!then) {
       verdict = input.askedForNew && !slot ? 'new' : 'unverified';
-      if (verdict === 'unverified') reasons.unshift('no_earlier_value');
+      if (verdict === 'unverified' && !unclear) reasons.unshift('no_earlier_value');
       relevant = now;
     } else {
       const checked = now.map((item) => ({ item, ...comparability(then!, item) }));
@@ -209,24 +261,31 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
   });
   const count = (verdict: Verdict) => rows.filter((row) => row.verdict === verdict).length;
   const unverified = rows.filter((row) => row.verdict === 'unverified');
-  const missing = unverified.filter(({ modelVerdict }) => modelVerdict === null).length;
+  // Facts that the model never returned. An item without a verdict of its own was still returned.
+  const missing = rows.filter((row, index) => row.verdict === 'unverified' && !drafts[index].items.length).length;
   const coverage = { requested: rows.length, validated: rows.filter(({ now }) => now.length).length, comparable: count('changed') + count('unchanged') + count('conflicting'),
-    conflicting: count('conflicting'), unsupported: unverified.length - missing, missing };
+    conflicting: count('conflicting'), unsupported: unverified.length - missing, missing, extracted: slots.length, unchecked: unchecked.length };
   const report = comparisonReportSchema.parse({
-    rows, coverage, headline: headline(rows), unrequested: extra.map((item) => evaluate({ entity: item.entity, attribute: item.attribute, items: [item], slot: null })),
-    excluded, invalidItems: parsed.length - items.length,
+    rows, coverage, headline: headline(rows, unchecked.length), unrequested: extra.map((item) => evaluate({ entity: item.entity, attribute: item.attribute, items: [item], slot: null })),
+    excluded, unchecked, invalidItems: parsed.length - items.length,
     verdictDisagreements: rows.filter((row) => row.modelVerdict !== null && row.modelVerdict !== row.verdict).length,
   });
   return { report, claims };
 }
 
-function headline(rows: readonly ComparisonRow[]) {
+function headline(rows: readonly ComparisonRow[], unchecked: number) {
   const labels: [Verdict, string][] = [['changed', 'differs'], ['unchanged', 'unchanged'], ['conflicting', 'with conflicting sources'], ['incomparable', 'not comparable'], ['new', 'new'], ['unverified', "couldn't confirm"]];
   const parts = labels.flatMap(([verdict, label]) => {
-    const total = rows.filter((row) => row.verdict === verdict).length;
-    return total ? [total + ' ' + (verdict === 'changed' && total > 1 ? 'differ' : label)] : [];
+    const matching = rows.filter((row) => row.verdict === verdict);
+    const word = (total: number) => verdict === 'changed' && total > 1 ? 'differ' : label;
+    // Without a stored earlier source, only the earlier answer is known to differ or match.
+    const answerOnly = matching.filter(({ basis }) => basis === 'claim_only').length;
+    const sourced = matching.length - answerOnly;
+    return [...(sourced ? [sourced + ' ' + word(sourced)] : []),
+      ...(answerOnly ? [answerOnly + ' ' + (verdict === 'changed' ? word(answerOnly) + ' from' : answerOnly > 1 ? 'match' : 'matches') + ' the earlier answer'] : [])];
   });
-  return ['Checked ' + rows.length, ...parts].join(' · ') + (rows.some(({ reasons }) => reasons.includes('sample_baseline')) ? ' · includes sample data' : '');
+  const left = unchecked ? [unchecked + ' earlier statement' + (unchecked > 1 ? 's' : '') + ' not fully checked'] : [];
+  return ['Checked ' + rows.length, ...parts, ...left].join(' · ') + (rows.some(({ reasons }) => reasons.includes('sample_baseline')) ? ' · includes sample data' : '');
 }
 
 // Decides whether the earlier value rests on stored sources or only on the earlier answer (§8.6). Uses real times only.
@@ -262,7 +321,7 @@ function describe(row: ComparisonRow, shown: readonly Observation[]): string {
   const now = unique(shown.map(phrase)).join(' and ');
   const then = row.then ? phrase(row.then) : '';
   const authored = shown.length > 0 && shown.every(({ provenance }) => provenance === 'sample');
-  const current = authored ? 'the authored current observations' : 'current sources';
+  const current = authored ? 'the authored current observations' : 'the current sources I read';
   const opening = current[0].toUpperCase() + current.slice(1);
   const day = (iso: string | null | undefined) => iso?.slice(0, 10);
   switch (row.verdict) {
@@ -272,7 +331,7 @@ function describe(row: ComparisonRow, shown: readonly Observation[]): string {
         ? ` They were fetched ${row.intervalMinutes < 60 ? row.intervalMinutes + ' minutes' : Math.round(row.intervalMinutes / 60) + ' hours'} apart; this shows a difference between retrievals, not a dated change.` : '';
       return `Earlier sources said ${then}; sources fetched ${day(shown[0].retrievedAt)} say ${now}.` + gap + (row.changeDate ? ` A current source dates the change to ${row.changeDate}.` : '');
     }
-    case 'unchanged': return row.basis === 'evidence' ? `Earlier and current sources both say ${then}.` : `${opening} agree with ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: ${then}.`;
+    case 'unchanged': return row.basis === 'evidence' ? `The earlier sources and the current sources I read both say ${then}.` : `${opening} agree with ${row.then!.provenance === 'sample' ? 'the sample answer' : 'my earlier answer'}: ${then}.` + (authored ? '' : ' That does not show whether the earlier answer was right when I gave it.');
     case 'conflicting': return `${opening} disagree: ${now}. ${authored ? 'The sample answer' : 'I'} said ${then}.`;
     case 'incomparable': return `Not comparable: ${then} earlier, ${now} now.`;
     case 'new': return `No earlier record. ${opening} say ${now}.`;

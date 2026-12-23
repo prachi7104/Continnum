@@ -71,16 +71,11 @@ export async function runTurn(options: Options, input: TurnInput) {
   const budget = new TurnBudget(monotonic, deadlineMs, options.turnLimits);
   const deadline = AbortSignal.timeout(deadlineMs);
   const signal = AbortSignal.any([clientSignal, deadline]);
-  const recheck = recheckIntent(input.text);
-  const memory = repo.memory({ recheck, text: input.text, workspace: turn.workspace, conversationId: turn.conversationId,
-    turnId: turn.id, now: logicalNow, tz, pinnedEpisodeId: turn.pinnedEpisodeId });
-  const historical = memory.synthesize ? historySources(memory.episodes) : [];
-  const plan: RecheckPlan | undefined = recheck && memory.state === 'FOUND_WITH_BASELINE'
-    ? planRecheck(repo.historicalAnswers(turn.workspace, memory.episodes.flatMap(({ answerId }) => answerId ?? [])), input.text, recheck) : undefined;
-  const route: Route = plan ? 'reverify' : memory.synthesize && !recheck && memory.state.startsWith('FOUND') && historical.some((source) => source.sentences.length)
-    && model?.models.length ? 'recall_synth' : input.route;
+  // Set by prepare(). The error path also needs the plan, to keep every earlier fact visible as unconfirmed.
+  let plan: RecheckPlan | undefined;
+  let started = false;
   const stats: Stats = {
-    generations: 0, attempts: 0, modelUsed: null, route,
+    generations: 0, attempts: 0, modelUsed: null, route: input.route,
     tFirstProgressMs: null, tFirstAnswerTextMs: null, tTotalMs: 0,
   };
   let partial = false;
@@ -94,6 +89,25 @@ export async function runTurn(options: Options, input: TurnInput) {
   let lead: string | undefined;
   // Models given up on during this turn. Later steps start with one that still works.
   const abandoned = new Set<string>();
+  /** Reads the stored history that decides what this turn is. It runs inside the guarded part, because stored data can be damaged. */
+  const prepare = () => {
+    const recheck = recheckIntent(input.text);
+    const memory = repo.memory({ recheck, text: input.text, workspace: turn.workspace, conversationId: turn.conversationId,
+      turnId: turn.id, now: logicalNow, tz, pinnedEpisodeId: turn.pinnedEpisodeId });
+    const historical = memory.synthesize ? historySources(memory.episodes) : [];
+    const plan: RecheckPlan | undefined = recheck && memory.state === 'FOUND_WITH_BASELINE'
+      ? planRecheck(repo.historicalAnswers(turn.workspace, memory.episodes.flatMap(({ answerId }) => answerId ?? [])), input.text, recheck) : undefined;
+    const route: Route = plan ? 'reverify' : memory.synthesize && !recheck && memory.state.startsWith('FOUND') && historical.some((source) => source.sentences.length)
+      && model?.models.length ? 'recall_synth' : input.route;
+    return { recheck, memory, historical, plan, route };
+  };
+  const start = async (route: Route) => {
+    started = true;
+    stats.route = route;
+    stats.tFirstProgressMs = budget.elapsed();
+    await untilAbort(() => send({ type: 'turn.started', userMessageId: turn.userMessageId, assistantMessageId: turn.assistantMessageId,
+      workspace: turn.workspace, logicalNow: logicalNow.toISOString(), realNow, tz, route }), signal);
+  };
   const checkDeadline = () => {
     signal.throwIfAborted();
     if (!budget.remaining()) throw new TurnFailure('DEADLINE');
@@ -218,28 +232,31 @@ export async function runTurn(options: Options, input: TurnInput) {
 
   try {
     checkDeadline();
-    stats.tFirstProgressMs = budget.elapsed();
-    await untilAbort(() => send({ type: 'turn.started', userMessageId: turn.userMessageId, assistantMessageId: turn.assistantMessageId,
-      workspace: turn.workspace, logicalNow: logicalNow.toISOString(), realNow, tz, route }), signal);
+    const prepared = prepare();
+    const { recheck, memory, historical, route } = prepared;
+    // A constant, so that the checks below hold inside the callbacks too.
+    const recheckPlan = prepared.plan;
+    plan = recheckPlan;
+    await start(route);
     if (memory.state !== 'NOT_REQUESTED') {
       stats.memory = memoryView(memory, tz);
       await untilAbort(() => send({ type: 'memory', ...stats.memory! }), signal);
     }
-    if (plan?.sample) {
+    if (recheckPlan?.sample) {
       // Sample products are fictional, so a real search about them would mix invented and real facts.
-      const authored = await untilAbort(() => sampleComparison(plan.answers), signal);
-      comparison = buildComparison(plan, { ...authored, realNow, failure: authored.found ? undefined : 'sample_not_searched' });
-      await emitDirect(summaryText(comparison, plan, tz));
+      const authored = await untilAbort(() => sampleComparison(recheckPlan.answers), signal);
+      comparison = buildComparison(recheckPlan, { ...authored, realNow, failure: authored.found ? undefined : 'sample_not_searched' });
+      await emitDirect(summaryText(comparison, recheckPlan, tz));
       code = 'COMPLETED';
       return;
     }
     // A recheck without a usable earlier answer says so, then researches the subject if the request names one.
-    const target = recheck && !plan && ['EMPTY_RANGE', 'NO_CONFIDENT_MATCH', 'FOUND_NO_BASELINE', 'FOUND_WITH_BASELINE'].includes(memory.state) &&
+    const target = recheck && !recheckPlan && ['EMPTY_RANGE', 'NO_CONFIDENT_MATCH', 'FOUND_NO_BASELINE', 'FOUND_WITH_BASELINE'].includes(memory.state) &&
       (namedIn(input.text, namesIn).length > 0 || topicWords(input.text).length > 1) && Boolean(model?.models.length && search);
-    const missing = recheck && !plan && memory.state === 'FOUND_WITH_BASELINE' ? { ...memory, state: 'FOUND_NO_BASELINE' as const } : memory;
+    const missing = recheck && !recheckPlan && memory.state === 'FOUND_WITH_BASELINE' ? { ...memory, state: 'FOUND_NO_BASELINE' as const } : memory;
     if (target) lead = recallText(missing, tz) +
       ' There is nothing earlier to compare, so this is what current sources say.';
-    if (memory.state !== 'NOT_REQUESTED' && !plan && !target) {
+    if (memory.state !== 'NOT_REQUESTED' && !recheckPlan && !target) {
       if (memory.state === 'AMBIGUOUS') {
         clarification = repo.clarify(turn, input.text, memory.episodes);
         repo.append(turn, clarification.question);
@@ -279,7 +296,7 @@ export async function runTurn(options: Options, input: TurnInput) {
     } else {
       stats.modelHistory = [];
       stats.coverage = [];
-      if ((active === 'research' || plan) && !search) throw new TurnFailure('SEARCH_UNAVAILABLE');
+      if ((active === 'research' || recheckPlan) && !search) throw new TurnFailure('SEARCH_UNAVAILABLE');
       const hits: FoundSource[] = [];
       let searchWorked = false;
       const seenIds = new Set<string>();
@@ -306,7 +323,7 @@ export async function runTurn(options: Options, input: TurnInput) {
           hits.push(...results[i].hits.map((hit) => ({ ...hit, query: normalizeQuery(call.query), entity: row.entity })));
         });
         sources = selectSources(hits, [...coverage.values()].map((row) => row.entity),
-          plan ? plan.claims.map(({ text }) => text).join(' ') : input.text);
+          recheckPlan ? recheckPlan.claims.map(({ text }) => text).join(' ') : input.text);
         for (const row of coverage.values()) row.evidenceFound = sources.some((source) => source.entity === row.entity);
         stats.coverage = [...coverage.values()];
         return results;
@@ -335,15 +352,15 @@ export async function runTurn(options: Options, input: TurnInput) {
           : found[i].error ? { error: found[i].error } : { sourcesFound: found[i].hits.length }) },
       })) });
 
-      if (plan) {
+      if (recheckPlan) {
         stats.generations = ++budget.generations;
-        const step = await attempt(model, system + '\n' + searchPrompt(plan), history, 'required');
+        const step = await attempt(model, system + '\n' + searchPrompt(recheckPlan), history, 'required');
         if (!step.calls.length) throw new TurnFailure('UNRESOLVED_TOOL_CALL');
         admit(step.calls);
         answerCalls(step, await collect(step.calls));
         // Code tops up subjects that the model skipped or that returned nothing, at most two.
         const empty = [...coverage.values()].filter((row) => row.queried && !row.evidenceFound && !failedEntities.has(row.entity)).map(({ entity }) => ({ entity, query: 'Current facts about ' + entity }));
-        await collect([...uncovered(plan, [...coverage.values()].map(({ entity }) => entity)), ...empty].slice(0, 2).map((call, index) => ({ id: 'top-up-' + index, ...call })));
+        await collect([...uncovered(recheckPlan, [...coverage.values()].map(({ entity }) => entity)), ...empty].slice(0, 2).map((call, index) => ({ id: 'top-up-' + index, ...call })));
         if (!sources.length && !searchWorked) throw new TurnFailure('SEARCH_UNAVAILABLE');
         let items: unknown[] = [];
         let failure: ComparisonFailure | undefined;
@@ -351,16 +368,16 @@ export async function runTurn(options: Options, input: TurnInput) {
           stats.generations = ++budget.generations;
           // Leaving the tools out is the qualified way to combine finished tool history with a final answer.
           const mode = model.models.some((name) => model.acceptsOmittedTools?.(name)) ? 'omitted' : 'none';
-          const final = await attempt(model, system + '\n' + comparisonPrompt(plan) + '\n' + sourceContext(sources), history, mode, false, 'comparison');
+          const final = await attempt(model, system + '\n' + comparisonPrompt(recheckPlan) + '\n' + sourceContext(sources), history, mode, false, 'comparison');
           if (final.calls.length) failure = 'output_invalid';
-          else ({ items, failure } = readItems(final.text, plan.full));
+          else ({ items, failure } = readItems(final.text, recheckPlan.full));
         }
         checkDeadline();
-        comparison = buildComparison(plan, { items, evidence: sources, failedEntities: [...failedEntities], failure, realNow });
+        comparison = buildComparison(recheckPlan, { items, evidence: sources, failedEntities: [...failedEntities], failure, realNow });
         for (const row of coverage.values()) row.supported = comparison.rows.some(({ entity, now }) => now.length > 0 && entity.toLowerCase() === row.entity.toLowerCase());
         saveSources();
         if (sources.length) await untilAbort(() => send({ type: 'sources', sources }), signal);
-        await emitDirect(summaryText(comparison, plan, tz));
+        await emitDirect(summaryText(comparison, recheckPlan, tz));
         code = 'COMPLETED';
         return;
       }
@@ -427,8 +444,13 @@ export async function runTurn(options: Options, input: TurnInput) {
     code = clientSignal.aborted ? 'CANCELLED' : deadline.aborted || !budget.remaining() ? 'DEADLINE'
       : failure instanceof TurnFailure ? failure.code : 'INTERNAL';
     // Every earlier fact stays visible as unconfirmed, whatever stopped the check.
+    if (code === 'INTERNAL') console.error('turn_failed', turn.id, failure instanceof Error ? failure.name : 'unknown');
+    // A client learns about a turn from its first event, so an early failure still opens the turn before it ends it.
+    if (!started && !signal.aborted) try { await start(input.route); } catch { /* The connection is gone. The turn still ends below. */ }
     if (plan && !comparison && code !== 'CANCELLED') {
-      comparison = buildComparison(plan, { items: [], evidence: sources, failedEntities: [...failedEntities], failure: failureOf(code), realNow });
+      // The plan itself can be what failed. Without a comparison the turn still ends with its error.
+      try { comparison = buildComparison(plan, { items: [], evidence: sources, failedEntities: [...failedEntities], failure: failureOf(code), realNow }); }
+      catch { console.error('comparison_unavailable', turn.id); }
     }
     if (code === 'SEARCH_UNAVAILABLE' && !partial) {
       try { await emitSentence({ text: unavailableText, refs: [], support: 'no_source' }); }
@@ -443,17 +465,29 @@ export async function runTurn(options: Options, input: TurnInput) {
     }
   }
 
+  function finish() {
+    const status = () => code === 'COMPLETED' ? 'complete' : code === 'CANCELLED' ? 'cancelled' : code === 'DEADLINE' ? 'partial' : 'error';
+    try { return repo.finish(turn, code, status(), stats, code === 'CANCELLED' ? undefined : comparison); }
+    catch (failure) {
+      if (!comparison) throw failure;
+      // The comparison and the end of the turn share one transaction. If the comparison cannot be stored, the turn still has to end.
+      comparison = undefined;
+      code = 'INTERNAL';
+      return repo.finish(turn, code, status(), stats);
+    }
+  }
+
   async function settle() {
-    const status = code === 'COMPLETED' ? 'complete' : code === 'CANCELLED' ? 'cancelled' : code === 'DEADLINE' ? 'partial' : 'error';
     if (['research', 'undecided', 'reverify'].includes(stats.route)) {
       stats.searches = budget.searches;
       stats.searchCredits = budget.credits;
       stats.rounds = budget.rounds;
     }
     const sendFailedSources = code !== 'COMPLETED' && !sourcesSaved && sources.length > 0;
-    saveSources();
+    // Losing the source list is better than a turn that never ends and blocks its conversation.
+    try { saveSources(); } catch { console.error('sources_not_saved', turn.id); }
     stats.tTotalMs = budget.elapsed();
-    if (repo.finish(turn, code, status, stats, code === 'CANCELLED' ? undefined : comparison) && !clientSignal.aborted) {
+    if (finish() && !clientSignal.aborted) {
       if (sendFailedSources) await send({ type: 'sources', sources });
       if (comparison && code !== 'CANCELLED') await send({ type: 'comparison', comparison });
       await send(code === 'COMPLETED' && clarification ? { type: 'clarify', ...clarification } : code === 'COMPLETED'

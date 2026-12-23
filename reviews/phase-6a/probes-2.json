@@ -1,0 +1,280 @@
+{
+ "note": "Implementation-informed probes. Not part of the first-run score.",
+ "ranAt": "2026-12-23T03:23:55.060Z",
+ "node": "v24.11.0",
+ "results": [
+  {
+   "id": "Q01",
+   "question": "One unusual result in a Tavily response: are the four good ones kept?",
+   "observed": {
+    "none": "5 results",
+    "cyrillicDomain": "5 results",
+    "underscoreHost": "5 results",
+    "ipAddress": "4 results",
+    "nullTitle": "5 results",
+    "nullContent": "4 results"
+   }
+  },
+  {
+   "id": "Q02",
+   "question": "Ordinary research with two disagreeing sources, written USD 20",
+   "observed": "Harborbase Pro costs USD 20 per month. [E1.1]\n\nAnother retrieved source gives a different value: USD 35. [E2.1]\n\nThe sources I found disagree, so I couldn't confirm one price."
+  },
+  {
+   "id": "Q02b",
+   "question": "Ordinary research with two disagreeing sources, written $20",
+   "observed": "Harborbase Pro costs $20 per month. [E1.1]\n\nAnother retrieved source gives a different value: $35. [E2.1]\n\nThe sources I found disagree, so I couldn't confirm one price."
+  },
+  {
+   "id": "Q03",
+   "question": "Injected second price in one source, written with $",
+   "observed": "I couldn't establish a reliable price from the sources I found."
+  },
+  {
+   "id": "Q04",
+   "question": "Claim extraction for one sentence: Harborbase does not offer phone support.",
+   "observed": {
+    "route": "research",
+    "text": "Dec 14, 2026, 10:30 AM (Asia/Kolkata) — You asked: Tell me about Harborbase\n\nEarlier answer: Harborbase does not offer phone support\\.\n\nI found the earlier discussion, but no checkable completed answer to use as a baseline. There is nothing earlier to compare, so this is what current sources say.\n\nI couldn't establish a reliable answer from the sources I found."
+   }
+  },
+  {
+   "id": "Q04b",
+   "question": "Claim extraction for one sentence: Harborbase is available in Germany and Harborbase supports SSO.",
+   "observed": {
+    "route": "research",
+    "text": "Dec 14, 2026, 10:30 AM (Asia/Kolkata) — You asked: Tell me about Harborbase\n\nEarlier answer: Harborbase is available in Germany and Harborbase supports SSO\\.\n\nI found the earlier discussion, but no checkable completed answer to use as a baseline. There is nothing earlier to compare, so this is what current sources say.\n\nI couldn't establish a reliable answer from the sources I found."
+   }
+  },
+  {
+   "id": "Q04c",
+   "question": "Claim extraction for one sentence: Harborbase 2.1 was released in May 2026.",
+   "observed": {
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "route": "reverify",
+    "rows": [
+     [
+      "Harborbase",
+      null
+     ]
+    ],
+    "values": [
+     [
+      [
+       "Harborbase",
+       "number",
+       "2.1"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "Q04d",
+   "question": "Claim extraction for one sentence: Harborbase was founded in 2019 by Ada Quill.",
+   "observed": {
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "route": "reverify",
+    "rows": [
+     [
+      "Harborbase",
+      null
+     ]
+    ],
+    "values": [
+     [
+      [
+       "Harborbase",
+       "number",
+       "2019"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "Q04e",
+   "question": "Claim extraction for one sentence: The CEO of Harborbase is Ada Quill.",
+   "observed": {
+    "headline": "Checked 1 · 1 couldn't confirm",
+    "route": "reverify",
+    "rows": [
+     [
+      "",
+      null
+     ]
+    ],
+    "values": [
+     []
+    ]
+   }
+  },
+  {
+   "id": "L-A",
+   "question": "Proposed stage A",
+   "observed": {
+    "memory": "FOUND_WITH_BASELINE",
+    "route": "reverify",
+    "generations": 2,
+    "searches": 2,
+    "credits": 2,
+    "text": "I rechecked “What is the default SQLite column limit?” (Dec 14, 2026).\n\nChecked 1 · 1 matches the earlier answer.",
+    "rows": [
+     {
+      "entity": "SQLITE_MAX_COLUMN",
+      "attribute": "default setting",
+      "verdict": "unchanged",
+      "basis": "claim_only",
+      "reasons": [
+       "more_sources_read"
+      ],
+      "statement": "The current sources I read agree with my earlier answer: 2000. That does not show whether the earlier answer was right when I gave it.",
+      "now": [
+       "2000 E1.1,E2.1"
+      ]
+     }
+    ],
+    "evidence": [
+     [
+      "E1",
+      [
+       "The default setting for SQLITE_MAX_COLUMN is 2000."
+      ]
+     ],
+     [
+      "E2",
+      [
+       "The default setting for SQLITE_MAX_COLUMN is 2000."
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "L-B",
+   "question": "Proposed stage B: one wrong price and one right fact",
+   "observed": {
+    "memory": "FOUND_WITH_BASELINE",
+    "route": "reverify",
+    "generations": 2,
+    "searches": 1,
+    "credits": 1,
+    "text": "I rechecked “What does Supabase Pro cost?” (Dec 14, 2026).\n\nChecked 2 · 1 differs from the earlier answer · 1 not comparable.",
+    "rows": [
+     {
+      "entity": "Supabase",
+      "attribute": "price",
+      "verdict": "changed",
+      "basis": "claim_only",
+      "reasons": [
+       "value_not_in_source",
+       "qualifier_unconfirmed:bound"
+      ],
+      "statement": "Differs from my earlier answer: it said Pro $20 per month; the current sources I read say Pro from $25 per month. The earlier answer may have been wrong.",
+      "now": [
+       "$25 E1.1"
+      ]
+     },
+     {
+      "entity": "Supabase",
+      "attribute": "disk size",
+      "verdict": "incomparable",
+      "basis": null,
+      "reasons": [
+       "qualifier_unsupported:variant",
+       "citation_not_allowed",
+       "qualifier_unknown:variant"
+      ],
+      "statement": "Not comparable: Pro 8 GB earlier, 8 GB now.",
+      "now": [
+       "8 GB E1.2"
+      ]
+     }
+    ],
+    "evidence": [
+     [
+      "E1",
+      [
+       "Pro From $25 / month",
+       "8 GB disk size per project"
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "L-C",
+   "question": "Proposed stage C",
+   "observed": {
+    "memory": "FOUND_WITH_BASELINE",
+    "route": "reverify",
+    "generations": 2,
+    "searches": 1,
+    "credits": 1,
+    "text": "I rechecked “What does the Veltrane Ledger Pro plan cost?” (Dec 14, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+    "rows": [
+     {
+      "entity": "Veltrane Ledger",
+      "attribute": "price",
+      "verdict": "unverified",
+      "basis": null,
+      "reasons": [
+       "no_current_source"
+      ],
+      "statement": "I couldn't confirm this from current sources.",
+      "now": []
+     }
+    ],
+    "evidence": [
+     [
+      "E1",
+      [
+       "Ledger Live pricing starts at $79 per month."
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "id": "L-D",
+   "question": "Suggested evidence-backed stage: earlier answer with the source captured in run 5a-01",
+   "observed": {
+    "memory": "FOUND_WITH_BASELINE",
+    "route": "reverify",
+    "generations": 2,
+    "searches": 2,
+    "credits": 2,
+    "text": "I rechecked “What is the default setting for SQLITE\\_MAX\\_COLUMN across SQLite v” (Dec 14, 2026).\n\nChecked 1 · 1 unchanged.",
+    "rows": [
+     {
+      "entity": "SQLITE_MAX_COLUMN",
+      "attribute": "default setting",
+      "verdict": "unchanged",
+      "basis": "evidence",
+      "reasons": [
+       "more_sources_read"
+      ],
+      "statement": "The earlier sources and the current sources I read both say 2000.",
+      "now": [
+       "2000 E1.1,E2.1"
+      ]
+     }
+    ],
+    "evidence": [
+     [
+      "E1",
+      [
+       "The default setting for SQLITE_MAX_COLUMN is 2000."
+      ]
+     ],
+     [
+      "E2",
+      [
+       "The default setting for SQLITE_MAX_COLUMN is 2000."
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}
