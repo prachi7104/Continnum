@@ -187,7 +187,9 @@ export function compareWithClaims(input: ComparisonInput): { report: ComparisonR
     const seen = new Set(now.flatMap(({ refs }) => refs));
     const kinds = new Set(now.map(({ value }) => value.kind));
     // Wording that states a different plan, region, offer or thing is not about the same fact, however similar it looks.
-    const matches = (left: Observation, right: Observation) => { const { blocking, notes } = comparability(left, right); return !blocking.length && !notes.some((note) => note.startsWith('qualifier_unconfirmed')); };
+    const matches = (left: Observation, right: Observation) => { const { blocking, notes } = comparability(left, right); 
+      // "From $25" contradicts an exact $20. That limit is a disagreement, not another offer.
+      return !blocking.length && !notes.some((note) => note.startsWith('qualifier_unconfirmed') && note !== 'qualifier_unconfirmed:bound'); };
     let found = false;
     for (const [ref, passage] of current) {
       if (seen.has(ref)) continue;

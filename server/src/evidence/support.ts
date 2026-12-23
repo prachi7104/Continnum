@@ -1,5 +1,6 @@
 // Checks whether one passage states a claim's words, values and limits. This is structural, not semantic entailment.
-import { otherCharge, prose } from '../validate/observe.ts';
+import { clauseAt, creditAfter, otherCharge, prose } from '../validate/observe.ts';
+import { planMentions, planOwners, samePlan, severalPlans } from '../validate/plans.ts';
 import { relationAgreement, statements } from '../validate/relations.ts';
 import { currencyCode, currencyOf, sameTitles } from '../validate/values.ts';
 import { isEvent, isInstruction, outsidePeriod } from './applicability.ts';
@@ -133,6 +134,19 @@ function boundToSubject(claim: string, value: Quantity, passage: string) {
   });
 }
 
+/** Whether the passage gives this value for the plan that the claim names. Table columns are matched by their labels instead. */
+function samePlanAs(claim: string, value: Quantity, passage: string, title: string) {
+  if (passage.includes('|')) return true;
+  const owners = (text: string, match: (found: Quantity) => boolean) => {
+    const all = quantities(text);
+    return all.filter(match).map(({ index, raw }) => planOwners(text, { index, end: index + raw.length }, clauseAt(text, index, index + raw.length), all.filter((other) => kind(other) === kind(value))));
+  };
+  const [said] = owners(normalize(claim), ({ index }) => index === value.index);
+  if (!said || said === 'unclear' || !said.length) return true;
+  return owners(normalize(passage), (found) => sameQuantity({ ...value, bound: found.bound }, found, passage))
+    .some((stated) => stated !== 'unclear' && (!stated.length ? !planMentions(normalize(passage)).length && !severalPlans(normalize(title)) : stated.some((label) => said.some((own) => samePlan(own, label)))));
+}
+
 function scopesAgree(claim: string, claimTerms: Set<string>, values: Quantity[], passage: string) {
   if (timeScope.test(claim) !== timeScope.test(passage)) return false;
   const relevant = normalize(passage).split(clauseBreak).filter((clause) => values.length
@@ -179,7 +193,8 @@ function keepsConditions(claim: string, values: readonly Quantity[], text: strin
       const next = parts[index + 1] ?? '';
       return [part + (!quantities(next).length && /\b(?:billed|paid|commit\w*|contract|when|with)\b/i.test(next) ? ' ' + next : '')];
     });
-    return !stated.length || stated.some((part) => (!yearlyBilling.test(part) || yearlyBilling.test(claim) || /\byear\b/i.test(claim)) &&
+    const credit = (part: string) => quantities(part).some((found) => sameQuantity({ ...value, bound: found.bound }, found, text) && creditAfter.test(part.slice(found.index + found.raw.length)));
+    return !stated.length || stated.some((part) => (!credit(part) || /\bcredits?\b/i.test(claim)) && (!yearlyBilling.test(part) || yearlyBilling.test(claim) || /\byear\b/i.test(claim)) &&
       (!audience.test(part) || audience.test(claim)) && (!otherCharge.test(part) || otherCharge.test(claim)) && (!earlierPrice.test(part) || earlierPrice.test(claim)));
   });
 }
@@ -223,7 +238,7 @@ export function support(statement: string, passage: Passage): Set<number> | unde
   if (!coversWords(claimTerms, passage, values) || (!claimTerms.size && !values.length)) return undefined;
   const found = quantities(passage.text);
   const stated = values.filter((value) => found.some((other) => sameQuantity(value, other, passage.text)) &&
-    boundToSubject(claim, value, passage.text) && appliesNow(claim, value, passage));
+    boundToSubject(claim, value, passage.text) && samePlanAs(claim, value, passage.text, passage.title) && appliesNow(claim, value, passage));
   if (!values.length && isInstruction(passage.text)) return undefined;
   if ((values.length && !stated.length) || !scopesAgree(claim, claimTerms, stated, passage.text)) return undefined;
   const text = normalize(passage.text);
@@ -243,6 +258,7 @@ export function conflictingValue(claim: string, passage: Passage): string | unde
   if (others.length !== 1 || others[0].number === value.number || others[0].bound !== value.bound) return undefined;
   // A price with its own billing condition or audience is a different offer, not a disagreement.
   if (!coversWords(claimTerms, passage, others) || !keepsConditions(claim, others, normalize(passage.text))) return undefined;
+  if (!samePlanAs(claim, { ...others[0], index: value.index }, passage.text, passage.title)) return undefined;
   // An old price or an instruction to the reader does not contradict a current observation.
   if (!appliesNow(claim, others[0], passage)) return undefined;
   return scopesAgree(claim, claimTerms, others, passage.text) ? others[0].raw : undefined;

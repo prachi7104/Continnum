@@ -109,6 +109,22 @@ const citesHost = (row: ComparisonRow | undefined, sources: EvidenceSource[], ho
 const order: Result[] = ['pass', 'acceptable', 'inconclusive', 'fail'];
 export const overall = (checks: Check[]) => order[Math.max(0, ...checks.map(({ result }) => order.indexOf(result)))];
 
+// The app reads at most 7,000 characters of a result, so nothing that it could use is cut here.
+const captureLimits = { results: 10, title: 300, content: 7000, url: 500, query: 400 };
+type Captured = { query: string; status: number; received: number | null; results: { url: string; title: string | null; content: string | null; score: number | null; publishedDate: string | null }[] };
+/** The search results as the provider sent them, for later diagnosis. Only named fields are copied, so account and request details never are. */
+export function captureSearch(query: unknown, status: number, body: unknown, secrets: readonly string[]): Captured {
+  const text = (value: unknown, limit: number) => typeof value === 'string' ? secrets.filter(Boolean).reduce((clean, secret) => clean.replaceAll(secret, '[removed]'), value).slice(0, limit) : null;
+  // Sign-in details and query strings can hold tokens.
+  const address = (value: unknown) => { try { const url = new URL(String(value)); return text(url.origin + url.pathname, captureLimits.url)!; } catch { return '[invalid address]'; } };
+  const results = (body as { results?: unknown } | null)?.results;
+  return { query: text(query, captureLimits.query) ?? '', status, received: Array.isArray(results) ? results.length : null,
+    results: (Array.isArray(results) ? results : []).slice(0, captureLimits.results).map((result) => {
+      const { url, title, content, score, published_date: date } = (result ?? {}) as Record<string, unknown>;
+      return { url: address(url), title: text(title, captureLimits.title), content: text(content, captureLimits.content), score: typeof score === 'number' ? score : null, publishedDate: text(date, 40) };
+    }) };
+}
+
 type Access = { authorization: string; keys: { gemini: string; tavily: string }; code: Checkout };
 /** Refuses before any side effect unless the owner authorized this run, it is reserved for this code, and the stage is next and unused. */
 export async function runStage(stage: StageName, run: string, root: string, { authorization, keys, code }: Access, request: typeof fetch = fetch) {
@@ -133,6 +149,7 @@ export async function runStage(stage: StageName, run: string, root: string, { au
   mkdirSync(dir);
 
   const baselineId = seed(dir, plan.stages[stage].baseline);
+  const captures: Promise<Captured>[] = [];
   const recorded: typeof fetch = async (input, init) => {
     const url = new URL(String(input));
     const provider = url.hostname === 'api.tavily.com' ? 'tavily' : 'gemini';
@@ -140,6 +157,11 @@ export async function runStage(stage: StageName, run: string, root: string, { au
     try {
       const response = await request(input, init);
       recordOutcome(id, 'http ' + response.status, ledger, totalCaps);
+      if (provider === 'tavily') {
+        const query = (JSON.parse(String(init?.body ?? '{}')) as { query?: unknown }).query;
+        // A copy is read beside the app, so the capture cannot delay or change the turn.
+        captures.push(response.clone().json().catch(() => null).then((body: unknown) => captureSearch(query, response.status, body, [keys.gemini, keys.tavily])));
+      }
       return response;
     } catch (error) {
       recordOutcome(id, 'failed', ledger, totalCaps);
@@ -206,7 +228,7 @@ export async function runStage(stage: StageName, run: string, root: string, { au
   const mayContinue = last?.type === 'turn.completed' && (final ? structured.finished && !structured.failure : !sources.length);
   const { kind, from } = plan.stages[stage].baseline;
   writeFileSync(join(dir, 'result.json'), JSON.stringify({ run, stage, commit: code.commit, planHash, baseline: { kind, from }, question: plan.stages[stage].question, verdict, mayContinue, checks, caps: stageCaps, used,
-    elapsedMs, structured, comparison: view ?? null, answer: stored?.content ?? null, sources, drafts, attempts, requests: records, events }, null, 2) + '\n', { flag: 'wx' });
+    elapsedMs, structured, comparison: view ?? null, answer: stored?.content ?? null, sources, searches: await Promise.all(captures), drafts, attempts, requests: records, events }, null, 2) + '\n', { flag: 'wx' });
   return { verdict, mayContinue, checks, used, elapsedMs };
 }
 

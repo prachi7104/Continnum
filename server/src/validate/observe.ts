@@ -2,6 +2,7 @@
 import type { Side, Value } from '../../../shared/comparison.ts';
 import { asksVersion, boundWords, canonical, changeVerb, parseValues, readValue, relate, sameTitles, singular, stateHint, textTokens, withoutPosition, type Found } from './values.ts';
 import { freshnessOf, isEvent, isInstruction, outsidePeriod, type Freshness } from '../evidence/applicability.ts';
+import { namesProduct, planOwners, samePlan, severalPlans, splitPlan, tier } from './plans.ts';
 import { relationAgreement, type Statement } from './relations.ts';
 
 export type Passage = { ref: string; text: string; title: string; entity: string | null; retrievedAt: string | null; publishedAt: string | null };
@@ -10,7 +11,6 @@ export type Reading = { value: Value; raw: string; unit: string | null; period: 
 export type Outcome = { reading: Reading } | { rejected: string };
 
 const clauseBreak = /[;\n]|[,:]\s|\.\s|\s[-–—•·|]\s|\s(?:and|but|while|whereas|or)\s|[()]/g;
-const tier = 'Free|Hobby|Starter|Basic|Standard|Plus|Pro|Professional|Premium|Growth|Launch|Scale|Teams?|Business|Enterprise|Developer|Personal|Individual|Ultimate|Max|Mini|Lite|Ultra|Essentials?|Advanced|LTS|Nightly';
 const tierName = new RegExp(`\\b(?:${tier})\\b(?:\\s(?:${tier})\\b)*`, 'g');
 const namedPlan = /\b(\p{Lu}[\p{L}\p{N}]+)\s(?:plan|tier|edition)\b/gu;
 const notPlan = new Set(['The', 'This', 'Our', 'Each', 'Every', 'A', 'Any', 'That', 'Your', 'Annual', 'Monthly', 'Paid', 'Legacy']);
@@ -42,7 +42,9 @@ const alike: Record<string, string> = { disk: 'storage', space: 'storage', ram: 
 const root = (word: string) => { const base = singular(word); return alike[base] ?? (generic.has(base) ? base : base.replace(/(?<=.{4})(?:ing|ed)$/, '')); };
 const roots = (text: string) => new Set(textTokens(text.replace(/[-_/]/g, ' ')).map(root));
 const priced = /\b(?:pric\w*|costs?|fees?|rates?|charges?|subscription)\b/i;
-export const otherCharge = /\b(?:set-?up|overage|additional|extra|shipping|deposit|late|cancellation)\b/i;
+export const otherCharge = /\b(?:set-?up|overage|additional|extra|shipping|deposit|late|cancellation|add-?ons?)\b/i;
+// "$10 a month in compute credits" is something the plan gives, not what it costs.
+export const creditAfter = /^[^.;,|\d\p{Sc}]{0,24}\s(?:in|of|worth of)\s(?:[\p{L}-]+\s){0,2}credits?\b/iu;
 // Which wording states the event that a date attribute asks about.
 const happenings: [asked: RegExp, stated: RegExp][] = [
   [/\b(?:releas|launch|ship|publi|introduc)/i, /\b(?:releas|launch|ship|publish|introduc|came out|generally available)/i],
@@ -224,6 +226,33 @@ function linked(text: string, at: { index: number; end: number }, own: readonly 
   });
 }
 
+/**
+ * Binds a value to "Acme Pro" when the page names Acme and the passage names Pro for that value. Both have to be stated.
+ * Returns the plan, a reason for refusing, or nothing when the passage does not name this plan.
+ */
+function bindPlan(at: { index: number; end: number; value: Value }, text: string, values: readonly Found[], passage: Passage, { entity, attribute, others }: Context): { plan: string; product: string } | string | undefined {
+  const split = splitPlan(entity, text);
+  if (!split) return undefined;
+  const owners = planOwners(text, at, clauseAt(text, at.index, at.end), values.filter(({ kind }) => kind === at.value.kind));
+  if (owners === 'unclear') return 'entity_value_mismatch';
+  if (!owners.length) return undefined;
+  if (!owners.some((label) => samePlan(label, split.plan))) return 'entity_value_mismatch';
+  const { product } = split;
+  if (!namesProduct(text, product, split.plan, false) && !namesProduct(canonical(passage.title), product, split.plan, true)) return undefined;
+  // Another known product in the passage could own the value.
+  if (mentions(text, others).some(({ label }) => label !== entity && label !== product && splitPlan(label, text)?.product !== product && !namesAttribute(label, attribute))) return 'entity_not_in_source';
+  const own = new Set([...textTokens(entity), ...textTokens(split.plan)]);
+  const ordinary = (word: string) => own.has(word.toLowerCase()) || pronouns.has(word) || opener.test(word) || new RegExp(`^(?:${tier})$`, 'i').test(word) ||
+    generic.has(root(word)) || roots(attribute).has(root(word)) || monthLike.test(word);
+  const before = text.slice(0, at.index);
+  if ([...before.matchAll(properName)].some(([word]) => !ordinary(word))) return 'entity_not_in_source';
+  // "IBM Pro" and "iCloud Pro" are written in ways that the pattern for ordinary names misses.
+  if ([...before.matchAll(/([\p{L}\p{N}]*\p{Lu}[\p{L}\p{N}]*)\s+(?=(\p{Lu}[\p{L}]*))/gu)].some(([, word, next]) => samePlan(next, split.plan.split(' ')[0]) && !ordinary(word))) return 'entity_not_in_source';
+  const { to } = clauseAt(text, at.index, at.end);
+  if ([...text.slice(at.end, to).matchAll(/\b(?:at|by|from|with|on|for)\s+(\p{Lu}[\p{L}\p{N}]*)/gu)].some(([, word]) => !ordinary(word))) return 'entity_not_in_source';
+  return { plan: split.plan, product };
+}
+
 function bindTo(at: { index: number; end: number; value: Value }, text: string, values: readonly Found[], claimed: Value, passage: Passage, input: Context): Reading | string {
   const { entity, attribute } = input;
   const others = input.others.filter((label) => label === entity || !namesAttribute(label, attribute));
@@ -240,16 +269,23 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
   const named = mentions(text, [...new Set([entity, ...others])]);
   const owner = nearest(text, at, named);
   if (/\brespectively\b/i.test(text)) return 'ambiguous_list';
-  if (named.some(({ label }) => label === entity)) {
+  // A page often names the product in its title and only the plan beside the value.
+  const bound = input.context === undefined && !named.some(({ label }) => label === entity) ? bindPlan(at, text, values, passage, { ...input, others }) : undefined;
+  const plan = typeof bound === 'object' ? bound.plan : null;
+  if (plan !== null) {
+    // Both names are established.
+  } else if (named.some(({ label }) => label === entity)) {
     if (owner && owner.label !== entity && at.value.kind !== 'text') return 'entity_value_mismatch';
-  } else if (owner) return 'entity_not_in_source';
+  } else if (owner) return typeof bound === 'string' ? bound : 'entity_not_in_source';
   else if (input.context !== undefined) {
     const around = mentions(canonical(input.context), [...new Set([entity, ...others])]);
     if (!around.length || around.some(({ label }) => label !== entity)) return 'entity_not_in_source';
     notes.push('entity_from_context');
   } else {
+    if (typeof bound === 'string') return bound;
     // A page title can name the product only when the page covers one product and the passage names no other.
     if (!mentions(canonical(passage.title), [entity]).length || listTitle.test(passage.title)) return 'entity_not_in_source';
+    if (splitPlan(entity, text) && severalPlans(canonical(passage.title))) return 'entity_not_in_source';
     const titled = new Set(textTokens(entity));
     const foreign = [...text.slice(0, at.index).matchAll(properName)].some(([word]) => !titled.has(word.toLowerCase()) && !pronouns.has(word) && !opener.test(word) &&
       !new RegExp(`^(?:${tier})$`).test(word) && !generic.has(root(word)) && !roots(attribute).has(root(word)) && !monthLike.test(word));
@@ -274,7 +310,7 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
       asksVersion(attribute) && !['version', 'text'].includes(at.value.kind)) return 'attribute_value_mismatch';
     const own = [...roots(attribute)].filter((word) => !generic.has(word) && !textTokens(entity).includes(word));
     const near = roots(clause);
-    if (money && priced.test(attribute) && !own.length && otherCharge.test(before) && !otherCharge.test(attribute)) return 'attribute_value_mismatch';
+    if (money && priced.test(attribute) && !own.length && (otherCharge.test(before) && !otherCharge.test(attribute) || creditAfter.test(text.slice(at.end)))) return 'attribute_value_mismatch';
     const happening = at.value.kind === 'date' ? happenings.find(([asked]) => asked.test(attribute)) : undefined;
     if (happening) {
       if (!happening[1].test(values.filter(({ kind }) => kind === 'date').length > 1 ? clause : text)) return 'attribute_not_in_source';
@@ -325,7 +361,8 @@ function bindTo(at: { index: number; end: number; value: Value }, text: string, 
   const variants = [...Array.from(text.matchAll(tierName), (match) => ({ label: match[0], index: match.index, end: match.index + match[0].length })),
     ...Array.from(text.matchAll(namedPlan), (match) => ({ label: match[1], index: match.index, end: match.index + match[1].length }))
       .filter(({ label }) => !notPlan.has(label))].filter(({ index, end }) => !inside(index, end)).sort((a, b) => a.index - b.index);
-  const variant = nearest(text, at, variants)?.label ?? null;
+  // The plan that the entity already names is not a further variant of it.
+  const variant = plan !== null ? null : nearest(text, at, variants)?.label ?? null;
   const follower = text.slice(to, to + 80);
   const own = single ? text : clause + (!parseValues(follower.split(clauseBreak)[1] ?? '').length && /^\W*(?:billed|paid|when|with|for)\b/i.test(follower) ? follower : '');
   const applied = offers.filter(([name, pattern]) => pattern.test(own) && !(name === 'annual_billing' && qualified.period === 'year')).map(([name]) => name);

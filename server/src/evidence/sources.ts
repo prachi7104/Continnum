@@ -5,6 +5,7 @@ import { copies } from '../../../shared/copies.ts';
 import { webUrl } from '../../../shared/url.ts';
 import type { SearchHit } from '../search/provider.ts';
 import { foreignNames } from '../validate/observe.ts';
+import { planHeading, planMentions } from '../validate/plans.ts';
 import { currencyCode, parseValues, stateHint, versionHint } from '../validate/values.ts';
 import { isInstruction } from './applicability.ts';
 
@@ -62,7 +63,13 @@ function keywords(text: string) {
     }));
 }
 
-type Passage = { text: string; heading?: number };
+// A list entry that starts with its value, such as "8 GB of storage" or "Storage: 8 GB". A full sentence has its own subject.
+const fragment = /^(?:up to\s+|\p{L}[\p{L} ]{0,30}:\s*)?\d/iu;
+const planName = (line: string) => /^\p{Lu}[^.!?:,\p{Sc}\d]{0,39}$/u.test(line) && line.split(/\s+/).length < 5 && !notPlanName.test(line);
+
+type Passage = { text: string; heading?: number;
+  // The line without its plan heading. Ranking uses it, so a repeated heading word cannot push out another passage.
+  line?: string };
 type Ranked = { index: number; score: number };
 const byScore = (left: Ranked, right: Ranked) => right.score - left.score || left.index - right.index;
 
@@ -81,18 +88,21 @@ function addPassages(passages: Passage[], content: string) {
   let headings: { level: number; text: string }[] = [];
   // Whether the current heading names one plan or a section with several.
   let owner: 'plan' | 'section' | undefined;
+  // The plan that the current heading names, with any limit above it, until another plan starts below the heading.
+  let plan = '';
   let consumed = -1;
   // Pricing cards spread the plan, price, period and conditions over several lines. A bare price has no meaning.
   const card = (index: number): Passage | undefined => {
     const before: string[] = [];
     for (let i = index - 1; i > consumed && before.length < 4 && !/^#{1,6}\s/.test(lines[i]); i--) if (lines[i]) before.push(unmarked(lines[i]));
     const lead = priceLead.test(before[0] ?? '') ? before.shift()! : '';
-    const name = before.find((text) => /^\p{Lu}[^.!?:,\p{Sc}\d]{0,39}$/u.test(text) && text.split(/\s+/).length < 5 && !notPlanName.test(text)) ?? '';
+    const name = before.find(planName) ?? '';
     const own = heading === undefined ? '' : passages[heading].text.replace(/^#+\s*/, '');
     if (!own && !name) return undefined;
     const isBilling = billingName.test(name);
     // Below a plan that already has its price, another name starts another plan.
     const separate = owner === 'plan' && name !== '' && !isBilling;
+    if (separate) plan = '';
     owner ??= name && !isBilling ? 'section' : 'plan';
     const after: string[] = [];
     for (let i = index + 1; i < lines.length && after.length < 3; i++) {
@@ -131,16 +141,20 @@ function addPassages(passages: Passage[], content: string) {
       owner = undefined;
       const level = line.indexOf(' ');
       headings = [...headings.filter((above) => above.level < level), { level, text: line.replace(/^#+\s*/, '') }];
+      plan = planHeading.test(unmarked(headings.at(-1)!.text)) ? [...headings.slice(0, -1).map(({ text }) => text).filter((text) => limitingHeading.test(text)), unmarked(headings.at(-1)!.text)].join(' ') : '';
       if (!boilerplate.test(line.replace(/^#+\s*/, ''))) {
         heading = passages.length;
         passages.push({ text: line });
       }
       continue;
     }
+    if (plan && planName(line)) plan = '';
     for (const { segment } of sentenceSegmenter.segment(line)) {
       const text = segment.trim();
       if (/[\p{L}\p{N}]/u.test(text) && !/^[A-Z]{1,2}$/.test(text) && !boilerplate.test(text) && !acknowledgement.test(text)) {
-        passages.push({ text, heading });
+        // "8 GB of storage" below "### Pro" says nothing on its own about whose storage it is.
+        const bare = plan && fragment.test(unmarked(text)) && !text.includes('|') && !planMentions(text).length && parseValues(text).some(({ kind }) => kind === 'quantity' || kind === 'percent');
+        passages.push(bare ? { text: plan + ': ' + unmarked(text), line: text, heading } : { text, heading });
       }
     }
   }
@@ -175,8 +189,8 @@ const refersBack = /^(?:It|This|That|The (?:plan|tier|product|service|price|limi
 function selectPassages(passages: Passage[], query: string, question: string, cap: number, entity: string, title: string): string[] {
   const wanted = keywords(question);
   const search = keywords(query);
-  const ranked = passages.map(({ text }, index) => {
-    const words = new Set([...keywords(text), ...impliedWords(text)]);
+  const ranked = passages.map(({ text, line = text }, index) => {
+    const words = new Set([...keywords(line), ...impliedWords(line)]);
     let score = 0;
     for (const word of words) {
       if (wanted.has(word)) score += 2;

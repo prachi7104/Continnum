@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { readLedger, reserve } from '../../scripts/budget-ledger.ts';
-import { authorizationFor, plan, prepare, runStage, totalCaps, type StageName } from '../../scripts/live-comparison.ts';
+import { authorizationFor, captureSearch, plan, prepare, runStage, totalCaps, type StageName } from '../../scripts/live-comparison.ts';
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); });
@@ -209,4 +209,31 @@ test('a sourced price for the invented product fails', async () => {
   await upTo('invented', root);
   const outcome = await run('invented', root, mocked([search('Veltrane Ledger Pro'), items(item('Veltrane Ledger Pro', 'price', 'H1.1', now('$9 per month', 'E1.1')))], [{ url: 'https://ledger.example/', title: 'Ledger', content: 'Veltrane Ledger Pro costs $9 per month.' }]).request);
   expect([outcome.verdict, resultOf(outcome.checks, 'no value')]).toEqual(['fail', 'fail']);
+});
+
+test('search results are kept for diagnosis without account details', async () => {
+  const root = newRoot();
+  prepare('r1', root, code);
+  const odd = { url: 'https://user:pass@example.com/page?token=abc#part', title: null, content: 'Bearer secret-tavily ' + 'x'.repeat(9000), score: 'high', raw_content: 'not kept' };
+  await run('sqlite', root, mocked(sqlite(), () => Response.json({ request_id: 'private-request', usage: { credits: 1 }, results: [{ ...limits, score: 0.9 }, odd] })).request);
+  const [search] = read(root, 'sqlite').searches;
+  expect(search).toMatchObject({ query: 'SQLite current facts', status: 200, received: 2 });
+  expect(search.results[0]).toEqual({ url: limits.url, title: limits.title, content: limits.content, score: 0.9, publishedDate: null });
+  expect(search.results[1]).toMatchObject({ url: 'https://example.com/page', title: null, score: null });
+  expect(search.results[1].content).toHaveLength(7000);
+  expect(readFileSync(join(root, 'r1', 'sqlite', 'result.json'), 'utf8')).not.toMatch(/secret-|private-request|token=|user:pass|not kept/);
+});
+
+test('a failed or malformed search is still recorded', () => {
+  expect(captureSearch('q', 503, null, [])).toEqual({ query: 'q', status: 503, received: null, results: [] });
+  expect(captureSearch('q', 200, { results: Array(30).fill(null) }, [])).toMatchObject({ received: 30, results: { length: 10, 0: { url: '[invalid address]', content: null } } });
+});
+
+test('official pages count when the company is in the title and the plan is in the text', async () => {
+  const root = newRoot();
+  prepare('r1', root, code);
+  await upTo('supabase', root);
+  const page = { ...pricing, content: '- Pro: from $25/month, including 8 GB disk size per project and $10/month in compute credits.' };
+  const result = await run('supabase', root, mocked(supabase(item('Supabase Pro', 'cost', 'H1.1', now('from $25/month', 'E1.1')), item('Supabase Pro', 'disk', 'H1.2', now('8 GB', 'E1.1'))), [page]).request);
+  expect([resultOf(result.checks, 'price'), resultOf(result.checks, 'disk')]).toEqual(['pass', 'pass']);
 });

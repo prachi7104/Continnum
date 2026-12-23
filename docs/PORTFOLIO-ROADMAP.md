@@ -17,7 +17,7 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 | Audit | Independent full-system review of `de1c9ca` | Done: pass with findings. See [review](../reviews/independent-phase-5/INDEPENDENT-REVIEW.md) |
 | 6A | Corrections for ten audit findings | Done offline. Nine resolved, F-11 partially. See [report](PHASE-6A-REMEDIATION.md) |
 | 6B | Remaining audit findings, retrieval quality, local security, live comparison runner | Done offline. See [report](PHASE-6B-QUALITY-AND-HARDENING.md) |
-| 6C, part 1 | Live comparison check | Done: two stages passed and one failed on citations. The defect is open. See [results](PHASE-6C-LIVE-RESULTS.md) |
+| 6C, part 1 | Live comparison check | Done: two stages passed and one failed on citations. The defect is fixed offline and not yet retested live. See [results](PHASE-6C-LIVE-RESULTS.md) and [correction](PHASE-6C-CITATION-CORRECTION.md) |
 | 6C, part 2 | Comparison with a simpler agent | Not started. Needs its own budget. See [method](PHASE-6C-EVALUATION-METHOD.md) |
 | 7 | Portfolio presentation | Not started |
 
@@ -29,12 +29,12 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 | Research | Two search rounds, evidence selection, citation checks, withheld-statement count | Measured live reliability. Semantic checking of claims |
 | Memory | Date and topic recall, time zones, clarification, summary from exact stored sentences, further matches in a list | Matching by meaning when no words are shared |
 | Time travel | Timeline Lab: start, advance, sample history, reset, keyless recall by date | Final visual design |
-| Reverification | Recheck by chat, six verdicts, coverage, stored results, keyless demonstration | Reliable official citations for named plans. Final visual design |
+| Reverification | Recheck by chat, six verdicts, coverage, stored results, keyless demonstration | A live retest of official citations for named plans. Final visual design |
 | Operations | Local single user, loopback only, one process per data folder, a backup before each migration | Hosted demo, accounts, multi-user isolation |
 
 ## Tracked limitations
 
-**Open defect:** official pages are rejected when the company is in the title and the plan is in the text. A disagreeing official price can then go unmentioned. See the [live results](PHASE-6C-LIVE-RESULTS.md#defect-official-pages-rejected-when-they-split-the-product-name).
+**Fixed offline:** official pages were rejected when the company is in the title and the plan is in the text. See the [correction](PHASE-6C-CITATION-CORRECTION.md).
 
 These were known before Phase 4, apart from the last one, and were deliberately left alone during it.
 
@@ -66,7 +66,6 @@ Extract the earlier claim, research the present state, and show a validated comp
 
 Phase 6A corrected the audit findings that would have undermined a live comparison. Phase 6B covered the rest offline. Phase 6C measures the result with real providers, following [its method](PHASE-6C-EVALUATION-METHOD.md):
 
-- Review and correct the citation defect found by the live comparison check.
 - Decide on a budget for the comparison with a simpler agent.
 
 The accessibility pass moves to Phase 7, with the final interface.

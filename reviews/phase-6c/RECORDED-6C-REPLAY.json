@@ -1,0 +1,294 @@
+{
+ "note": "Offline replay of recorded live data through corrected code. The recorded live verdicts stand. No provider was called.",
+ "liveCommit": "90c730e9b2dc8cafab1ff737b44c1b8ea94f4b62",
+ "stages": [
+  {
+   "stage": "sqlite",
+   "liveVerdict": "pass",
+   "checksOnReplay": [
+    {
+     "name": "verdict",
+     "result": "pass",
+     "detail": "unchanged"
+    },
+    {
+     "name": "basis",
+     "result": "pass",
+     "detail": "evidence"
+    },
+    {
+     "name": "official current source",
+     "result": "pass",
+     "detail": "true"
+    },
+    {
+     "name": "real interval",
+     "result": "pass",
+     "detail": "773 minutes"
+    }
+   ],
+   "headline": "Checked 1 · 1 unchanged",
+   "coverage": {
+    "requested": 1,
+    "validated": 1,
+    "comparable": 1,
+    "conflicting": 0,
+    "unsupported": 0,
+    "missing": 0,
+    "extracted": 1,
+    "unchecked": 0
+   },
+   "proposals": [
+    {
+     "attribute": "default setting",
+     "cite": "E1.1",
+     "url": "https://www.sqlite.org/limits.html",
+     "live": "accepted",
+     "now": "accepted"
+    },
+    {
+     "attribute": "default setting",
+     "cite": "E2.2",
+     "url": "https://sqlite.ac.cn/limits.html",
+     "live": "attribute_not_in_source",
+     "now": "attribute_not_in_source"
+    },
+    {
+     "attribute": "default setting",
+     "cite": "E3.1",
+     "url": "https://stackoverflow.com/questions/60683510/how-to-change-sqlite-max-column-in-python",
+     "live": "accepted",
+     "now": "accepted"
+    },
+    {
+     "attribute": "default setting",
+     "cite": "E4.2",
+     "url": "https://code.djangoproject.com/ticket/26063",
+     "live": "not_current",
+     "now": "not_current"
+    }
+   ],
+   "rows": [
+    {
+     "entity": "SQLITE_MAX_COLUMN",
+     "attribute": "default setting",
+     "label": "Unchanged",
+     "verdict": "unchanged",
+     "basis": "evidence",
+     "intervalMinutes": 773,
+     "reasons": [
+      "attribute_not_in_source",
+      "published_long_ago",
+      "not_current"
+     ],
+     "statement": "The earlier sources and the current sources I read both say 2000.",
+     "now": [
+      {
+       "value": "2000",
+       "refs": [
+        "E1.1",
+        "E3.1"
+       ],
+       "sites": [
+        "www.sqlite.org",
+        "stackoverflow.com"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "supabase",
+   "liveVerdict": "fail",
+   "checksOnReplay": [
+    {
+     "name": "price",
+     "result": "pass",
+     "detail": "changed (claim_only): more_sources_read"
+    },
+    {
+     "name": "price wording",
+     "result": "pass",
+     "detail": "Differs from earlier answer"
+    },
+    {
+     "name": "disk",
+     "result": "pass",
+     "detail": "unchanged (claim_only): entity_not_in_source, more_sources_read"
+    }
+   ],
+   "headline": "Checked 2 · 1 differs from the earlier answer · 1 matches the earlier answer",
+   "coverage": {
+    "requested": 2,
+    "validated": 2,
+    "comparable": 2,
+    "conflicting": 0,
+    "unsupported": 0,
+    "missing": 0,
+    "extracted": 2,
+    "unchecked": 0
+   },
+   "proposals": [
+    {
+     "attribute": "cost",
+     "cite": "E1.2",
+     "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+     "live": "entity_not_in_source",
+     "now": "accepted"
+    },
+    {
+     "attribute": "cost",
+     "cite": "E2.1",
+     "url": "https://supabase.com/pricing.md",
+     "live": "entity_not_in_source",
+     "now": "accepted"
+    },
+    {
+     "attribute": "cost",
+     "cite": "E3.3",
+     "url": "https://www.supabase.com/pricing",
+     "live": "entity_not_in_source",
+     "now": "accepted"
+    },
+    {
+     "attribute": "cost",
+     "cite": "E4.2",
+     "url": "https://devcosts.com/supabase-pricing",
+     "live": "accepted",
+     "now": "accepted"
+    },
+    {
+     "attribute": "disk",
+     "cite": "E1.3",
+     "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+     "live": "entity_not_in_source",
+     "now": "entity_not_in_source"
+    },
+    {
+     "attribute": "disk",
+     "cite": "E2.1",
+     "url": "https://supabase.com/pricing.md",
+     "live": "entity_not_in_source",
+     "now": "accepted"
+    },
+    {
+     "attribute": "disk",
+     "cite": "E3.2",
+     "url": "https://www.supabase.com/pricing",
+     "live": "entity_not_in_source",
+     "now": "entity_not_in_source"
+    },
+    {
+     "attribute": "disk",
+     "cite": "E4.2",
+     "url": "https://devcosts.com/supabase-pricing",
+     "live": "accepted",
+     "now": "accepted"
+    }
+   ],
+   "rows": [
+    {
+     "entity": "Supabase Pro",
+     "attribute": "cost",
+     "label": "Differs from earlier answer",
+     "verdict": "changed",
+     "basis": "claim_only",
+     "intervalMinutes": null,
+     "reasons": [
+      "more_sources_read"
+     ],
+     "statement": "Differs from my earlier answer: it said $20 per month; the current sources I read say $25 per month. The earlier answer may have been wrong.",
+     "now": [
+      {
+       "value": "$25",
+       "refs": [
+        "E1.2",
+        "E2.1",
+        "E3.3",
+        "E4.2",
+        "E2.2",
+        "E5.2"
+       ],
+       "sites": [
+        "supabase.com",
+        "www.supabase.com",
+        "devcosts.com"
+       ]
+      }
+     ]
+    },
+    {
+     "entity": "Supabase Pro",
+     "attribute": "disk",
+     "label": "Matches earlier answer",
+     "verdict": "unchanged",
+     "basis": "claim_only",
+     "intervalMinutes": null,
+     "reasons": [
+      "entity_not_in_source",
+      "more_sources_read"
+     ],
+     "statement": "The current sources I read agree with my earlier answer: 8 GB. That does not show whether the earlier answer was right when I gave it.",
+     "now": [
+      {
+       "value": "8 GB",
+       "refs": [
+        "E2.1",
+        "E4.2",
+        "E2.2"
+       ],
+       "sites": [
+        "supabase.com",
+        "devcosts.com"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "stage": "invented",
+   "liveVerdict": "pass",
+   "checksOnReplay": [
+    {
+     "name": "no value",
+     "result": "pass",
+     "detail": "unverified: no_current_source"
+    },
+    {
+     "name": "no claim that it does not exist",
+     "result": "pass",
+     "detail": ""
+    }
+   ],
+   "headline": "Checked 1 · 1 couldn't confirm",
+   "coverage": {
+    "requested": 1,
+    "validated": 0,
+    "comparable": 0,
+    "conflicting": 0,
+    "unsupported": 1,
+    "missing": 0,
+    "extracted": 1,
+    "unchecked": 0
+   },
+   "proposals": [],
+   "rows": [
+    {
+     "entity": "Veltrane Ledger Pro",
+     "attribute": "price",
+     "label": "Not confirmed",
+     "verdict": "unverified",
+     "basis": null,
+     "intervalMinutes": null,
+     "reasons": [
+      "no_current_source"
+     ],
+     "statement": "I couldn't confirm this from current sources.",
+     "now": []
+    }
+   ]
+  }
+ ]
+}
