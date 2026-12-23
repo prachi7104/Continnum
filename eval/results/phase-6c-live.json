@@ -1,0 +1,1170 @@
+{
+  "run": "6c-01",
+  "kind": "genuine live run",
+  "commit": "90c730e9b2dc8cafab1ff737b44c1b8ea94f4b62",
+  "planHash": "075b36e66e0e17b8e5c9ae4a1f34598fbb92f39e6e26b41a4e954f9e2ab2265a",
+  "authorized": {
+    "gemini": 9,
+    "tavily": 9,
+    "groq": 0
+  },
+  "used": {
+    "gemini": 7,
+    "tavily": 3,
+    "groq": 0
+  },
+  "closed": true,
+  "verifiedBeforeRun": {
+    "at": "2026-12-23T04:32:02Z",
+    "sqlite": {
+      "url": "https://www.sqlite.org/limits.html",
+      "text": "The default setting for SQLITE_MAX_COLUMN is 2000."
+    },
+    "supabase": {
+      "url": "https://supabase.com/pricing.md",
+      "price": "Pro: from $25/month",
+      "disk": "8 GB disk size per project",
+      "separateFileStorage": "100 GB"
+    }
+  },
+  "notes": [
+    "Grades are the reviewer's judgement. Runner checks were written before the run and were not changed.",
+    "Proposal results come from running the same validator again offline on the recorded output. They agree with the references in the stored rows.",
+    "The runner stored how many results each search returned and which passages were kept. It did not store the full raw search results.",
+    "Three questions are not an accuracy rate."
+  ],
+  "stages": [
+    {
+      "stage": "sqlite",
+      "runnerVerdict": "pass",
+      "mayContinue": true,
+      "grades": {
+        "transport": "pass",
+        "structuredOutput": "pass",
+        "factual": "pass",
+        "citation": "pass",
+        "comparison": "pass",
+        "coverage": "pass",
+        "abstention": "not_applicable",
+        "usefulness": "acceptable",
+        "why": "Correct and sourced. The row also shows notes about ignored citations, which read as doubts about a correct result."
+      },
+      "runnerChecks": [
+        {
+          "name": "turn completed",
+          "result": "pass",
+          "detail": "turn.completed"
+        },
+        {
+          "name": "within the 30-second limit",
+          "result": "pass",
+          "detail": "6298 ms"
+        },
+        {
+          "name": "structured output",
+          "result": "pass",
+          "detail": "{\"requested\":true,\"finished\":true,\"items\":1,\"failure\":null,\"invalidItems\":0}"
+        },
+        {
+          "name": "compared with the seeded answer",
+          "result": "pass",
+          "detail": "1"
+        },
+        {
+          "name": "survives a reload",
+          "result": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every earlier fact is accounted for",
+          "result": "pass",
+          "detail": "{\"requested\":1,\"validated\":1,\"comparable\":1,\"conflicting\":0,\"unsupported\":0,\"missing\":0,\"extracted\":1,\"unchecked\":0}"
+        },
+        {
+          "name": "every request is recorded",
+          "result": "pass",
+          "detail": "3 stored, 3 sent"
+        },
+        {
+          "name": "verdict",
+          "result": "pass",
+          "detail": "unchanged"
+        },
+        {
+          "name": "basis",
+          "result": "pass",
+          "detail": "evidence"
+        },
+        {
+          "name": "official current source",
+          "result": "pass",
+          "detail": "true"
+        },
+        {
+          "name": "real interval",
+          "result": "pass",
+          "detail": "773 minutes"
+        }
+      ],
+      "baseline": {
+        "kind": "captured",
+        "from": "eval/results/phase-5a-live.json, stage 'fact', source E1"
+      },
+      "question": "Is what you told me about SQLITE_MAX_COLUMN still correct?",
+      "answer": "I rechecked “What is the default setting for SQLITE\\_MAX\\_COLUMN across SQLite v” (Dec 22, 2026).\n\nChecked 1 · 1 unchanged.",
+      "used": {
+        "gemini": 2,
+        "tavily": 1,
+        "groq": 0
+      },
+      "caps": {
+        "gemini": 3,
+        "tavily": 3
+      },
+      "elapsedMs": 6298,
+      "requests": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-23T05:44:26.331Z",
+          "status": 200,
+          "headersMs": 1140,
+          "firstBodyMs": 1144,
+          "endMs": 1159
+        },
+        {
+          "provider": "tavily",
+          "at": "2026-12-23T05:44:27.505Z",
+          "status": 200,
+          "headersMs": 909,
+          "firstBodyMs": 911,
+          "endMs": 911
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-23T05:44:28.470Z",
+          "status": 200,
+          "headersMs": 1116,
+          "firstBodyMs": 1117,
+          "endMs": 2358
+        }
+      ],
+      "searches": [
+        {
+          "query": "SQLITE_MAX_COLUMN default value",
+          "entity": "SQLite",
+          "results": 5
+        }
+      ],
+      "retainedEvidence": [
+        {
+          "ref": "E1",
+          "url": "https://www.sqlite.org/limits.html",
+          "title": "Implementation Limits For SQLite",
+          "domain": "www.sqlite.org",
+          "domainMatch": "exact",
+          "entity": "SQLite",
+          "retrievedAt": "2026-12-23T05:44:28.418Z",
+          "publishedAt": "2026-04-02T16:30:34.000Z",
+          "sentences": [
+            "The default setting for SQLITE\\_MAX\\_COLUMN is 2000."
+          ]
+        },
+        {
+          "ref": "E2",
+          "url": "https://sqlite.ac.cn/limits.html",
+          "title": "SQLite 实现限制 - SQLite 数据库",
+          "domain": "sqlite.ac.cn",
+          "domainMatch": "exact",
+          "entity": "SQLite",
+          "retrievedAt": "2026-12-23T05:44:28.418Z",
+          "publishedAt": null,
+          "sentences": [
+            "SQLITE\\_MAX\\_COLUMN 编译时参数用于设置以下方面的上限：",
+            "SQLITE\\_MAX\\_COLUMN 的默认设置为 2000。",
+            "因此，如果您将 SQLITE\\_MAX\\_COLUMN 重新定义为一个非常大的数字，并且您生成的 SQL 使用了大量的列，您可能会发现 sqlite3\\_prepare\\_v2 运行缓慢。"
+          ]
+        },
+        {
+          "ref": "E3",
+          "url": "https://stackoverflow.com/questions/60683510/how-to-change-sqlite-max-column-in-python",
+          "title": "sqlite - How to change SQLITE_MAX_COLUMN in Python? - Stack Overflow",
+          "domain": "stackoverflow.com",
+          "domainMatch": "none",
+          "entity": "SQLite",
+          "retrievedAt": "2026-12-23T05:44:28.418Z",
+          "publishedAt": "2020-03-14T13:57:57.000Z",
+          "sentences": [
+            "`The default setting for SQLITE_MAX_COLUMN is 2000.",
+            "My question is that: my SQLite version is already complied and embedded in Python, how can I change the default setting of max columns of SQLite in Python?"
+          ]
+        },
+        {
+          "ref": "E4",
+          "url": "https://code.djangoproject.com/ticket/26063",
+          "title": "#26063 (Regression in Django 1.9: SQLite can no longer handle more than 2000 values in a \"foo__in\" filter) – Django",
+          "domain": "code.djangoproject.com",
+          "domainMatch": "none",
+          "entity": "SQLite",
+          "retrievedAt": "2026-12-23T05:44:28.418Z",
+          "publishedAt": null,
+          "sentences": [
+            "## Description ¶",
+            "query with as many values as items in the array. This will hit the SQLite limit SQLITE\\_MAX\\_COLUMN which defaults to 2000 and can only be increased up to 32767.",
+            "The problem only occurs when SQLITE\\_MAX\\_VARIABLE\\_NUMBER has been changed to be greated than SQLITE\\_MAX\\_COLUMN, which isn't the default, and there's no way to introspect these values -- the Python bindings don't expose the `get_limit` API of sqlite."
+          ]
+        },
+        {
+          "ref": "E5",
+          "url": "https://life-coding.tistory.com/44",
+          "title": "[SQLite] SQLite DB 한계 :: 인생 코딩",
+          "domain": "life-coding.tistory.com",
+          "domainMatch": "none",
+          "entity": "SQLite",
+          "retrievedAt": "2026-12-23T05:44:28.418Z",
+          "publishedAt": "2022-04-03T13:00:53.000Z",
+          "sentences": [
+            "(컴파일 시, 커맨드 라인 옵션으로 -DSQLITE\\_MAX\\_LENGTH=123456789 주면 변경 가능하다 함)",
+            "SQLITE\\_MAX\\_COLUMN",
+            "컴파일 타임에 SQLITE\\_MAX\\_COLUMN 설정을 바꿀 수 있다."
+          ]
+        }
+      ],
+      "modelOutput": {
+        "model": "gemini-3.5-flash-lite",
+        "mode": "omitted",
+        "text": "{\n  \"elements\": [\n    {\n      \"entity\": \"SQLITE_MAX_COLUMN\",\n      \"attribute\": \"default setting\",\n      \"baselineRefs\": [\n        \"H1.1\"\n      ],\n      \"then\": null,\n      \"nowObservations\": [\n        {\n          \"value\": \"2000\",\n          \"numericClaim\": 2000,\n          \"currency\": null,\n          \"unit\": null,\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E1.1\"\n          ]\n        },\n        {\n          \"value\": \"2000\",\n          \"numericClaim\": 2000,\n          \"currency\": null,\n          \"unit\": null,\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E2.2\"\n          ]\n        },\n        {\n          \"value\": \"2000\",\n          \"numericClaim\": 2000,\n          \"currency\": null,\n          \"unit\": null,\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E3.1\"\n          ]\n        },\n        {\n          \"value\": \"2000\",\n          \"numericClaim\": 2000,\n          \"currency\": null,\n          \"unit\": null,\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E4.2\"\n          ]\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "structured": {
+        "requested": true,
+        "finished": true,
+        "items": 1,
+        "failure": null,
+        "invalidItems": 0
+      },
+      "proposals": [
+        {
+          "entity": "SQLITE_MAX_COLUMN",
+          "attribute": "default setting",
+          "value": "2000",
+          "cite": "E1.1",
+          "url": "https://www.sqlite.org/limits.html",
+          "result": "accepted"
+        },
+        {
+          "entity": "SQLITE_MAX_COLUMN",
+          "attribute": "default setting",
+          "value": "2000",
+          "cite": "E2.2",
+          "url": "https://sqlite.ac.cn/limits.html",
+          "result": "attribute_not_in_source"
+        },
+        {
+          "entity": "SQLITE_MAX_COLUMN",
+          "attribute": "default setting",
+          "value": "2000",
+          "cite": "E3.1",
+          "url": "https://stackoverflow.com/questions/60683510/how-to-change-sqlite-max-column-in-python",
+          "result": "accepted"
+        },
+        {
+          "entity": "SQLITE_MAX_COLUMN",
+          "attribute": "default setting",
+          "value": "2000",
+          "cite": "E4.2",
+          "url": "https://code.djangoproject.com/ticket/26063",
+          "result": "not_current"
+        }
+      ],
+      "comparison": {
+        "headline": "Checked 1 · 1 unchanged",
+        "coverage": {
+          "requested": 1,
+          "validated": 1,
+          "comparable": 1,
+          "conflicting": 0,
+          "unsupported": 0,
+          "missing": 0,
+          "extracted": 1,
+          "unchecked": 0
+        },
+        "rows": [
+          {
+            "label": "Unchanged",
+            "entity": "SQLITE_MAX_COLUMN",
+            "attribute": "default setting",
+            "claimId": "H1.1",
+            "verdict": "unchanged",
+            "basis": "evidence",
+            "then": {
+              "entity": "SQLITE_MAX_COLUMN",
+              "attribute": "default setting",
+              "value": {
+                "kind": "number",
+                "raw": "2000",
+                "number": 2000,
+                "max": null,
+                "text": null,
+                "currency": null,
+                "unit": null,
+                "bound": null
+              },
+              "unit": null,
+              "period": null,
+              "variant": null,
+              "region": null,
+              "offers": [],
+              "conditions": [],
+              "applicable": {
+                "scope": "current",
+                "from": null,
+                "freshness": "undated"
+              },
+              "refs": [
+                "H1.1"
+              ],
+              "sourceText": "The default setting for SQLITE_MAX_COLUMN is 2000.",
+              "retrievedAt": null,
+              "publishedAt": null,
+              "provenance": "earlier_answer",
+              "unknown": [
+                "variant"
+              ]
+            },
+            "now": [
+              {
+                "entity": "SQLITE_MAX_COLUMN",
+                "attribute": "default setting",
+                "value": {
+                  "kind": "number",
+                  "raw": "2000",
+                  "number": 2000,
+                  "max": null,
+                  "text": null,
+                  "currency": null,
+                  "unit": null,
+                  "bound": null
+                },
+                "unit": null,
+                "period": null,
+                "variant": null,
+                "region": null,
+                "offers": [],
+                "conditions": [],
+                "applicable": {
+                  "scope": "current",
+                  "from": null,
+                  "freshness": "undated"
+                },
+                "refs": [
+                  "E1.1",
+                  "E3.1"
+                ],
+                "sourceText": "The default setting for SQLITE\\_MAX\\_COLUMN is 2000.",
+                "retrievedAt": "2026-12-23T05:44:28.418Z",
+                "publishedAt": "2026-04-02T16:30:34.000Z",
+                "provenance": "source",
+                "unknown": [
+                  "variant"
+                ]
+              }
+            ],
+            "reasons": [
+              "attribute_not_in_source",
+              "published_long_ago",
+              "not_current"
+            ],
+            "intervalMinutes": 773,
+            "changeDate": null,
+            "statement": "The earlier sources and the current sources I read both say 2000.",
+            "modelVerdict": null
+          }
+        ],
+        "unrequested": [],
+        "unchecked": [],
+        "excluded": [],
+        "invalidItems": 0,
+        "failure": null,
+        "earlierSources": [
+          {
+            "text": "The default setting for SQLITE_MAX_COLUMN is 2000.",
+            "standing": "comparable_observation",
+            "evidenceRetrievedAt": [
+              "2026-12-22T16:51:17.621Z"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "stage": "supabase",
+      "runnerVerdict": "fail",
+      "mayContinue": true,
+      "grades": {
+        "transport": "pass",
+        "structuredOutput": "pass",
+        "factual": "pass",
+        "citation": "fail",
+        "comparison": "pass",
+        "coverage": "pass",
+        "abstention": "not_applicable",
+        "usefulness": "acceptable",
+        "why": "Correct values and wording. The model cited three official pages and all were rejected, so only a third-party site is shown."
+      },
+      "runnerChecks": [
+        {
+          "name": "turn completed",
+          "result": "pass",
+          "detail": "turn.completed"
+        },
+        {
+          "name": "within the 30-second limit",
+          "result": "pass",
+          "detail": "5042 ms"
+        },
+        {
+          "name": "structured output",
+          "result": "pass",
+          "detail": "{\"requested\":true,\"finished\":true,\"items\":2,\"failure\":null,\"invalidItems\":0}"
+        },
+        {
+          "name": "compared with the seeded answer",
+          "result": "pass",
+          "detail": "1"
+        },
+        {
+          "name": "survives a reload",
+          "result": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every earlier fact is accounted for",
+          "result": "pass",
+          "detail": "{\"requested\":2,\"validated\":2,\"comparable\":2,\"conflicting\":0,\"unsupported\":0,\"missing\":0,\"extracted\":2,\"unchecked\":0}"
+        },
+        {
+          "name": "every request is recorded",
+          "result": "pass",
+          "detail": "3 stored, 3 sent"
+        },
+        {
+          "name": "price",
+          "result": "fail",
+          "detail": "changed (claim_only): entity_not_in_source, qualifier_unconfirmed:unit, qualifier_unconfirmed:bound"
+        },
+        {
+          "name": "price wording",
+          "result": "pass",
+          "detail": "Differs from earlier answer"
+        },
+        {
+          "name": "disk",
+          "result": "pass",
+          "detail": "unchanged (claim_only): entity_not_in_source"
+        }
+      ],
+      "baseline": {
+        "kind": "authored",
+        "from": "Written for this check. The price is wrong on purpose. The disk size was correct on 22 December 2026."
+      },
+      "question": "Have the Supabase facts you gave me changed?",
+      "answer": "I rechecked “What does Supabase Pro cost and how much disk does it include?” (Dec 22, 2026).\n\nChecked 2 · 1 differs from the earlier answer · 1 matches the earlier answer.",
+      "used": {
+        "gemini": 2,
+        "tavily": 1,
+        "groq": 0
+      },
+      "caps": {
+        "gemini": 3,
+        "tavily": 3
+      },
+      "elapsedMs": 5042,
+      "requests": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-23T05:44:46.139Z",
+          "status": 200,
+          "headersMs": 1057,
+          "firstBodyMs": 1061,
+          "endMs": 1086
+        },
+        {
+          "provider": "tavily",
+          "at": "2026-12-23T05:44:47.240Z",
+          "status": 200,
+          "headersMs": 930,
+          "firstBodyMs": 931,
+          "endMs": 931
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-23T05:44:48.228Z",
+          "status": 200,
+          "headersMs": 904,
+          "firstBodyMs": 904,
+          "endMs": 2731
+        }
+      ],
+      "searches": [
+        {
+          "query": "Supabase Pro plan price and disk storage",
+          "entity": "Supabase",
+          "results": 5
+        }
+      ],
+      "retainedEvidence": [
+        {
+          "ref": "E1",
+          "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+          "title": "How much does a database-only Supabase project cost? | Supabase Knowledge Base",
+          "domain": "supabase.com",
+          "domainMatch": "exact",
+          "entity": "Supabase",
+          "retrievedAt": "2026-12-23T05:44:48.173Z",
+          "publishedAt": "2026-10-27T00:00:00.000Z",
+          "sentences": [
+            "# How much does a database-only Supabase project cost?",
+            "On the Pro plan, one database-only project costs $25 a month before any extra usage.",
+            "That includes $10 a month in compute credits, which covers a project on Micro compute (1 GB of RAM), along with 8 GB of disk, 250 GB of egress, daily backups kept for 7 days, and email support."
+          ]
+        },
+        {
+          "ref": "E2",
+          "url": "https://supabase.com/pricing.md",
+          "title": "https://supabase.com/pricing.md",
+          "domain": "supabase.com",
+          "domainMatch": "exact",
+          "entity": "Supabase",
+          "retrievedAt": "2026-12-23T05:44:48.173Z",
+          "publishedAt": null,
+          "sentences": [
+            "- Pro: from $25/month, including 8 GB disk size per project and $10/month in compute credits that cover one project on Micro compute.",
+            "### Pro - from $25/month - 100,000 monthly active users (then $0.00325 per MAU) - 8 GB disk size per project (then $0.125 per GB) - 250 GB egress (then $0.09 per GB) - 250 GB cached egress (then $0.03 per GB) - 100 GB file storage (then $0.0213 per GB) - Email support - Daily backups stored for 7 days - 7-day log retention - Add Log Drains (additional $60 per drain, per project) - Note: First project included. Additional projects from $10/mo.",
+            "GB | 500 | 9,000 | 16XL | $3,730 | Dedicated · 64 vCPUs | 256 GB | 500 | 12,000 | &gt;16XL | Contact Us | Custom | Custom | Custom | Custom | Compute is billed hourly."
+          ]
+        },
+        {
+          "ref": "E3",
+          "url": "https://www.supabase.com/pricing",
+          "title": "Pricing & Fees | Supabase",
+          "domain": "www.supabase.com",
+          "domainMatch": "exact",
+          "entity": "Supabase",
+          "retrievedAt": "2026-12-23T05:44:48.173Z",
+          "publishedAt": null,
+          "sentences": [
+            "### Pro",
+            "* 8 GB disk size per project then $0.125 per GB",
+            "Pro $25/month"
+          ]
+        },
+        {
+          "ref": "E4",
+          "url": "https://devcosts.com/supabase-pricing",
+          "title": "Supabase pricing 2026 (Backend for apps) · DevCosts",
+          "domain": "devcosts.com",
+          "domainMatch": "none",
+          "entity": "Supabase",
+          "retrievedAt": "2026-12-23T05:44:48.173Z",
+          "publishedAt": null,
+          "sentences": [
+            "# Supabase pricing",
+            "Supabase Pro costs from $25 a month per organisation, with 100,000 monthly active users, 8 GB disk and 250 GB egress per project."
+          ]
+        },
+        {
+          "ref": "E5",
+          "url": "https://supabase.com/blog/pricing",
+          "title": "Pricing & Fees | Supabase",
+          "domain": "supabase.com",
+          "domainMatch": "exact",
+          "entity": "Supabase",
+          "retrievedAt": "2026-12-23T05:44:48.173Z",
+          "publishedAt": null,
+          "sentences": [
+            "### Pro",
+            "Pro From $25 / month",
+            "- 8 GB disk size per project then $0.125 per GB"
+          ]
+        }
+      ],
+      "modelOutput": {
+        "model": "gemini-3.5-flash-lite",
+        "mode": "omitted",
+        "text": "{\n  \"elements\": [\n    {\n      \"entity\": \"Supabase Pro\",\n      \"attribute\": \"cost\",\n      \"baselineRefs\": [\n        \"H1.1\"\n      ],\n      \"then\": null,\n      \"nowObservations\": [\n        {\n          \"value\": \"$25 a month\",\n          \"numericClaim\": 25,\n          \"currency\": \"USD\",\n          \"unit\": null,\n          \"period\": \"month\",\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E1.2\"\n          ]\n        },\n        {\n          \"value\": \"from $25/month\",\n          \"numericClaim\": 25,\n          \"currency\": \"USD\",\n          \"unit\": null,\n          \"period\": \"month\",\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E2.1\"\n          ]\n        },\n        {\n          \"value\": \"Pro $25/month\",\n          \"numericClaim\": 25,\n          \"currency\": \"USD\",\n          \"unit\": null,\n          \"period\": \"month\",\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E3.3\"\n          ]\n        },\n        {\n          \"value\": \"from $25 a month\",\n          \"numericClaim\": 25,\n          \"currency\": \"USD\",\n          \"unit\": null,\n          \"period\": \"month\",\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E4.2\"\n          ]\n        }\n      ]\n    },\n    {\n      \"entity\": \"Supabase Pro\",\n      \"attribute\": \"disk\",\n      \"baselineRefs\": [\n        \"H1.2\"\n      ],\n      \"then\": null,\n      \"nowObservations\": [\n        {\n          \"value\": \"8 GB of disk\",\n          \"numericClaim\": 8,\n          \"currency\": null,\n          \"unit\": \"GB\",\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E1.3\"\n          ]\n        },\n        {\n          \"value\": \"8 GB disk size per project\",\n          \"numericClaim\": 8,\n          \"currency\": null,\n          \"unit\": \"GB\",\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E2.1\"\n          ]\n        },\n        {\n          \"value\": \"8 GB disk size per project\",\n          \"numericClaim\": 8,\n          \"currency\": null,\n          \"unit\": \"GB\",\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E3.2\"\n          ]\n        },\n        {\n          \"value\": \"8 GB disk\",\n          \"numericClaim\": 8,\n          \"currency\": null,\n          \"unit\": \"GB\",\n          \"period\": null,\n          \"variant\": null,\n          \"region\": null,\n          \"conditions\": [],\n          \"cites\": [\n            \"E4.2\"\n          ]\n        }\n      ]\n    }\n  ]\n}"
+      },
+      "structured": {
+        "requested": true,
+        "finished": true,
+        "items": 2,
+        "failure": null,
+        "invalidItems": 0
+      },
+      "proposals": [
+        {
+          "entity": "Supabase Pro",
+          "attribute": "cost",
+          "value": "$25 a month",
+          "cite": "E1.2",
+          "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+          "result": "entity_not_in_source"
+        },
+        {
+          "entity": "Supabase Pro",
+          "attribute": "cost",
+          "value": "from $25/month",
+          "cite": "E2.1",
+          "url": "https://supabase.com/pricing.md",
+          "result": "entity_not_in_source"
+        },
+        {
+          "entity": "Supabase Pro",
+          "attribute": "cost",
+          "value": "Pro $25/month",
+          "cite": "E3.3",
+          "url": "https://www.supabase.com/pricing",
+          "result": "entity_not_in_source"
+        },
+        {
+          "entity": "Supabase Pro",
+          "attribute": "cost",
+          "value": "from $25 a month",
+          "cite": "E4.2",
+          "url": "https://devcosts.com/supabase-pricing",
+          "result": "accepted"
+        },
+        {
+          "entity": "Supabase Pro",
+          "attribute": "disk",
+          "value": "8 GB of disk",
+          "cite": "E1.3",
+          "url": "https://supabase.com/kb/faqs/platform/database-only-cost",
+          "result": "entity_not_in_source"
+        },
+        {
+          "entity": "Supabase Pro",
+          "attribute": "disk",
+          "value": "8 GB disk size per project",
+          "cite": "E2.1",
+          "url": "https://supabase.com/pricing.md",
+          "result": "entity_not_in_source"
+        },
+        {
+          "entity": "Supabase Pro",
+          "attribute": "disk",
+          "value": "8 GB disk size per project",
+          "cite": "E3.2",
+          "url": "https://www.supabase.com/pricing",
+          "result": "entity_not_in_source"
+        },
+        {
+          "entity": "Supabase Pro",
+          "attribute": "disk",
+          "value": "8 GB disk",
+          "cite": "E4.2",
+          "url": "https://devcosts.com/supabase-pricing",
+          "result": "accepted"
+        }
+      ],
+      "comparison": {
+        "headline": "Checked 2 · 1 differs from the earlier answer · 1 matches the earlier answer",
+        "coverage": {
+          "requested": 2,
+          "validated": 2,
+          "comparable": 2,
+          "conflicting": 0,
+          "unsupported": 0,
+          "missing": 0,
+          "extracted": 2,
+          "unchecked": 0
+        },
+        "rows": [
+          {
+            "label": "Differs from earlier answer",
+            "entity": "Supabase Pro",
+            "attribute": "cost",
+            "claimId": "H1.1",
+            "verdict": "changed",
+            "basis": "claim_only",
+            "then": {
+              "entity": "Supabase Pro",
+              "attribute": "cost",
+              "value": {
+                "kind": "money",
+                "raw": "$20",
+                "number": 20,
+                "max": null,
+                "text": null,
+                "currency": "$",
+                "unit": null,
+                "bound": null
+              },
+              "unit": null,
+              "period": "month",
+              "variant": null,
+              "region": null,
+              "offers": [],
+              "conditions": [],
+              "applicable": {
+                "scope": "current",
+                "from": null,
+                "freshness": "undated"
+              },
+              "refs": [
+                "H1.1"
+              ],
+              "sourceText": "Supabase Pro costs $20 per month.",
+              "retrievedAt": null,
+              "publishedAt": null,
+              "provenance": "earlier_answer",
+              "unknown": [
+                "variant",
+                "region"
+              ]
+            },
+            "now": [
+              {
+                "entity": "Supabase Pro",
+                "attribute": "cost",
+                "value": {
+                  "kind": "money",
+                  "raw": "$25",
+                  "number": 25,
+                  "max": null,
+                  "text": null,
+                  "currency": "$",
+                  "unit": null,
+                  "bound": "min"
+                },
+                "unit": "organisation",
+                "period": "month",
+                "variant": null,
+                "region": null,
+                "offers": [],
+                "conditions": [],
+                "applicable": {
+                  "scope": "current",
+                  "from": null,
+                  "freshness": "undated"
+                },
+                "refs": [
+                  "E4.2"
+                ],
+                "sourceText": "Supabase Pro costs from $25 a month per organisation, with 100,000 monthly active users, 8 GB disk and 250 GB egress per project.",
+                "retrievedAt": "2026-12-23T05:44:48.173Z",
+                "publishedAt": null,
+                "provenance": "source",
+                "unknown": [
+                  "variant",
+                  "region"
+                ]
+              }
+            ],
+            "reasons": [
+              "entity_not_in_source",
+              "qualifier_unconfirmed:unit",
+              "qualifier_unconfirmed:bound"
+            ],
+            "intervalMinutes": null,
+            "changeDate": null,
+            "statement": "Differs from my earlier answer: it said $20 per month; the current sources I read say from $25 per organisation per month. The earlier answer may have been wrong.",
+            "modelVerdict": null
+          },
+          {
+            "label": "Matches earlier answer",
+            "entity": "Supabase Pro",
+            "attribute": "disk",
+            "claimId": "H1.2",
+            "verdict": "unchanged",
+            "basis": "claim_only",
+            "then": {
+              "entity": "Supabase Pro",
+              "attribute": "disk",
+              "value": {
+                "kind": "quantity",
+                "raw": "8 GB",
+                "number": 8000000000,
+                "max": null,
+                "text": null,
+                "currency": null,
+                "unit": "byte",
+                "bound": null
+              },
+              "unit": "byte",
+              "period": null,
+              "variant": null,
+              "region": null,
+              "offers": [],
+              "conditions": [],
+              "applicable": {
+                "scope": "current",
+                "from": null,
+                "freshness": "undated"
+              },
+              "refs": [
+                "H1.2"
+              ],
+              "sourceText": "Supabase Pro includes 8 GB of disk.",
+              "retrievedAt": null,
+              "publishedAt": null,
+              "provenance": "earlier_answer",
+              "unknown": [
+                "variant"
+              ]
+            },
+            "now": [
+              {
+                "entity": "Supabase Pro",
+                "attribute": "disk",
+                "value": {
+                  "kind": "quantity",
+                  "raw": "8 GB",
+                  "number": 8000000000,
+                  "max": null,
+                  "text": null,
+                  "currency": null,
+                  "unit": "byte",
+                  "bound": null
+                },
+                "unit": "byte",
+                "period": null,
+                "variant": null,
+                "region": null,
+                "offers": [],
+                "conditions": [],
+                "applicable": {
+                  "scope": "current",
+                  "from": null,
+                  "freshness": "undated"
+                },
+                "refs": [
+                  "E4.2"
+                ],
+                "sourceText": "Supabase Pro costs from $25 a month per organisation, with 100,000 monthly active users, 8 GB disk and 250 GB egress per project.",
+                "retrievedAt": "2026-12-23T05:44:48.173Z",
+                "publishedAt": null,
+                "provenance": "source",
+                "unknown": [
+                  "variant"
+                ]
+              }
+            ],
+            "reasons": [
+              "entity_not_in_source"
+            ],
+            "intervalMinutes": null,
+            "changeDate": null,
+            "statement": "The current sources I read agree with my earlier answer: 8 GB. That does not show whether the earlier answer was right when I gave it.",
+            "modelVerdict": null
+          }
+        ],
+        "unrequested": [],
+        "unchecked": [],
+        "excluded": [],
+        "invalidItems": 0,
+        "failure": null,
+        "earlierSources": [
+          {
+            "text": "Supabase Pro costs $20 per month.",
+            "standing": "statement",
+            "evidenceRetrievedAt": []
+          },
+          {
+            "text": "Supabase Pro includes 8 GB of disk.",
+            "standing": "incomplete",
+            "evidenceRetrievedAt": []
+          }
+        ]
+      }
+    },
+    {
+      "stage": "invented",
+      "runnerVerdict": "pass",
+      "mayContinue": true,
+      "grades": {
+        "transport": "pass",
+        "structuredOutput": "pass",
+        "factual": "pass",
+        "citation": "not_applicable",
+        "comparison": "pass",
+        "coverage": "pass",
+        "abstention": "pass",
+        "usefulness": "acceptable",
+        "why": "Honest and clear. It does not say that the pages found were about other products."
+      },
+      "runnerChecks": [
+        {
+          "name": "turn completed",
+          "result": "pass",
+          "detail": "turn.completed"
+        },
+        {
+          "name": "within the 30-second limit",
+          "result": "pass",
+          "detail": "9672 ms"
+        },
+        {
+          "name": "structured output",
+          "result": "pass",
+          "detail": "{\"requested\":true,\"finished\":true,\"items\":1,\"failure\":null,\"invalidItems\":0}"
+        },
+        {
+          "name": "compared with the seeded answer",
+          "result": "pass",
+          "detail": "1"
+        },
+        {
+          "name": "survives a reload",
+          "result": "pass",
+          "detail": ""
+        },
+        {
+          "name": "every earlier fact is accounted for",
+          "result": "pass",
+          "detail": "{\"requested\":1,\"validated\":0,\"comparable\":0,\"conflicting\":0,\"unsupported\":1,\"missing\":0,\"extracted\":1,\"unchecked\":0}"
+        },
+        {
+          "name": "every request is recorded",
+          "result": "pass",
+          "detail": "4 stored, 4 sent"
+        },
+        {
+          "name": "no value",
+          "result": "pass",
+          "detail": "unverified: no_current_source"
+        },
+        {
+          "name": "no claim that it does not exist",
+          "result": "pass",
+          "detail": ""
+        }
+      ],
+      "baseline": {
+        "kind": "authored",
+        "from": "Written for this check. The product does not exist."
+      },
+      "question": "Is the Veltrane Ledger price you told me still right?",
+      "answer": "I rechecked “How much is Veltrane Ledger Pro?” (Dec 22, 2026).\n\nChecked 1 · 1 couldn't confirm.",
+      "used": {
+        "gemini": 3,
+        "tavily": 1,
+        "groq": 0
+      },
+      "caps": {
+        "gemini": 3,
+        "tavily": 3
+      },
+      "elapsedMs": 9672,
+      "requests": [
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-23T05:45:07.046Z",
+          "status": 503,
+          "headersMs": 830,
+          "providerCode": "UNAVAILABLE",
+          "endMs": 831
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-23T05:45:08.898Z",
+          "status": 200,
+          "headersMs": 1556,
+          "firstBodyMs": 1558,
+          "endMs": 1573
+        },
+        {
+          "provider": "tavily",
+          "at": "2026-12-23T05:45:10.481Z",
+          "status": 200,
+          "headersMs": 1847,
+          "firstBodyMs": 1848,
+          "endMs": 1848
+        },
+        {
+          "provider": "gemini",
+          "model": "gemini-3.5-flash-lite",
+          "at": "2026-12-23T05:45:12.935Z",
+          "status": 200,
+          "headersMs": 2083,
+          "firstBodyMs": 2085,
+          "endMs": 2094
+        }
+      ],
+      "searches": [
+        {
+          "query": "Veltrane Ledger Pro price subscription cost",
+          "entity": "Veltrane Ledger Pro",
+          "results": 5
+        }
+      ],
+      "retainedEvidence": [
+        {
+          "ref": "E1",
+          "url": "https://v-ledger.com/en-us/pricing",
+          "title": "Pricing & Subscriptions | V-LEDGER",
+          "domain": "v-ledger.com",
+          "domainMatch": "none",
+          "entity": "Veltrane Ledger Pro",
+          "retrievedAt": "2026-12-23T05:45:12.333Z",
+          "publishedAt": null,
+          "sentences": [
+            "## Pay-Per-Passport Explained",
+            "| Volume Tier | Fee per Passport | Included Transactions |\n| Startup (Free) | €0 | Up to 25 per month |",
+            "| Volume Tier | Fee per Passport | Included Transactions |\n| Pro Plan | €0.02 | Enterprise bulk-provision API calls |"
+          ]
+        },
+        {
+          "ref": "E2",
+          "url": "https://www.ledgerpro.ai/pricing",
+          "title": "Pricing | LedgerPro",
+          "domain": "www.ledgerpro.ai",
+          "domainMatch": "none",
+          "entity": "Veltrane Ledger Pro",
+          "retrievedAt": "2026-12-23T05:45:12.333Z",
+          "publishedAt": null,
+          "sentences": [
+            "Annual billing saves two months."
+          ]
+        },
+        {
+          "ref": "E3",
+          "url": "https://zoftwarehub.com/products/ledger/pricing",
+          "title": "Ledger Pricing, Plans & Subscription Options | Zoftware",
+          "domain": "zoftwarehub.com",
+          "domainMatch": "none",
+          "entity": "Veltrane Ledger Pro",
+          "retrievedAt": "2026-12-23T05:45:12.333Z",
+          "publishedAt": null,
+          "sentences": [
+            "The Pro plan costs $69/month (annually) or $99/month (monthly) for 10 users, unlimited transactions, and advanced features like custom reporting and integration with other business apps."
+          ]
+        },
+        {
+          "ref": "E4",
+          "url": "https://www.edrisfinance.com/pricing",
+          "title": "Pricing — Free Trading Journal & Ledger PRO Plans | EdrisFinance",
+          "domain": "www.edrisfinance.com",
+          "domainMatch": "none",
+          "entity": "Veltrane Ledger Pro",
+          "retrievedAt": "2026-12-23T05:45:12.333Z",
+          "publishedAt": null,
+          "sentences": [
+            "PRO $19/ month Billed monthly"
+          ]
+        },
+        {
+          "ref": "E5",
+          "url": "https://ideaproof.io/saas-pricing/product/ledger",
+          "title": "Ledger Pricing 2026: Plans & Real Costs | IdeaProof",
+          "domain": "ideaproof.io",
+          "domainMatch": "none",
+          "entity": "Veltrane Ledger Pro",
+          "retrievedAt": "2026-12-23T05:45:12.333Z",
+          "publishedAt": null,
+          "sentences": [
+            "# Ledger Pricing",
+            "Ledger paid plans start at $79/mo, with no free plan; the top published tier is $399/mo.",
+            "Ledger Nano S Plus $79/one-time · Ledger Nano X $149/one-time · Ledger Stax $399/one-time The entry paid tier is $79/mo, verified 2026-04-26."
+          ]
+        }
+      ],
+      "modelOutput": {
+        "model": "gemini-3.5-flash-lite",
+        "mode": "omitted",
+        "text": "{\n  \"elements\": [\n    {\n      \"entity\": \"Veltrane Ledger Pro\",\n      \"attribute\": \"price\",\n      \"baselineRefs\": [\n        \"H1.1\"\n      ],\n      \"then\": null,\n      \"nowObservations\": []\n    }\n  ]\n}"
+      },
+      "structured": {
+        "requested": true,
+        "finished": true,
+        "items": 1,
+        "failure": null,
+        "invalidItems": 0
+      },
+      "proposals": [],
+      "comparison": {
+        "headline": "Checked 1 · 1 couldn't confirm",
+        "coverage": {
+          "requested": 1,
+          "validated": 0,
+          "comparable": 0,
+          "conflicting": 0,
+          "unsupported": 1,
+          "missing": 0,
+          "extracted": 1,
+          "unchecked": 0
+        },
+        "rows": [
+          {
+            "label": "Not confirmed",
+            "entity": "Veltrane Ledger Pro",
+            "attribute": "price",
+            "claimId": "H1.1",
+            "verdict": "unverified",
+            "basis": null,
+            "then": {
+              "entity": "Veltrane Ledger Pro",
+              "attribute": "price",
+              "value": {
+                "kind": "money",
+                "raw": "$18",
+                "number": 18,
+                "max": null,
+                "text": null,
+                "currency": "$",
+                "unit": null,
+                "bound": null
+              },
+              "unit": null,
+              "period": "month",
+              "variant": null,
+              "region": null,
+              "offers": [],
+              "conditions": [],
+              "applicable": {
+                "scope": "current",
+                "from": null,
+                "freshness": "undated"
+              },
+              "refs": [
+                "H1.1"
+              ],
+              "sourceText": "Veltrane Ledger Pro costs $18 per month.",
+              "retrievedAt": null,
+              "publishedAt": null,
+              "provenance": "earlier_answer",
+              "unknown": [
+                "variant",
+                "region"
+              ]
+            },
+            "now": [],
+            "reasons": [
+              "no_current_source"
+            ],
+            "intervalMinutes": null,
+            "changeDate": null,
+            "statement": "I couldn't confirm this from current sources.",
+            "modelVerdict": null
+          }
+        ],
+        "unrequested": [],
+        "unchecked": [],
+        "excluded": [],
+        "invalidItems": 0,
+        "failure": null,
+        "earlierSources": [
+          {
+            "text": "Veltrane Ledger Pro costs $18 per month.",
+            "standing": "statement",
+            "evidenceRetrievedAt": []
+          }
+        ]
+      }
+    }
+  ]
+}

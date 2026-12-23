@@ -17,7 +17,8 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 | Audit | Independent full-system review of `de1c9ca` | Done: pass with findings. See [review](../reviews/independent-phase-5/INDEPENDENT-REVIEW.md) |
 | 6A | Corrections for ten audit findings | Done offline. Nine resolved, F-11 partially. See [report](PHASE-6A-REMEDIATION.md) |
 | 6B | Remaining audit findings, retrieval quality, local security, live comparison runner | Done offline. See [report](PHASE-6B-QUALITY-AND-HARDENING.md) |
-| 6C | Live comparison check, then a comparison with a simpler agent | Not started. Needs authorization. See [method](PHASE-6C-EVALUATION-METHOD.md) |
+| 6C, part 1 | Live comparison check | Done: two stages passed and one failed on citations. The defect is open. See [results](PHASE-6C-LIVE-RESULTS.md) |
+| 6C, part 2 | Comparison with a simpler agent | Not started. Needs its own budget. See [method](PHASE-6C-EVALUATION-METHOD.md) |
 | 7 | Portfolio presentation | Not started |
 
 ## Functional scope today
@@ -28,10 +29,12 @@ Continuum is now an independent, long-term portfolio project. This file sets the
 | Research | Two search rounds, evidence selection, citation checks, withheld-statement count | Measured live reliability. Semantic checking of claims |
 | Memory | Date and topic recall, time zones, clarification, summary from exact stored sentences, further matches in a list | Matching by meaning when no words are shared |
 | Time travel | Timeline Lab: start, advance, sample history, reset, keyless recall by date | Final visual design |
-| Reverification | Recheck by chat, six verdicts, coverage, stored results, keyless demonstration | A live run. Final visual design |
+| Reverification | Recheck by chat, six verdicts, coverage, stored results, keyless demonstration | Reliable official citations for named plans. Final visual design |
 | Operations | Local single user, loopback only, one process per data folder, a backup before each migration | Hosted demo, accounts, multi-user isolation |
 
 ## Tracked limitations
+
+**Open defect:** official pages are rejected when the company is in the title and the plan is in the text. A disagreeing official price can then go unmentioned. See the [live results](PHASE-6C-LIVE-RESULTS.md#defect-official-pages-rejected-when-they-split-the-product-name).
 
 These were known before Phase 4, apart from the last one, and were deliberately left alone during it.
 
@@ -39,7 +42,7 @@ These were known before Phase 4, apart from the last one, and were deliberately 
 |---|---|---|
 | The pricing and abstention corrections have not run live | [Corrected offline](PHASE-5A-RESEARCH-READINESS.md#9-corrections-after-the-live-run) after live run `5a-01` | Phase 6C |
 | The evidence gate can accept a reversed relationship in wording it does not recognise | It checks fixed patterns, not meaning. "Beta acquired Acme" is now caught. See [Phase 5B](PHASE-5B-COMPARISON-ENGINE.md#relationships) | Not planned |
-| Comparison accuracy on real model output is unmeasured | The engine has run only on authored cases and a few captured pages | Phase 6C |
+| Comparison accuracy on real model output is unmeasured | Three live questions show that the path works, not how often it is right | Phase 6C, part 2 |
 | Coverage counts only facts whose wording is recognised. Other earlier statements are listed as not checked | [Phase 6A, F-11](PHASE-6A-REMEDIATION.md#f-11-coverage-denominator) | Not planned |
 | Instructions hidden in pages are caught only in recognised wording | [Phase 6A, F-16](PHASE-6A-REMEDIATION.md#f-16-contradictions-and-instructions-inside-one-source) | Not planned |
 | A rewritten copy of an article still counts as a separate source | [Phase 6B](PHASE-6B-QUALITY-AND-HARDENING.md) marks only repeated addresses and nearly identical passages | Not planned |
@@ -63,7 +66,7 @@ Extract the earlier claim, research the present state, and show a validated comp
 
 Phase 6A corrected the audit findings that would have undermined a live comparison. Phase 6B covered the rest offline. Phase 6C measures the result with real providers, following [its method](PHASE-6C-EVALUATION-METHOD.md):
 
-- Run the three-stage comparison check once the owner authorizes it.
+- Review and correct the citation defect found by the live comparison check.
 - Decide on a budget for the comparison with a simpler agent.
 
 The accessibility pass moves to Phase 7, with the final interface.

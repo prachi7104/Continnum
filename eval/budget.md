@@ -16,7 +16,9 @@
 | Phase 2 run 08 | 2 / 2 | 1 / 1 | 0 / 0 |
 | Phase 5A offline | 0 | 0 | 0 |
 | Phase 5A live evaluation, run 5a-01 | 8 / 11 | 3 / 6 | 0 / 0 |
-| **Cumulative** | **41** | **8** | **0** |
+| Phase 6A and 6B offline | 0 | 0 | 0 |
+| Phase 6C live comparison, run 6c-01 | 7 / 9 | 3 / 9 | 0 / 0 |
+| **Cumulative** | **48** | **11** | **0** |
 
 Phase 0 used the qualification ledger. Phase 1 counts come from persisted attempt rows in the isolated live browser verification database.
 
@@ -35,3 +37,5 @@ The standard Flash Lite run and the extended-deadline Gemini 3.6 Flash run each 
 Run 08 used the full two Gemini requests and one Tavily Basic credit. All three requests returned HTTP 200. The application withheld the latest-release claim because its cited passage was a file listing. The allocation is closed and the receipt remains in `tmp/phase2-live-smoke-08/`.
 
 The Phase 5A evaluation ran its four stages once each with no retry or fallback. All 11 requests returned HTTP 200. Results are in `eval/results/phase-5a-live.json` and the receipts are in `tmp/live-evaluation/5a-01/`. The allocation is closed, including the unused 3 Gemini requests and 3 Tavily credits.
+
+The Phase 6C comparison check ran its three stages once each. One Gemini request returned HTTP 503 and was retried. It counts towards the total. Results are in `eval/results/phase-6c-live.json` and the receipts are in `tmp/live-comparison/6c-01/`. The allocation is closed, including the unused 2 Gemini requests and 6 Tavily credits.
